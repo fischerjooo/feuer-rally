@@ -71,12 +71,24 @@ export function scene(canvas) {
     chunks = [];
   function flush(atS) {
     const geo = mergeGeometries(batch);
+    // Flat Lambert lighting derives face normals from screen derivatives.
+    geo.deleteAttribute("normal");
+    const colors = geo.attributes.color.array;
+    geo.setAttribute(
+      "color",
+      new T.Uint8BufferAttribute(
+        Uint8Array.from(colors, (c) => Math.round(255 * Math.min(1, c))),
+        3,
+        true,
+      ),
+    );
     const mesh = new T.Mesh(geo, staticMat);
     world.add(mesh);
     if (atS) chunks.push({ mesh, atS });
     batch = [];
   }
   function solid(shape, color, x, y, z, angle = 0) {
+    shape.deleteAttribute("normal");
     const geo = shape.index ? shape.toNonIndexed() : shape;
     if (geo.attributes.uv) {
       const uv = geo.attributes.uv;
@@ -113,6 +125,7 @@ export function scene(canvas) {
   }
   flush();
   const peaks = world.children.at(-1);
+  peaks.renderOrder = 1000;
   peaks.material = staticMat.clone();
   peaks.material.fog = false;
   peaks.material.color.set(0xffdecf);
@@ -123,8 +136,9 @@ export function scene(canvas) {
     const verts = [],
       colors = [],
       uv = [];
-    function band(a, b, col, h = 0, j = h) {
+    function band(a, b, col, h = 0, j = h, wear = false) {
       const rgb = new T.Color(col).multiplyScalar(0.96 + rand() * 0.08);
+      let corner = 0;
       for (const v of [
         at(p, a, h),
         at(p, b, j),
@@ -147,7 +161,17 @@ export function scene(canvas) {
       ]) {
         verts.push(...v);
         uv.push(v[0] / 6, v[2] / 6);
-        colors.push(rgb.r, rgb.g, rgb.b);
+        if (wear) {
+          // Fade into wheel grooves using shared vertex coordinates at section seams.
+          const [x, , z] = v;
+          const fleck = sin(1.6 * x + 0.77 * z) * cos(z * 0.41 - x * 0.26);
+          const along = sin(0.12 * x + 0.22 * z);
+          const strength = 0.46 + 0.25 * along + 0.2 * fleck;
+          const track = abs([a, b, a, a, b, b][corner++]);
+          const depth = Math.max(0, 1 - abs(track - 0.92) * 2);
+          const shade = (1 - depth * strength * 0.58) * (1 + 0.09 * fleck);
+          colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
+        } else colors.push(rgb.r, rgb.g, rgb.b);
       }
     }
     const rock = rocks.find((b) => b.s === i);
@@ -158,13 +182,13 @@ export function scene(canvas) {
         ...at(p, rock.d, 0.21),
         i,
       );
-    const dirt = p.loose > 0.38 ? 0xb99571 : 0x987353;
+    const dirt = new T.Color(0x987353).lerp(new T.Color(0xb99571), p.loose);
     if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
       if (p.gravel || q.gravel) {
-        band(side * 0.42, side * 0.92, 0x805f4b);
-        band(side * 0.92, side * 1.42, 0x856651);
+        band(side * 0.42, side * 0.92, dirt, 0, 0, true);
+        band(side * 0.92, side * 1.42, dirt, 0, 0, true);
         band(side * 1.42, side * w, dirt);
       } else
         band(side * 0.66, side * 1.17, p.gravel ? 0x805f4b : 0x494958, 0.012);
@@ -214,7 +238,7 @@ export function scene(canvas) {
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
+
     geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     batch.push(geo);
     if (i % 80 === 78) flush(i - 39);
@@ -256,6 +280,7 @@ export function scene(canvas) {
   }
   flush();
   const car = new T.Group();
+  car.renderOrder = -1;
   world.add(car);
   function part(x, y, z, w, h, l, col, rx = 0) {
     const obj = new T.Mesh(
@@ -341,6 +366,30 @@ export function scene(canvas) {
       new T.MeshLambertMaterial({ vertexColors: true }),
     ),
   );
+  // Keep animated brake lamps separate. The rigid chassis only needs one draw.
+  const fixed = car.children.filter((child) => !lamps.includes(child));
+  const parts = fixed.map((child) => {
+    child.updateMatrix();
+    const geo = child.geometry.index
+      ? child.geometry.toNonIndexed()
+      : child.geometry;
+    geo.applyMatrix4(child.matrix);
+    geo.deleteAttribute("uv");
+    if (!geo.attributes.color) {
+      const colors = new Float32Array(geo.attributes.position.count * 3);
+      for (let i = 0; i < colors.length; i += 3)
+        child.material.color.toArray(colors, i);
+      geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+    }
+    return geo;
+  });
+  car.remove(...fixed);
+  car.add(
+    new T.Mesh(
+      mergeGeometries(parts),
+      new T.MeshLambertMaterial({ vertexColors: true }),
+    ),
+  );
   world.add(cam);
   const dash = new T.Group(),
     hood = new T.Group(),
@@ -378,7 +427,10 @@ export function scene(canvas) {
       slow = 0;
       resize();
     }
-    for (const { mesh, atS } of chunks) mesh.visible = abs(atS - r.s) < 265;
+    for (const { mesh, atS } of chunks) {
+      mesh.renderOrder = abs(atS - r.s);
+      mesh.visible = mesh.renderOrder < 265;
+    }
     const p = point(r.s),
       slope = (point(r.s + 2).h - point(r.s - 2).h) / 4;
     const pitch = slope * cos(r.a - p.a) + 0.004 * r.ax,
@@ -391,7 +443,8 @@ export function scene(canvas) {
     hood.visible = inside === 3;
     dash.visible = inside === 2 || inside === 4;
     wheel.visible = inside === 4;
-    wheel.position.set(0, -0.295, -0.69);
+    wheel.scale.setScalar(0.69);
+    wheel.position.set(0, -0.245, -0.72);
     wheel.rotation.z = -4 * r.steer;
     car.visible = !inside;
     car.position.set(r.x, height, -r.y);

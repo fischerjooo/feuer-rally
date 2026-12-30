@@ -392,6 +392,8 @@
       #msg{top:30%}
       body[data-controller] #brand{display:none}
     }
+  #cab.wheel {clip-path:polygon(0 0,10% 0,3% 95%,97% 95%,90% 0,100% 0,100% 100%,0 100%)}
+    #cab.wheel:before{display:none}
   </style>
   <canvas></canvas>
   <div id="cab" hidden></div>
@@ -406,7 +408,7 @@
     <circle id="dot" r="27" fill="#ff4519" stroke="white" stroke-width="9" />
   </svg>
   <div id="hud" hidden>
-    <div id="clock"></div>
+    <div id="clock"><span></span><br><small></small></div>
     <div id="note"></div>
     <div id="tools">
       <button id="view" aria-label="Switch camera">CAM</button
@@ -414,7 +416,7 @@
       ><button id="pause" aria-label="Pause">Ⅱ</button>
     </div>
     <div id="msg" role="status"></div>
-    <div id="speed"></div>
+    <div id="speed"><b></b> <span></span> <small>km/h</small><i></i></div>
     <div class="pad" id="turn">
       <button data-key="ArrowLeft" aria-label="Steer left">❮</button
       ><button data-key="ArrowRight" aria-label="Steer right">❯</button>
