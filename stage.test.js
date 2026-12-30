@@ -1,3 +1,4 @@
+import { drive } from "./driver.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Run, point, notes, finish, clamp } from "./stage.js";
@@ -5,28 +6,7 @@ test("brake and steer through the route with no impacts", () => {
   const r = new Run();
   let maxD = 0;
   for (let i = 0; i < 36000 && r.times.length < 3; i++) {
-    const look = 6 + 0.37 * r.u,
-      p = point(r.s + look);
-    const error = Math.atan2(p.x - r.x, p.y - r.y) - r.a;
-    const turn = clamp(
-      (((Math.atan2(Math.sin(error), Math.cos(error)) * 5.1) / look) *
-        (1 + 0.004 * r.u * r.u)) /
-        0.55,
-      -1,
-      1,
-    );
-    let target = 28;
-    for (const n of notes)
-      if (n.end > r.s)
-        target = Math.min(
-          target,
-          Math.sqrt(n.r * 4.2 + Math.max(0, n.start - r.s - 7) * 9),
-        );
-    r.step(1 / 120, {
-      turn,
-      gas: +(r.u < target),
-      brake: +(r.u > target + 0.6),
-    });
+    drive(r);
     maxD = Math.max(maxD, Math.abs(r.d));
   }
   console.log("splits", r.times, "max offset", maxD, "hits", r.impacts);

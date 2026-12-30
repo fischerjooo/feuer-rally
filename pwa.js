@@ -1,0 +1,118 @@
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+const read = (f) => readFileSync("site/" + f);
+const prefix = "/feuer-rally/";
+let update = false;
+const server = createServer((req, res) => {
+  const path = req.url.split("?")[0];
+  if (
+    !path.startsWith(prefix) ||
+    !/^([a-z0-9]+\.[a-z]+)?$/.test(path.slice(prefix.length))
+  )
+    return res.writeHead(404).end();
+  const f = path.slice(prefix.length) || "index.html";
+  try {
+    let data = read(f);
+    if (update && f === "sw.js")
+      data = data
+        .toString()
+        .replace(/feuer-kesselpass-[a-f0-9]+/, "feuer-kesselpass-next")
+        .replace(
+          createHash("sha256").update(read("index.html")).digest("base64"),
+          createHash("sha256")
+            .update(read("index.html"))
+            .update("<!--next-->")
+            .digest("base64"),
+        );
+    if (update && f === "index.html")
+      data = Buffer.concat([data, Buffer.from("<!--next-->")]);
+    res.setHeader(
+      "Content-Type",
+      {
+        html: "text/html",
+        js: "application/javascript",
+        webmanifest: "application/manifest+json",
+        png: "image/png",
+        json: "application/json",
+      }[f.split(".").pop()],
+    );
+    res.end(data);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const url = "http://127.0.0.1:" + server.address().port + prefix;
+const browser = await chromium.launch({
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const ctx = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  let p = await ctx.newPage();
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text());
+  });
+  await p.goto(url);
+  await p.waitForFunction(() => navigator.serviceWorker.controller);
+  assert.equal(
+    await p.evaluate(async () => (await navigator.serviceWorker.ready).scope),
+    url,
+  );
+  const session = await ctx.newCDPSession(p);
+  await session.send("Page.enable");
+  const manifest = await session.send("Page.getAppManifest");
+  assert.equal(manifest.url, url + "manifest.webmanifest");
+  assert.deepEqual(manifest.errors, []);
+  const errors = await session.send("Page.getInstallabilityErrors");
+  console.log("installability", errors);
+  assert.deepEqual(errors.installabilityErrors, []);
+  await p.locator("#start").tap();
+  update = true;
+  await p.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await p.waitForFunction(
+    async () => (await navigator.serviceWorker.ready).waiting,
+  );
+  assert.ok(await p.locator("#hud").isVisible());
+  await p.close();
+  await ctx.setOffline(true);
+  p = await ctx.newPage();
+  await p.goto(url);
+  await p.waitForFunction(async () =>
+    (await caches.keys()).includes("feuer-kesselpass-next"),
+  );
+  const response = await p.reload();
+  assert.ok(response.fromServiceWorker());
+  assert.ok((await response.text()).includes("<!--next-->"));
+  await p.goto(url + "index.html?launch=1");
+  assert.ok(await p.locator("#start").isVisible());
+  await p.locator("#start").tap();
+  assert.ok(await p.locator("#hud").isVisible());
+  console.log("offline restart, update and scoped routing passed");
+} finally {
+  await browser.close();
+  server.close();
+}
+if (process.argv.includes("--play")) {
+  const { spawn } = await import("node:child_process");
+  server.listen(0, "127.0.0.1", () => {
+    update = false;
+    const child = spawn(process.execPath, ["replay.js"], {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        GAME_URL: "http://127.0.0.1:" + server.address().port + prefix,
+      },
+    });
+    child.on("exit", (code) => {
+      server.close();
+      process.exitCode = code ?? 1;
+    });
+  });
+}
