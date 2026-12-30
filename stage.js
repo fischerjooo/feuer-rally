@@ -191,6 +191,7 @@ export class Run {
       w: 0,
       d: 0,
       steer: 0,
+      rearLock: 0,
       ax: 0,
       ay: 0,
       gear: 1,
@@ -211,7 +212,12 @@ export class Run {
     this.gear = gear;
     this.steer += ((turn * 0.55) / (1 + 0.004 * u * u) - this.steer) * dt * 9;
     // Blend out drive torque as the service pedal closes. Handbrake stays independent.
-    gas *= 1 - brake;
+    // Rear tyres spin back up progressively after the lever is released.
+    if (slide || this.rearLock > 0.0001)
+      this.rearLock +=
+        (slide - this.rearLock) * (1 - Math.exp(-dt / (slide ? 0.035 : 0.095)));
+    else this.rearLock = 0;
+    gas *= (1 - brake) * (1 - this.rearLock);
     // Project the road plane into the car frame, including sideslip.
     const slope = (point(this.s + 1).h - point(this.s - 1).h) / 2,
       cross = p.bank + (rut(p, this.d + 0.8) - rut(p, this.d - 0.8)) / 1.6,
@@ -220,7 +226,7 @@ export class Run {
 
     const traction = (mu * gravity) / 9.81,
       drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
-      stop = brake * min(10, traction * 9) + slide * 3;
+      stop = brake * min(10, traction * 9) + this.rearLock * 3;
     const long = clamp(drive - stop, -traction * 9, traction * 8);
     this.ax +=
       (long -
@@ -243,7 +249,7 @@ export class Run {
     const b =
       (1 - front) *
       grip *
-      (1 - slide * 0.81) *
+      (1 - this.rearLock * 0.81) *
       Math.tanh(-12 * atan2(v - 1.39 * w, max(u, 3)));
     this.ay = f + b;
     const blend = clamp((u - 3) / 5, 0, 1);
@@ -312,7 +318,7 @@ const hazards = (
   s,
   label: s === (sierra ? dirtStart : lake ? 990 : 405) ? "GRAVEL" : "CREST",
 }));
-export function pace(s, u, previous) {
+export function pace(s, u, previous, pedal) {
   const i = notes.findIndex((n) => n.end > s);
   if (i < 0) return {};
   const current = notes[i];
@@ -342,5 +348,29 @@ export function pace(s, u, previous) {
     )
       action = "LIFT";
   }
-  return { current, linked, target, action, hazard: hazard?.label };
+  // Predict the speed after a short pedal reaction. Keep the linked
+  // arrow intact and never attach a release cue to the wrong bend.
+  const limit = Math.sqrt(target.r * 4.2);
+  const near =
+    s < target.start
+      ? target.start - s < u * 2.2
+      : s < (target.start + target.end) / 2;
+  let easing =
+    previous?.target === target && previous.easing && u < limit + 1.5;
+  if (easing) action = "";
+  if (
+    pedal?.brake > 0.08 &&
+    u > 3 &&
+    near &&
+    (!linked || u <= Math.sqrt(current.r * 4.2) + 0.5)
+  ) {
+    if (
+      u + 0.26 * min(0, pedal.ax) <= limit + 0.35 &&
+      (pedal.ax < -1 || easing)
+    ) {
+      action = "EASE";
+      easing = true;
+    } else if (action === "LIFT") action = "";
+  }
+  return { current, linked, target, action, hazard: hazard?.label, easing };
 }

@@ -259,9 +259,16 @@ function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 function render(dt) {
+  const brake = +!!(keys.ArrowDown || keys.KeyS) || pad.brake || 0;
   const p = point(r.s),
-    { current: n, linked, action, hazard } = (call = pace(r.s, r.u, call));
-  draw(r, inside, dt, keys.ArrowDown || keys.KeyS || pad.brake);
+    {
+      current: n,
+      linked,
+      action,
+      hazard,
+    } = (call = pace(r.s, r.u, call, { brake, ax: r.ax }));
+  draw(r, inside, dt, brake);
+  note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
   label(clock, time(r.time + r.penalty));

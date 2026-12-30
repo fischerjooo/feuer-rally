@@ -16,6 +16,14 @@ window.finishStage=()=>{
  while(r.s<finish-.6&&r.time<210)drive(r)
  keys.KeyW=true
 }
+window.brakeTrace=()=>{
+ keys.KeyS=true
+ for(let i=0;i<120;i++){
+  r.step(1/120,{brake:1})
+  if(i%4===0){render(0);if(call.action==="EASE")return r.u}
+ }
+ return 0
+}
 window.previewSpeed=u=>{r.u=u; render(0)}
 window.captureStage=(s,cockpit)=>{
  start(true); mode="capture"; count=0
@@ -36,6 +44,7 @@ const dir = process.env.GALLERY || "gallery";
 mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
+    ["ease", 568, 320, 2310, 0],
     ["descent", 844, 390, 2310, 1],
     ["apex", 1280, 720, 2348, 0],
     ["switch", 844, 390, 1105, 1],
@@ -52,9 +61,14 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
-    const sierra = ["descent", "apex", "switch", "canyon", "ridge"].includes(
-      name,
-    );
+    const sierra = [
+      "ease",
+      "descent",
+      "apex",
+      "switch",
+      "canyon",
+      "ridge",
+    ].includes(name);
     if (process.env.ONLY_SIERRA && !sierra) continue;
     if (
       process.env.ONLY_LAKE &&
@@ -64,6 +78,7 @@ try {
     const p = await browser.newPage({
       viewport: { width, height },
       hasTouch: [
+        "ease",
         "switch",
         "ridge",
         "linked",
@@ -72,7 +87,11 @@ try {
         "hood",
         "causeway",
       ].includes(name),
-      isMobile: name === "switch" || name === "mobile" || name === "ridge",
+      isMobile:
+        name === "ease" ||
+        name === "switch" ||
+        name === "mobile" ||
+        name === "ridge",
     });
     const lake = ["linked", "birch", "causeway"].includes(name);
     await p.route("https://gallery.test/**", (route) =>
@@ -91,10 +110,14 @@ try {
       [s, cockpit],
     );
     assert.ok(at >= s && impacts === 0);
-    if (name === "descent") {
+    if (name === "descent" || name === "ease") {
       assert.ok((await p.locator("#speed").boundingBox()).height < 100);
       await p.evaluate(() => window.previewSpeed(20));
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
+      if (name === "descent")
+        await p.screenshot({ path: dir + "/approach.jpg", quality: 82 });
+      assert.ok((await p.evaluate(() => window.brakeTrace())) > 12);
+      assert.match(await p.locator("#note.ease").innerText(), /EASE/);
     }
     if (name === "birch")
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
