@@ -23,3 +23,19 @@ Use `node bench.mjs 90a6cdfe15a1f9f0286341af1d52ff414cc1ac27` with the baseline 
 Batched rigid body, independently lit brake lamps, compact static attributes and stable HUD nodes. Per-run median gaps were 148/156/230 vs 226/81/201 ms. Fewer draws and lower memory are repeatable. Tail gaps improved in this sample but typical gaps and initialization regressed. No speedup claim or physical Android or GPU memory measurement.
 
 Matched gallery review at 743 m shows the wheel rim and hub clear of the dashboard. Wear fades along the physical rut centres at 504 m. Steering, grip, finish, hazards and adaptive scale rules unchanged. Next priority is isolating fill and geometry costs on representative devices before adding another full stage.
+
+## v0.3.0 · Saarijärvi and rendering isolation
+
+Run `node bench.mjs e9c9e10 --profile` with Chromium SwiftShader. Two passes in reverse order, 48 measured rAF intervals per case, same 12 physics steps per frame using the steering and braking trace. Kesselpass gravel from 504 m ended at 578.82 m without collisions in every camera and resolution.
+
+| Case | Median gap, ms · first / second |
+| --- | --- |
+| Gravel chase 844×390 | 235.5 / 158.7 |
+| Same drive without rendering | 16.7 / 16.7 |
+| Wheel view | 141.3 / 125.0 |
+| Chase 516×238 | 57.7 / 58.2 |
+| Opening tarmac 844×390 | 171.1 / 164.2 |
+
+Simulation alone met the browser refresh interval. Rendering dominates here. Smaller viewports also change HUD layout and this software renderer has large run variance. No reliable device speedup established. Retained adaptive resolution and full detail.
+
+SS 02 brings 15 bends, undulating narrower gravel, a paved lake crossing and separate personal bests. Two deterministic clean drives gave 41.567 / 83.967 / 121.767 s, versus 42.617 / 83.217 / 118.025 s on unchanged SS 01. These are simulated times, not human records. Gallery replay drives each car to the finish approach and hands the last metres back to the browser race loop. Browser checks cover touch and keyboard switching, synthetic gamepad confirmation, paused cancellation and offline navigation. Next priority is validating late braking and crest visibility on hardware, including sustained Android frame times.

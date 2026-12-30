@@ -11,6 +11,11 @@ const code = buildSync({
       read("app.js") +
       `
 import {drive} from './driver.js'
+window.finishStage=()=>{
+ start(true);count=0
+ while(r.s<finish-.6&&r.time<210)drive(r)
+ keys.KeyW=true
+}
 window.captureStage=(s,cockpit)=>{
  start(true); mode="capture"; count=0
  while(r.s<s&&r.time<200)drive(r)
@@ -30,6 +35,8 @@ const dir = process.env.GALLERY || "gallery";
 mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
+    ["causeway", 844, 390, 866, 3],
+    ["birch", 960, 540, 336, 0],
     ["chase", 960, 540, 146, false],
     ["driver", 960, 540, 392, true],
     ["switchback", 960, 540, 580, false],
@@ -38,12 +45,21 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
+    if (process.env.ONLY_LAKE && !["birch", "causeway"].includes(name))
+      continue;
     const p = await browser.newPage({
       viewport: { width, height },
-      hasTouch: ["mobile","wheel","hood"].includes(name),
+      hasTouch: ["mobile", "wheel", "hood", "causeway"].includes(name),
       isMobile: name === "mobile",
     });
-    await p.setContent(read("index.html").replace(/<script.*?<\/script>/, ""));
+    const lake = ["birch", "causeway"].includes(name);
+    await p.route("https://gallery.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: read("index.html").replace(/<script.*?<\/script>/, ""),
+      }),
+    );
+    await p.goto("https://gallery.test/" + (lake ? "?stage=saarijarvi" : ""));
     await p.addScriptTag({ content: code });
     const [at, impacts] = await p.evaluate(
       ([s, c]) => window.captureStage(s, c),
@@ -51,6 +67,14 @@ try {
     );
     assert.ok(at >= s && impacts === 0);
     await p.screenshot({ path: dir + "/" + name + ".jpg", quality: 82 });
+    if (name === "birch" || name === "chase") {
+      await p.evaluate(() => window.finishStage());
+      await p.waitForFunction(() =>
+        document.querySelector("#info").innerText.includes("FINISH"),
+      );
+      const key = lake ? "feuerBestSaarijarvi" : "feuerBest";
+      assert.ok(await p.evaluate((k) => Number(localStorage[k]) > 100, key));
+    }
     await p.close();
   }
 } finally {
