@@ -108,7 +108,12 @@ test("moving a centered stick to a corner cannot remap pedals", () => {
   assert.equal(poll().gas, 0);
   assert.equal(poll().brake, 0);
   p.id = "Generic Gamepad";
-  assert.equal(poll().connected, false);
+  assert.equal(poll().connected, true);
+  p.axes[4] = p.axes[5] = -1;
+  poll();
+  p.axes[4] = p.axes[5] = 0;
+  assert.equal(poll().gas, 0);
+  assert.equal(poll().brake, 0);
 });
 test("Android stick held in corner at connect never becomes two pedals", () => {
   const p = connect("Android Gamepad", [0, 0, 0, 0, -1, -1], "");
@@ -163,8 +168,8 @@ test("one off-center Sony axis followed by a stick corner never arms pedals", ()
     assert.deepEqual([gas, brake], [0, 0]);
   }
 });
-test("Razer raw needs live pedal and steering proof, standard wins and unplug resets", () => {
-  const p = connect("Razer Bluetooth (Vendor: 1532)", [0, 0, 0, 0], "");
+test("Ambiguous raw needs live pedal and steering proof, standard wins and unplug resets", () => {
+  const p = connect("Razer Bluetooth (Vendor: 1532)", [0, 0, 0, 0, 0], "");
   assert.equal(poll().connected, false);
   assert.match(poll(true).prompt, /right trigger/);
   p.axes[2] = p.axes[3] = -1;
@@ -214,11 +219,56 @@ test("mixed-brand Razer names do not opt in to console mappings", () => {
     "Android Gamepad 1532",
     "Razer PlayStation",
   ]) {
-    const p = connect(id, [0, 0, 0, 0], "");
+    const p = connect(id, [0, 0, 0, 0, 0], "");
     assert.equal(poll(true).connected, false);
     p.buttons.length = 12;
     assert.equal(poll(true).connected, false);
     p.mapping = "standard";
     assert.equal(poll().connected, true);
   }
+});
+test("raw Android Junglecat and unnamed canonical banks work without the tester", () => {
+  for (const [id, n, m] of [
+    ["Razer Junglecat R (Vendor: 1532 Product: 070a)", 6, 17],
+    ["", 4, 16],
+  ]) {
+    const p = connect(id, Array(n).fill(0), "");
+    p.buttons.length = m;
+    p.buttons[0] = 1;
+    const first = poll();
+    assert.equal(first.connected, true);
+    assert.equal(first.action, undefined);
+    p.buttons[0] = 0;
+    poll();
+    for (const i of [15, 14, 0, 9]) {
+      p.buttons[i] = 1;
+      assert.equal(poll().action, i);
+      assert.equal(poll().action, undefined);
+      p.buttons[i] = 0;
+      poll();
+    }
+    p.axes[0] = -0.75;
+    p.axes[2] = p.axes[3] = -1;
+    assert.ok(poll().turn < -0.5);
+    assert.equal(poll().gas, 0);
+    assert.equal(poll().brake, 0);
+    p.buttons[7] = 0.75;
+    assert.equal(poll().gas, 0.75);
+    p.buttons[7] = 0;
+    p.buttons[6] = 0.8;
+    assert.equal(poll().brake, 0.8);
+    p.connected = false;
+    assert.equal(poll().connected, false);
+    p.connected = true;
+    assert.equal(poll().brake, 0);
+  }
+});
+test("unsupported devices and partial banks keep touch", () => {
+  const p = connect("Flight stick", [0, 0, 0, 0], "");
+  assert.equal(poll().connected, false);
+  p.id = "Generic";
+  p.buttons[15] = null;
+  assert.equal(poll().connected, false);
+  p.mapping = "xr-standard";
+  assert.equal(poll().connected, false);
 });

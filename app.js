@@ -119,7 +119,8 @@ $("path").setAttribute(
 $("g").innerHTML = splits
   .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
   .join("");
-let pad = {};
+let pad = {},
+  padChoice;
 const tester = $("#tester"),
   padData = $("#padData"),
   keyData = $("#keyData");
@@ -138,6 +139,7 @@ for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
   });
 }
 function clear() {
+  padChoice = undefined;
   resetPad();
   keys = {};
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
@@ -173,9 +175,29 @@ function controller() {
   }
   if (document.hidden || !document.hasFocus() || tester.open) return;
   const a = pad.action;
-  if (a === 12 && !$("#update").hidden) return $("#update").click();
+  if (mode === "play" && a === 12 && !$("#update").hidden)
+    return $("#update").click();
   if (mode !== "play") {
-    if (a === 0 || a === 9) $("#start").click();
+    if (a >= 12 && a <= 15) {
+      const options = [
+        $("#start"),
+        ...choices,
+        $("#gear"),
+        $("#restart"),
+        $("#update"),
+      ].filter((b) => !b.hidden && !b.disabled);
+      const from = Math.max(0, options.indexOf(padChoice));
+      padChoice =
+        options[
+          (from + (a === 12 || a === 14 ? -1 : 1) + options.length) %
+            options.length
+        ];
+      padChoice.focus();
+    } else if (a === 0 && padChoice) {
+      if (document.activeElement === padChoice && !padChoice.hidden)
+        padChoice.click();
+      else padChoice = undefined;
+    } else if (a === 0 || a === 9) $("#start").click();
     else if (a === 8 && mode === "paused") $("#restart").click();
     else if (a === 3) stage.click();
     else if (a === 2) $("#gear").click();
