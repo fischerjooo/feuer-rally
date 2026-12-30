@@ -426,7 +426,7 @@ export function scene(canvas) {
   part(0, 0.68, 1.985, 0.5, 0.15, 0.03, 0xffcf36);
   part(0, 1.53, 0, 0.66, 0.13, 0.54, red);
   part(0, 1.54, 0.28, 0.58, 0.08, 0.01, black);
-  part(0, 0.018, 0, 1.99, 0.01, 4.13, 0x302835);
+
   for (const d of [-1, 1]) {
     part(0.48 * d, 1.49, 0.2, 0.16, 0.01, 2.4, red);
     part(0.62 * d, 1.49, 0.2, 0.07, 0.01, 2.4, black);
@@ -445,8 +445,7 @@ export function scene(canvas) {
     part(0.99 * d, 1.04, -0.84, 0.25, 0.14, 0.17, red);
     part(0.55 * d, 0.79, 1.98, 0.69, 0.23, 0.04, black);
     lamps.push(part(0.55 * d, 0.8, 2.01, 0.59, 0.13, 0.03, 0xff3020));
-    for (const z of [-1.32, 1.32]) {
-      part(0.83 * d, 0.39, z, 0.32, 0.75, 0.75, black);
+    for (const z of [-1.16, 1.39]) {
       part(0.84 * d, 0.18, z + 0.42, 0.32, 0.32, 0.04, red);
     }
   }
@@ -512,6 +511,14 @@ export function scene(canvas) {
       new T.MeshLambertMaterial({ vertexColors: true }),
     ),
   );
+  const tyres = new T.InstancedMesh(
+    new T.CylinderGeometry(0.375, 0.375, 0.32, 12).rotateZ(Math.PI / 2),
+    new T.MeshLambertMaterial({ color: black }),
+    4,
+  );
+  const hub = new T.Object3D();
+  tyres.frustumCulled = false;
+  car.add(tyres);
   world.add(cam);
   const dash = new T.Group(),
     hood = new T.Group(),
@@ -554,14 +561,28 @@ export function scene(canvas) {
       mesh.visible = mesh.renderOrder < 265;
     }
     const p = point(r.s),
-      slope = (point(r.s + 2).h - point(r.s - 2).h) / 4;
-    const pitch = slope * cos(r.a - p.a) + 0.004 * r.ax,
-      roll = p.bank + 0.009 * r.ay;
-    const height =
-      p.h +
-      (rut(p, r.d - 0.8) + rut(p, r.d + 0.8)) / 2 +
-      p.bank * r.d +
-      0.009 * sin(3 * r.s) * Math.min(1, r.u / 10);
+      [lf, lr, rf, rr] = r.wheels;
+    const axlePitch = (lf.body + rf.body - lr.body - rr.body) / 5.1,
+      height = (lf.body + rf.body) / 2 - 1.16 * axlePitch,
+      pitch = axlePitch + 0.004 * r.ax,
+      roll = (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
+    if (!inside) {
+      r.wheels.forEach((w, i) => {
+        // Solve local hub height after chassis pitch and roll.
+        const y =
+          (0.375 +
+            w.ground -
+            height -
+            w.side * sin(roll) * cos(pitch) -
+            w.forward * sin(pitch)) /
+          (cos(roll) * cos(pitch));
+        hub.position.set(w.side, y, -w.forward);
+        hub.rotation.y = w.forward > 0 ? -r.steer : 0;
+        hub.updateMatrix();
+        tyres.setMatrixAt(i, hub.matrix);
+      });
+      tyres.instanceMatrix.needsUpdate = true;
+    }
     hood.visible = inside === 3;
     dash.visible = inside === 2 || inside === 4;
     wheel.visible = inside === 4;
