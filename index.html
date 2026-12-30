@@ -355,6 +355,7 @@
     #tester output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 monospace;margin:10px 0;color:#ffdc87}
     #tester button{float:right}
     @media(max-height:420px){body[data-controller] #padHelp{font-size:11px}#menu{overflow:auto;justify-content:safe center}}
+    #menu button:focus{outline:3px solid #ffd66a;outline-offset:1px}
     #padHelp{display:none}
     body[data-controller] #padHelp{display:block;font-size:12px}
     #slide{line-height:1; font-size:clamp(11px,2vw,15px);padding:0}
@@ -432,7 +433,7 @@
       <button id="restart" hidden>Restart</button>
     </div>
     <button id="start">Start stage　 →</button>
-    <button id="padHint" aria-haspopup="dialog">Test gamepad</button><div id="padHelp">A / ✕ Start · X / □ Gears · Back Restart<br>RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Stage or cam</div><div id="keys">
+    <button id="padHint" aria-haspopup="dialog">Test gamepad</button><div id="padHelp">D-pad Select · A / ✕ Go · X / □ Gears<br>RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Stage or cam</div><div id="keys">
       T · stage　 WASD / Arrows　 Space · handbrake<br />C · camera　 R · recover　 Esc ·
       pause
     </div>

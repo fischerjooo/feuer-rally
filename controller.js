@@ -51,24 +51,40 @@ try {
   await p.keyboard.press("ArrowLeft");
   assert.match(await p.locator("#keyData").innerText(), /ArrowLeft/);
   await p.evaluate(() => {
-    sim.id = "Razer Bluetooth for Xbox";
+    sim.id = "Razer Junglecat R (Vendor: 1532 Product: 070a)";
     sim.mapping = "";
-    sim.axes = [0, 0, 0, 0];
+    sim.axes = [0, 0, 0, 0, 0, 0];
     window.device = sim;
   });
   await frames();
-  assert.match(await status(), /Razer Bluetooth.*unverified/s);
+  assert.match(await status(), /Junglecat.*XInput active/s);
   await tap(0);
   assert.ok(await visible("#tester"));
-  await tap(7);
-  await tap(6);
-  await p.evaluate(() => (sim.axes[0] = -1));
-  await frames();
-  await p.evaluate(() => (sim.axes[0] = 0));
-  await frames();
-  assert.match(await status(), /tested active/);
-  await p.screenshot({ path: "/tmp/razertest.jpg" });
   await p.locator("#tester button").tap();
+  // No guided sequence. Reload and expose the device outside the dialog.
+  await p.reload();
+  await p.evaluate(() => {
+    sim.id = "Razer Junglecat R (Vendor: 1532 Product: 070a)";
+    sim.mapping = "";
+    sim.axes = [0, 0, 0, 0, 0, 0];
+    window.device = sim;
+  });
+  await frames();
+  await p.evaluate(() => {
+    const b = document.querySelector("#update");
+    b.hidden = false;
+    b.addEventListener("click", () => (window.applied = true));
+  });
+  await tap(12);
+  assert.equal(await p.evaluate(() => document.activeElement.id), "update");
+  assert.ok(!(await p.evaluate(() => window.applied)));
+  await tap(0);
+  assert.ok(await p.evaluate(() => window.applied));
+  await p.evaluate(() => (document.querySelector("#update").hidden = true));
+  await tap(15);
+  assert.equal(await p.evaluate(() => document.activeElement.id), "stage");
+  await tap(14);
+  assert.equal(await p.evaluate(() => document.activeElement.id), "start");
   await tap(0);
   assert.ok(await visible("#hud"));
   assert.ok(!(await visible("#gas")));
@@ -97,9 +113,10 @@ try {
   await frames();
   assert.ok(await visible("#gas"));
   await p.evaluate(() => {
-    sim.id = "Android Gamepad";
+    sim.id = "Generic USB";
     sim.index = 2;
-    sim.axes = [0, 0, 0, 0, -1, -1];
+    sim.axes = [0, 0, 0, 0];
+    sim.buttons.length = 16;
     window.dispatchEvent(new Event("gamepadconnected"));
   });
   await frames();

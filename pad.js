@@ -18,7 +18,7 @@ export function forgetPad() {
 const valid = (x) => Number.isFinite(x) && Math.abs(x) <= 1;
 const value = (b) => (typeof b === "number" ? b : (b?.value ?? +!!b?.pressed));
 // Android Chromium's UnknownGamepadMappings can export canonical inputs
-// with mapping="". Only opt in after observing the driving controls in Test.
+// with mapping="". Reserve guided testing for ambiguous layouts.
 let verified,
   candidate,
   step = 0;
@@ -56,6 +56,19 @@ function probe(g, inspect) {
   }
   return stages[step][0];
 }
+// Chromium Android may append two extra axes to the four stick axes.
+// Require the complete canonical button bank. Never reinterpret stick axes
+// as pedals on this path, regardless of the current trigger positions.
+function canonicalRaw(g) {
+  if (![4, 6].includes(g.axes.length) || ![16, 17].includes(g.buttons.length))
+    return false;
+  for (let i = 0; i < g.axes.length; i++) if (!valid(g.axes[i])) return false;
+  for (let i = 0; i < g.buttons.length; i++) {
+    const b = g.buttons[i];
+    if (b == null || !valid(value(b)) || value(b) < 0) return false;
+  }
+  return true;
+}
 function profile(g) {
   if (
     !g ||
@@ -69,21 +82,28 @@ function profile(g) {
   if (g.mapping === "standard") return "standard";
   if (g.mapping || g.axes.length < 2) return;
   const id = g.id || "";
-  const testable = g.axes.length >= 4 && g.buttons.length >= 16;
-  // An accessory's name can also contain the name of the supported console.
-  if (/razer|1532/i.test(id))
-    return testable
-      ? identity(g) === verified
-        ? "tested"
-        : "check"
-      : undefined;
   if (
+    /flight stick|flightstick|steering wheel|joystick|throttle quadrant|hotas/i.test(
+      id,
+    )
+  )
+    return;
+  const testable = g.axes.length >= 4 && g.buttons.length >= 16;
+  if (
+    !/razer|1532/i.test(id) &&
     /054c|dualshock|dualsense|playstation|sony.*wireless controller/i.test(
       id,
     ) &&
     g.buttons.length >= 14
   )
     return "sony";
+  if (canonicalRaw(g)) return "XInput";
+  if (/razer|1532/i.test(id))
+    return testable
+      ? identity(g) === verified
+        ? "tested"
+        : "check"
+      : undefined;
   if (/xbox|045e|xinput/i.test(id)) {
     if (g.buttons.length <= 12)
       return valid(g.axes[2]) && valid(g.axes[5]) ? "xboxRaw" : undefined;
@@ -208,9 +228,13 @@ export function poll(inspect = false) {
     brake = trigger(0);
   const axis = a[0] || 0;
   const turn = (Math.sign(axis) * Math.max(0, Math.abs(axis) - 0.14)) / 0.86;
-  const action = [9, 0, 8, 3, 2, 4, 5, 12].find(
-    (i) =>
-      !changed && buttons[i] && !previous[i] && !(type === "sony" && i === 12),
+  const directions =
+    type === "standard" ||
+    type === "XInput" ||
+    type === "android" ||
+    type === "tested";
+  const action = [9, 0, 8, 3, 2, 4, 5, 12, 13, 14, 15].find(
+    (i) => !changed && buttons[i] && !previous[i] && (i < 12 || directions),
   );
   previous = buttons;
   if (!turn && !buttons[1] && !gas && !brake) neutral = true;
