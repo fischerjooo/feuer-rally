@@ -150,3 +150,16 @@ test("short Sony layouts retain paired-rest support without guessing held axes",
   p.axes[4] = 0;
   assert.equal(poll().gas, 0.5);
 });
+test("one off-center Sony axis followed by a stick corner never arms pedals", () => {
+  const p = connect("DualSense", [0, 0, 0, -1, 0, 0], "");
+  for (const [x, y] of [
+    [-1, 0],
+    [-1, -1],
+    [0, 0],
+  ]) {
+    p.axes[3] = x;
+    p.axes[4] = y;
+    const { gas, brake } = poll();
+    assert.deepEqual([gas, brake], [0, 0]);
+  }
+});

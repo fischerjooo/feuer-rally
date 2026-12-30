@@ -70,7 +70,9 @@ export function poll() {
       valid(a[3]) &&
       valid(a[4]) &&
       (Math.max(a[3], a[4]) < -0.93 ||
-        (a.length >= 6 && Math.min(a[3], a[4]) < -0.93));
+        (a.length === 6 &&
+          Math.min(a[3], a[4]) < -0.93 &&
+          Math.max(a[3], a[4]) > 0.93));
   if (!axes && (type === "xboxRaw" || sonyCandidate)) {
     const pair = type === "xboxRaw" ? [2, 5] : [3, 4];
     if (pair.every((i) => valid(a[i]) && a[i] < -0.93)) axes = pair;
