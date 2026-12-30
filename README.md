@@ -51,7 +51,7 @@ Use Node 22 or later. Run `npm ci`, `npm test` and `npm run build`. For browser 
 
 stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. Four tyre samples follow the road and ruts. Damped suspension controls body movement and effective grip. Tyres stay grounded and the simplified model omits airborne motion, reverse, damage and clutch. Road ruts and bumps approximate chassis movement. Loose sections reduce traction and shoulder boulders carry impact penalties. This is a prototype for handling tests.
 
-Rally & Chill v1.13.270 informed the low-poly palette and timed stage concept. Its source checkout had no explicit reuse license. All stage, car, scenery, interface and handling code here is newly implemented. No imported game assets, recordings, music or idle systems. Three.js is bundled with its MIT notice.
+With the project owner’s permission, vehicle.js adapts Rally & Chill’s procedural Club body profile, arch loft, window hard points and bevelled mirror rings from dist/celica.js. Its driver eye heights, raked steering column and wheel dimensions follow dist/cockpit.js. The chassis mounts, instruments, tail, wing and paint detailing are specific to Feuer Rally. No recordings, music, idle systems or external livery textures were imported. Three.js is bundled with its MIT notice.
 
 ## Installable edition
 
@@ -64,6 +64,8 @@ Run node pwa.js to exercise the manifest, Chromium installability, a waiting upd
 On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.
 
 ## Controller and cameras
+
+Use the fullscreen button beside the menu version or press **F** where browser fullscreen is available. The timer also shows the build version. Driver sits behind the left gauges. Dash looks from the center over the vents, Hood rides above the painted bonnet and Wheel moves back to include the moving steering rim. All four mounts travel with the same suspended car.
 
 Press a button with the page focused to let Chrome detect a standard gamepad. Release controls to neutral before driving. Touch pedals and steering return on disconnect.
 

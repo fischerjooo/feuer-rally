@@ -13,10 +13,12 @@ function bundle(ref) {
   try {
     for (const name of [
       ...(read("app.js").includes("./update.js") ? ["update.js"] : []),
+      "package.json",
       "engine.js",
       "driver.js",
       "stage.js",
       "pad.js",
+      ...(read("view.js").includes("./vehicle.js") ? ["vehicle.js"] : []),
       "view.js",
     ])
       writeFileSync(

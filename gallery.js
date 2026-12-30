@@ -71,6 +71,20 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
+    if (
+      process.env.MOUNTS &&
+      ![
+        "chase",
+        "driver",
+        "wheel",
+        "hood",
+        "dash",
+        "descent",
+        "mobile",
+        "ridge",
+      ].includes(name)
+    )
+      continue;
     const sierra = [
       "ease",
       "descent",

@@ -27,13 +27,34 @@ try {
     });
     const shot = (label) =>
       page.screenshot({ path: "/tmp/fr" + width + label + ".jpg" });
+    if (width === 390)
+      await page.addInitScript(() =>
+        Object.defineProperty(document, "fullscreenEnabled", { value: false }),
+      );
     await page.goto(
       process.env.GAME_URL || "file://" + process.cwd() + "/Feuer-Rally.html",
     );
+    await page.waitForFunction(
+      () => document.querySelector("#display .version").textContent,
+    );
+    assert.match(
+      await page.locator("#display .version").innerText(),
+      /^v\d+\.\d+\.\d+$/,
+    );
+    if (width === 390) assert.ok(await page.locator("#fullscreen").isHidden());
     await shot("start");
     const tap = (sel) =>
       page.locator(sel)[mobile ? "tap" : "click"]({ timeout: 12000 });
     if (width === 844 || width === 1280) {
+      if (await page.locator("#fullscreen").isVisible()) {
+        await tap("#fullscreen");
+        await page.waitForFunction(() => !!document.fullscreenElement);
+        await page.waitForSelector('#fullscreen[aria-pressed="true"]');
+        if (mobile) await page.keyboard.press("f");
+        else await page.evaluate(() => document.exitFullscreen());
+        await page.waitForSelector('#fullscreen[aria-pressed="false"]');
+        await page.waitForFunction(() => !document.fullscreenElement);
+      }
       await page.evaluate(() => (localStorage.feuerBest = "77"));
       if (mobile) await tap("#stage");
       else await page.keyboard.press("t");
