@@ -6,6 +6,8 @@ A three-stage browser rally prototype. Download **Feuer-Rally.html** and open it
 
 ## Gallery
 
+[Compare v0.7.0 and v0.8.0](gallery/woodland.jpg) · Layered rock, forest shade and gravel edges. [Boathouses on the Finnish causeway](gallery/shore.jpg) mark the approach to the right bend.
+
 [Compare v0.6.0 and v0.7.0](gallery/terrain.jpg) · Matching turns and camera positions across all three stages. Gravel dust follows speed and lateral slip in chase view.
 
 | Chase · opening sweep | Driver view · gravel approach |

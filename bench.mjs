@@ -94,18 +94,25 @@ try {
           at: process.argv.includes("--ruts") ? 810 : 2290,
         },
       ])
-    : process.argv.includes("--stages")
-      ? ["", "saarijarvi", "sierra", "sierra", "saarijarvi", ""].map(
-          (stage) => [0, { ...scenarios[0], stage, ratio: 1 }],
+    : process.argv.includes("--woods")
+      ? ["", "saarijarvi"].flatMap((stage) =>
+          [0, 1, 1, 0].map((i) => [
+            i,
+            { ...scenarios[0], stage, ratio: 1, at: stage ? 302 : 146 },
+          ]),
         )
-      : pixels
-        ? [1, 0.7, 0.7, 1, 1, 0.7].map((ratio) => [
-            0,
-            { ...scenarios[0], ratio },
-          ])
-        : profile
-          ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
-          : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
+      : process.argv.includes("--stages")
+        ? ["", "saarijarvi", "sierra", "sierra", "saarijarvi", ""].map(
+            (stage) => [0, { ...scenarios[0], stage, ratio: 1 }],
+          )
+        : pixels
+          ? [1, 0.7, 0.7, 1, 1, 0.7].map((ratio) => [
+              0,
+              { ...scenarios[0], ratio },
+            ])
+          : profile
+            ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
+            : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
     const p = await b.newPage({
       viewport: {
         width: options.width,

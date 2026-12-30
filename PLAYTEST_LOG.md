@@ -134,3 +134,19 @@ Independent review caught a hidden far shore on the first draft. Moving the ridg
 Local checks included 29 tests, deterministic finishes, controller, offline update and eight viewport driving replays. A separate 844×390 animation-frame run used the deterministic driver at 120 Hz physics through 1,790–1,828 m in Chase and Driver. Both cleared the 1,810 m transition without impact and showed BRAKE on approach. Low software frame rates skip parts of the plume fade. No physical phone or controller measurement.
 
 Matched node bench.mjs e2340d9 --ruts on Sierra Roja, chase 844×390 at 1×, baseline/candidate/candidate/baseline. Median gaps 240/253/149/284 ms, p95 432/467/190/576 ms, all 48 intervals per run above 50 ms. An earlier pair also showed worse candidate tails. Software Chromium timing is inconclusive. This workload advances 100 ms of physics per render and does not measure real-time particle motion. All finished at 164.542 s with zero hits. Draws 12 → 14, triangles 22,469 → 25,454, collected JS heap about 4.21 → 4.31 MB and backing storage 9.74 → 11.19 MB. Standalone gzip -9 grew from 144,297 to 145,591 bytes. Keep physical Android frame pacing and memory open.
+
+## v0.8.0 · Ironstone and forest light
+
+[Same position and lens, v0.7.0 left and v0.8.0 right](gallery/woodland.jpg). Sierra’s red strata follow the rock section and wheel tracks separate from darker broken shoulders. Open uneven branch tiers replace identical closed cones. Tree locations project soft shade along the sun vector into shared terrain vertices at build time. [Timber boathouses](gallery/shore.jpg) mark the Finnish return to gravel. An 844×390 animation-frame driver replay crossed the causeway in Chase and Driver with no impact and the right 3 braking cue readable beside the buildings. Handling, cameras, controls and record keys unchanged.
+
+Independent engineering review caught negative tree tint wrapping to bright red in byte packing. Clamped channels and corrected interpolation. The 17 matched still pairs scored 8.5/10 for art, 8.6 for readability and 7.6 for landmarks. The extra shoreline shot and motion run were developer checks. Next investigate exposed sky below the Finnish bank at 302 m and distinct approach landmarks for similar-looking bends.
+
+Fixed 844×390 chase, software Chromium, node bench.mjs 5ec2e0b with --woods and --ruts. Each line gives v0.7 / candidate / candidate / v0.7, 48 measured intervals per run. All exceeded 50 ms and all simulated finishes had zero impacts.
+
+| Start | Median ms | p95 ms | Draws | Triangles old → new | Backing MB | JS heap MB |
+|---|---|---|---|---|---|---|
+| Kesselpass 146 m | 226/195/206/226 | 403/496/304/325 | 15 | 29749 → 27661 | 9.69 → 9.03 | 4.12 → 4.36 |
+| Saarijärvi 302 m | 246/286/121/102 | 449/532/204/248 | 16 | 26899 → 24921 | 9.15 → 8.15 | 4.22 → 4.52 |
+| Sierra Roja 810 m | 104/157/144/138 | 152/294/216/254 | 14 | 25454 → 26111 | 11.19 → 11.98 | 4.31 → 4.37 |
+
+The forest geometry savings do not establish a frame-rate gain. Sierra’s higher median gaps warrant profiling the extra strata before expanding detail. Standalone gzip -9 via stdin grew by about 0.7 KB. No physical phone or controller test.

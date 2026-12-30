@@ -62,6 +62,7 @@ try {
     ["ridge", 844, 390, 1352, 3],
     ["linked", 844, 390, 1919, 1],
     ["causeway", 844, 390, 866, 3],
+    ["shore", 844, 390, 935, 3],
     ["birch", 960, 540, 302, 0],
     ["chase", 960, 540, 146, false],
     ["driver", 960, 540, 392, true],
@@ -96,7 +97,7 @@ try {
     if (process.env.ONLY_SIERRA && !sierra) continue;
     if (
       process.env.ONLY_LAKE &&
-      !["linked", "birch", "causeway"].includes(name)
+      !["linked", "birch", "causeway", "shore"].includes(name)
     )
       continue;
     const p = await browser.newPage({
@@ -110,6 +111,7 @@ try {
         "wheel",
         "hood",
         "causeway",
+        "shore",
       ].includes(name),
       isMobile:
         name === "ease" ||
@@ -117,7 +119,7 @@ try {
         name === "mobile" ||
         name === "ridge",
     });
-    const lake = ["linked", "birch", "causeway"].includes(name);
+    const lake = ["linked", "birch", "causeway", "shore"].includes(name);
     await p.route("https://gallery.test/**", (route) =>
       route.fulfill({
         contentType: "text/html",

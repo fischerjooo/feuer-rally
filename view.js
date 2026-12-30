@@ -38,7 +38,7 @@ export function scene(canvas) {
   );
   world.add(new T.HemisphereLight(0xfff3ea, 0x93899a, 1.58));
   const sun = new T.DirectionalLight(0xffe8bd, 2.48);
-  sun.position.set(-80, 70, -45);
+  sun.position.set(-80, lake ? 48 : 70, -45);
   world.add(sun);
   const sky = document.createElement("canvas");
   sky.width = 4;
@@ -99,7 +99,9 @@ export function scene(canvas) {
     geo.setAttribute(
       "color",
       new T.Uint8BufferAttribute(
-        Uint8Array.from(colors, (c) => Math.round(255 * Math.min(1, c))),
+        Uint8Array.from(colors, (c) =>
+          Math.round(255 * Math.max(0, Math.min(1, c))),
+        ),
         3,
         true,
       ),
@@ -163,6 +165,51 @@ export function scene(canvas) {
   peaks.material.color.set(0xffdecf);
   // Extend the grid behind the car so the chase camera never sees through it.
   solid(box(32, 1, 14), lake ? 0x997557 : 0x515060, 0, road[0].h - 0.59, 6.9);
+  // Project crowns toward the ground along the sun vector once per stage.
+  // Use neighbouring stations as spatial bins, including across mesh boundaries.
+  const stands = new Map(),
+    shade = Array.from({ length: road.length }, () => []);
+  if (!sierra)
+    for (let i = 0; i < road.length - 2; i += 2) {
+      if (lake && i >= 764 && i < 1042) continue;
+      for (const side of [-1, 1]) {
+        const p = road[i],
+          density =
+            (lake ? 0.48 : p.gravel ? 0.15 : 0.58) + 0.2 * sin(i / 29 + side);
+        if (rand() > density) continue;
+        const d = side * (8.6 + rand() * 5.5),
+          h = 4 + rand() * 7,
+          base =
+            ((side === 1 ? 3 : -1) * (abs(d) - p.width - 3)) /
+            (15 - p.width - 3);
+        stands.set(i + side * 0.5, { d, h, base });
+        const [x, , z] = at(p, d);
+        const reach = (h * 0.76) / sun.position.y;
+        const crown = {
+          x: x - reach * sun.position.x,
+          z: z - reach * sun.position.z,
+          r: 3 + h * 0.24,
+        };
+        for (
+          let j = Math.max(0, i - 24);
+          j <= Math.min(i + 24, road.length - 1);
+          j += 2
+        )
+          shade[j].push(crown);
+      }
+    }
+  function light(x, z, t) {
+    let occlusion = 0;
+    for (const tree of shade[t]) {
+      const dx = x - tree.x,
+        dz = z - tree.z;
+      occlusion = Math.max(
+        occlusion,
+        1 - (dx * dx + dz * dz) / (tree.r * tree.r),
+      );
+    }
+    return 1 - 0.42 * occlusion;
+  }
   for (let i = 0; i < road.length - 2; i += 2) {
     const p = road[i],
       q = road[i + 2],
@@ -195,16 +242,19 @@ export function scene(canvas) {
       ]) {
         verts.push(...v);
         uv.push(v[0] / 6, v[2] / 6);
+        const d = [a, b, a, a, b, b][corner];
+        const t = [i, i, i + 2, i + 2, i, i + 2][corner++];
+        let level = light(v[0], v[2], t);
         if (wear) {
           // Fade into wheel grooves using shared vertex coordinates at section seams.
           const [x, , z] = v;
           const fleck = sin(1.6 * x + 0.77 * z) * cos(z * 0.41 - x * 0.26);
           const along = sin(0.12 * x + 0.22 * z);
           const strength = 0.46 + 0.25 * along + 0.2 * fleck;
-          const track = abs([a, b, a, a, b, b][corner++]);
+          const track = abs(d);
           const depth = Math.max(0, 1 - abs(track - 0.92) * 2);
           const shade = (1 - depth * strength * 0.58) * (1 + 0.09 * fleck);
-          colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
+          level *= shade;
         } else if (
           sierra &&
           !p.gravel &&
@@ -212,12 +262,12 @@ export function scene(canvas) {
           abs(a) <= w &&
           abs(b) <= w
         ) {
-          const d = [a, b, a, a, b, b][corner++];
           // Sunlit high edge, shaded low edge.
           const light = 1 + 1.55 * d * p.bank + 1.2 * (q.h - p.h);
           const shade = Math.max(0.56, Math.min(1.45, light));
-          colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
-        } else colors.push(rgb.r, rgb.g, rgb.b);
+          level *= shade;
+        }
+        colors.push(rgb.r * level, rgb.g * level, rgb.b * level);
       }
     }
     // A continuous cross-section uses the same endpoints on adjacent strips.
@@ -238,7 +288,8 @@ export function scene(canvas) {
           verts.push(...v);
           uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
-            0.91 + 0.09 * sin((i + j * 2) * 1.31 + k),
+            (0.91 + 0.09 * sin((i + j * 2) * 1.31 + k)) *
+              light(v[0], v[2], i + j * 2),
           );
           colors.push(rgb.r, rgb.g, rgb.b);
         }
@@ -252,10 +303,9 @@ export function scene(canvas) {
         ...at(p, rock.d, 0.21),
         i,
       );
-    const dirt = new T.Color(sierra ? 0xb18b6a : 0x9e8064).lerp(
-      new T.Color(sierra ? 0xeac596 : 0xccaf8c),
-      p.loose,
-    );
+    const dirt = new T.Color(
+      sierra ? 0xc38a61 : lake ? 0xb58d6e : 0xb2987a,
+    ).lerp(new T.Color(sierra ? 0xf6c691 : 0xdabf98), p.loose);
     if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
@@ -277,7 +327,11 @@ export function scene(canvas) {
         const edge = road[t].width;
         return [
           [edge, 0, road[t].gravel ? dirt : 0x92745a],
-          [edge + 0.49 + 0.26 * sin(t * 1.6 + side), 0, 0x87684e],
+          [
+            edge + 0.38 + 0.2 * sin(t * 1.6 + side),
+            0,
+            sierra ? 0x703923 : 0x564337,
+          ],
           [edge + 1.4 + 0.52 * sin(t * 0.73), 0, sierra ? 0xb49a57 : 0x777340],
           [edge + 3, 0, sierra ? 0x887539 : 0x505732],
         ];
@@ -287,15 +341,22 @@ export function scene(canvas) {
         slope(side, (t) => {
           const cut = Math.max(0, side * sin(t / 122 + 0.45));
           const ledge = cut * (6 + 3 * sin(t / 16) + 1.32 * sin(t * 1.17));
+          const seam = 0.4 + 0.09 * cos(t * 0.22);
           const toe = 8.8 + 0.46 * sin(t * 0.97);
           return [
             [road[t].width + 3, 0, 0x887539],
-            [toe, 0.13 + ledge * 0.17, 0x826045],
-            [toe + 1.4, ledge * 0.69, cut > 0.15 ? 0xbd895d : 0xa59a49],
+            [toe, 0.13 + ledge * 0.17, 0x742e20],
+            [toe + 0.67, ledge * seam + 0.14, cut > 0.15 ? 0xbd5131 : 0xb89c46],
+            [
+              toe + 1.09,
+              ledge * (seam + 0.08) + 0.14,
+              cut > 0.15 ? 0xf69755 : 0xa99346,
+            ],
+            [toe + 1.32, ledge * 0.72 + 0.14, cut > 0.15 ? 0xa44428 : 0xa59a49],
             [
               toe + 2.6 + 0.44 * cos(t),
               ledge + 0.18,
-              cut > 0.15 ? 0xedbc84 : 0xc2ad50,
+              cut > 0.15 ? 0xee9353 : 0xc2ad50,
             ],
             [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
             [23, -16, 0x956540],
@@ -310,6 +371,27 @@ export function scene(canvas) {
           -1.55,
           -1.55,
         );
+        // Red timber boathouses mark the far end of the causeway.
+        if (side === 1 && (i === 982 || i === 996)) {
+          const d = i === 982 ? 17 : 20;
+          solid(box(5.4, 1.3, 7.4), 0x463431, ...at(p, d, -1.62), -p.a);
+          solid(box(5, 3, 7), 0x99372a, ...at(p, d, 0.4), -p.a);
+          for (const j of [-1, 1]) {
+            solid(
+              box(3.3, 0.18, 7.8).rotateZ(-j * 0.48),
+              0x38404b,
+              ...at(p, d + j * 1.4, 2.56),
+              -p.a,
+            );
+            solid(
+              box(0.18, 3, 7.1),
+              0xe5d7af,
+              ...at(p, d + j * 2.4, 0.42),
+              -p.a,
+            );
+          }
+          solid(box(3.25, 2.46, 7.04), 0x482e2a, ...at(p, d, 0.17), -p.a);
+        }
         if (i % 6 === 0)
           solid(
             new T.ConeGeometry(4, 6 + rand() * 8, 5),
@@ -371,7 +453,7 @@ export function scene(canvas) {
               .rotateZ(i * 1.5)
               .scale(1.14, h, 2.4 + sin(i))
               .rotateX(0.33 * sin(i)),
-            i % 12 ? 0x94684c : 0xb1805a,
+            i % 12 ? 0x95341f : 0xc9673d,
             ...at(p, side * (9.4 + 0.5 * sin(i)), h * 0.42),
             -p.a + rand() * 0.3,
           );
@@ -401,12 +483,12 @@ export function scene(canvas) {
         continue;
       }
       if (water) continue;
-      if (lake && i % 36 === 0) {
+      if (lake && (i + side * 4) % 22 === 0) {
         const d = side * 10;
         solid(box(0.28, 7, 0.28), 0xddd3be, ...at(p, d, 3.5));
         solid(
           new T.IcosahedronGeometry(1).scale(2.1, 3.4, 1.8),
-          i % 72 ? 0xd37832 : 0xe6ae46,
+          sin(i) > 0 ? 0xe68a28 : 0xf5bc41,
           ...at(p, d, 6.4),
         );
       }
@@ -427,19 +509,34 @@ export function scene(canvas) {
           ...at(p, side * (w + 0.4 + rand()), chip * 0.35),
         );
       }
-      if (rand() < (lake ? 0.53 : p.gravel ? 0.13 : 0.68)) {
-        const d = side * (8 + rand() * 6),
-          h = 4 + rand() * 7,
-          base = side === 1 ? 1 : -1.5;
-        solid(box(0.38, h, 0.38), 0x402932, ...at(p, d, base + h * 0.4));
-        for (let k = 0; k < 2; k++)
-          solid(
-            new T.ConeGeometry(h * (0.25 - k * 0.06), h * 0.81, 6)
-              .rotateY(i + k)
-              .rotateZ(0.055 * sin(i * 7)),
-            lake ? (k ? 0x344857 : 0x1e3041) : k ? 0x225047 : 0x143b39,
-            ...at(p, d, base + h * (0.6 + 0.32 * k)),
+      const stand = stands.get(i + side * 0.5);
+      if (stand) {
+        const { d, h, base } = stand;
+        solid(
+          new T.CylinderGeometry(0.09, 0.22, h, 4, 1, true),
+          0x513638,
+          ...at(p, d, base + h * 0.36),
+        );
+        // Uneven branch skirts break the silhouette without extra draw calls.
+        const tiers = lake ? 3 : 4;
+        for (let k = 0; k < tiers; k++) {
+          const radius = h * (0.24 - 0.033 * k + 0.036 * sin(i * 4 + k));
+          const crown = new T.ConeGeometry(radius, h * 0.54, 5, 1, true);
+          const pos = crown.attributes.position;
+          for (let j = 0; j < pos.count; j++) {
+            if (pos.getY(j) < 0)
+              pos.setY(j, pos.getY(j) + 0.09 * h * sin(i + k + (j % 5)));
+          }
+          const tint = new T.Color(lake ? 0x254353 : 0x164736).lerp(
+            new T.Color(lake ? 0x87776b : 0x699049),
+            (k / tiers) * 0.65 + 0.11 * (1 + sin(i)),
           );
+          solid(
+            crown.rotateY(i + k).rotateZ(0.12 * sin(i + k)),
+            tint,
+            ...at(p, d, base + h * (0.47 + (k * 0.68) / tiers)),
+          );
+        }
       }
     }
     const geo = new T.BufferGeometry();
