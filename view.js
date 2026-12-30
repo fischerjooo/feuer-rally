@@ -123,6 +123,64 @@ export function scene(canvas) {
     if (atS) chunks.push({ mesh, atS });
     batch = [];
   }
+  // Three irregular courses of bedrock. Folded edges catch the sun while the
+  // recessed seam remains in shade. 28 faces replace each 36-face boulder.
+  function outcrop(verts, uv, colors, t, side, d, height, length, yaw) {
+    const angle = yaw,
+      [x, y, z] = at(road[t], side * d, height * 0.42);
+    const levels = [
+      [-1, 1, 0.54],
+      [0.04, 0.84, 0.61],
+      [0.16, 1, 1.08],
+      [1, 0.65, 1.28],
+    ];
+    const rings = levels.map(([h, r, tone], k) =>
+      Array.from({ length: 4 }, (_, j) => {
+        const a = (Math.PI * (j + 0.5)) / 2;
+        const scale = r * (1 + 0.16 * sin(t * 3 + j * 7 + k * 0.74));
+        const u = cos(a) * scale * (sierra ? 1.46 : 2.65) + side * h * 0.29;
+        // Offset each desert spur along the cut without touching the hazard line.
+        const v = sin(a) * scale * length + (sierra ? 1.12 * sin(t * 3.83) : 0);
+        const lift =
+          height *
+          (h +
+            (sierra ? Math.max(0, h) * 0.33 * sin(t * 0.37 + j * 1.3) : 0) +
+            0.17 * sin(t * 0.47 + j) +
+            0.1 * cos(a + t * 0.22));
+        return {
+          point: [
+            x + cos(angle) * u + sin(angle) * v,
+            y + lift,
+            z - sin(angle) * u + cos(angle) * v,
+          ],
+          tint: tone * (0.94 + 0.14 * sin(t * 0.28 + j * 4)),
+        };
+      }),
+    );
+    const stone = new T.Color(sierra ? 0xa7482e : 0x776e69).lerp(
+      new T.Color(sierra ? 0xebac76 : 0xc0b9ae),
+      0.31 + 0.29 * cos(t * 0.26),
+    );
+    function tri(...corners) {
+      for (const { point, tint } of corners) {
+        verts.push(...point);
+        uv.push((point[0] + point[2] * 0.68) / 4, point[1] / 2.6);
+        colors.push(stone.r * tint, stone.g * tint, stone.b * tint);
+      }
+    }
+    for (let k = 1; k < rings.length; k++)
+      for (let j = 0; j < 4; j++) {
+        const a = rings[k - 1],
+          b = rings[k],
+          m = (j + 1) % 4;
+        tri(a[j], b[j], a[m]);
+        tri(b[j], b[m], a[m]);
+      }
+    for (const a of [rings[0], rings[3]]) {
+      tri(a[0], a[1], a[2]);
+      tri(a[2], a[3], a[0]);
+    }
+  }
   function solid(shape, color, x, y, z, angle = 0) {
     shape.deleteAttribute("normal");
     const geo = shape.index ? shape.toNonIndexed() : shape;
@@ -135,8 +193,22 @@ export function scene(canvas) {
     geo.translate(x, y, z);
     const rgb = new T.Color(color),
       colors = [];
-    for (let i = 0; i < geo.attributes.position.count; i++)
-      colors.push(rgb.r, rgb.g, rgb.b);
+    const pos = geo.attributes.position;
+    const foliage =
+      shape.type === "IcosahedronGeometry" || shape.type === "ConeGeometry";
+    for (let i = 0; i < pos.count; i++) {
+      const lift = pos.getY(i) - y;
+      const shade = foliage
+        ? Math.min(
+            1.44,
+            Math.max(
+              0.42,
+              0.91 + 0.33 * lift + 0.21 * sin(pos.getX(i) * 3 + pos.getZ(i)),
+            ),
+          )
+        : 1;
+      colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
+    }
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     batch.push(geo);
   }
@@ -269,7 +341,7 @@ export function scene(canvas) {
           const [x, , z] = v;
           const fleck = sin(1.6 * x + 0.77 * z) * cos(z * 0.41 - x * 0.26);
           const along = sin(0.12 * x + 0.22 * z);
-          const strength = 0.46 + 0.25 * along + 0.2 * fleck;
+          const strength = 0.58 + 0.28 * along + 0.22 * fleck;
           const track = abs(d);
           const depth = Math.max(0, 1 - abs(track - 0.92) * 2);
           const shade = (1 - depth * strength * 0.58) * (1 + 0.09 * fleck);
@@ -285,6 +357,14 @@ export function scene(canvas) {
           const light = 1 + 1.55 * d * p.bank + 1.2 * (q.h - p.h);
           const shade = Math.max(0.56, Math.min(1.45, light));
           level *= shade;
+        }
+        if (road[t].gravel && abs(d) <= road[t].width + 0.1) {
+          // Pale compacted fines on the centre crown, loose aggregate at the margins.
+          const margin = abs(d) / road[t].width;
+          level *=
+            1.08 -
+            0.26 * margin ** 3 +
+            0.09 * sin(t * 0.39 + d) * cos(t * 0.13);
         }
         colors.push(rgb.r * level, rgb.g * level, rgb.b * level);
       }
@@ -307,7 +387,9 @@ export function scene(canvas) {
           verts.push(...v);
           uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
-            (0.91 + 0.09 * sin((i + j * 2) * 1.31 + k)) *
+            (0.92 +
+              0.14 * sin((i + j * 2) * 1.31 + k) +
+              0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
           colors.push(rgb.r, rgb.g, rgb.b);
@@ -364,18 +446,18 @@ export function scene(canvas) {
           const toe = 8.8 + 0.46 * sin(t * 0.97);
           return [
             [road[t].width + 3, 0, 0x887539],
-            [toe, 0.13 + ledge * 0.17, 0x742e20],
-            [toe + 0.67, ledge * seam + 0.14, cut > 0.15 ? 0xbd5131 : 0xb89c46],
+            [toe, 0.13 + ledge * 0.17, 0x613d32],
+            [toe + 0.67, ledge * seam + 0.14, cut > 0.15 ? 0xa1694c : 0xb89c46],
             [
               toe + 1.09,
               ledge * (seam + 0.08) + 0.14,
-              cut > 0.15 ? 0xf69755 : 0xa99346,
+              cut > 0.15 ? 0xe2b376 : 0xa99346,
             ],
-            [toe + 1.32, ledge * 0.72 + 0.14, cut > 0.15 ? 0xa44428 : 0xa59a49],
+            [toe + 1.32, ledge * 0.72 + 0.14, cut > 0.15 ? 0x904730 : 0xa59a49],
             [
               toe + 2.6 + 0.44 * cos(t),
               ledge + 0.18,
-              cut > 0.15 ? 0xee9353 : 0xc2ad50,
+              cut > 0.15 ? 0xd48854 : 0xc2ad50,
             ],
             [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
             [23, -16, 0x956540],
@@ -445,7 +527,11 @@ export function scene(canvas) {
             base[0] + 0.12 * sin(p.a),
             base[1],
             base[2] - 0.12 * cos(p.a),
-            ...at(p, x + blade * 0.22, 0.32 + 0.16 * cos(i + blade)),
+            ...at(
+              p,
+              x + blade * 0.22,
+              0.34 + 0.22 * cos(i + blade) + 0.13 * sin(i * 0.12 + side),
+            ),
           );
           uv.push(0, 0, 0.05, 0, 0, 0.1);
           for (const f of [0.55, 0.7, 1])
@@ -479,13 +565,15 @@ export function scene(canvas) {
         const cut = side * sin(i / 122 + 0.45);
         if (cut > 0.15 && i % 4 === 0 && sin(i * 4.1) > -0.67) {
           const h = 0.55 + 0.6 * sin(i) + cut * (3 + 1.5 * sin(i / 16));
-          solid(
-            new T.DodecahedronGeometry(1)
-              .rotateZ(i * 1.5)
-              .scale(1.14, h, 2.4 + sin(i))
-              .rotateX(0.33 * sin(i)),
-            i % 12 ? 0x95341f : 0xc9673d,
-            ...at(p, side * (9.4 + 0.5 * sin(i)), h * 0.42),
+          outcrop(
+            verts,
+            uv,
+            colors,
+            i,
+            side,
+            9.4 + 0.5 * sin(i),
+            h,
+            2.68 + 1.34 * sin(i * 0.46),
             -p.a + rand() * 0.3,
           );
         } else if (cut <= 0.15 && rand() < 0.41) {
@@ -527,11 +615,16 @@ export function scene(canvas) {
         const height =
           side === 1 ? 3.4 + 1.8 * sin(i * 0.051) : 1.1 + 0.6 * sin(i * 0.065);
         if (i % 4 === 0)
-          solid(
-            new T.DodecahedronGeometry(1).scale(2.25, height, 3.5),
-            i % 12 ? 0x716158 : 0x948478,
-            ...at(p, side * (w + 5.1), height * 0.52),
-            i * 0.04,
+          outcrop(
+            verts,
+            uv,
+            colors,
+            i,
+            side,
+            w + 5.9,
+            height,
+            3.8 + sin(i),
+            -p.a + 0.13 * cos(i),
           );
         const chip = 0.045 + 0.13 * rand();
         solid(

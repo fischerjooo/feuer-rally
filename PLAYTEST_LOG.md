@@ -172,3 +172,23 @@ All intervals exceeded 50 ms, all deterministic finishes had zero impacts. No sp
 A sparse raw DualSense fixture with L2 released and R2 at +1, −1, +0.5 gave zero throttle throughout on 557ed0a. The same three polls now give 0%, 0%, 75% and zero brake. Discovery at opposite stops on the six-axis layout permits a later paired release. A centered layout stays on buttons even after a stick corner. Short layouts retain the existing paired-rest path. The connection hint now suggests releasing the triggers.
 
 41 local tests passed. Independent review caught false arming after a single off-center axis moved to a corner. The regression now stays neutral. The mobile Chromium controller replay covers delayed exposure, fallback touch controls, raw Android, standard inputs, blur and reconnect. These are synthetic profiles. Neither the player's hardware nor both triggers held at initial discovery is established by the fixture. No renderer or physics changes. Next compare layered banks, gravel and vehicle materials against the 0.9.0 matched frame and geometry measurements before adding scene cost.
+
+## 0.10.0 · Cuttings and controller discovery
+
+[Matched captures](gallery/cuttings.jpg) use the same camera, stage and driver trace on 0.9.1 (left) and 0.10.0 (right). Both private racing references informed the mineral layers, warm hillside light, tyre lines and lower-panel dust. The rock courses replace 36-face scenery blocks with 28 faces in the existing terrain batches. The existing road samples still drive the tyre grooves, and the existing collision rocks remain separate. New vegetation shading, mudflaps, hubs and dash louvers use existing materials. No camera, physics or record change.
+
+Independent visual sample 8/10 before final colour and spacing adjustments. The reviewer found clearer sightlines but mechanical repetition. Restored warm strata and varied spur spacing and silhouette. The angular crowns and simplified lighting still fall short of the references. Surface film is baked and the moving plume is unchanged.
+
+Fixed 844×390 chase, ratio 1, Chromium software WebGL. Run node bench.mjs 6556b6e --woods and --ruts. Each row is baseline, work, work, baseline. Intervals are milliseconds, memory is browser backing storage in decimal MB. The driving harness advances 100 ms per sample so this measures rendering cost, not real-time driving speed.
+
+| Stage | Median | p95 | Calls | Mean triangles | Storage |
+|---|---|---|---|---|---|
+| Alpine 146 m | 261/319/269/186 | 472/716/1244/288 | 15 | 29703 → 29923 | 9.29 → 9.11 |
+| Finland 302 m | 182/125/183/282 | 368/201/261/1015 | 17 | 27848 → 28312 | 9.05 → 9.08 |
+| Sierra 810 m | 125/199/147/272 | 429/317/336/439 | 14 | 26399 → 26626 | 12.01 → 11.77 |
+
+All 48 sampled intervals per run exceeded 50 ms. All twelve traces finished without impact. Heap 4.39–4.62 MB after GC. Alpine tails worsened, other samples mixed. No physical mobile or speed claim. Rendering benchmarks preceded the optional controller test UI. Next profile alpine overdraw before adding more vegetation.
+
+### Android gamepad check
+
+The player reports a Bluetooth Razer navigating Android while touch pedals stay visible. The old Rally & Chill path accepts only standard mappings. [Chromium Android GamepadMappings](https://github.com/chromium/chromium/blob/main/device/gamepad/android/java/src/org/chromium/device/gamepad/GamepadMappings.java) can emit canonical pedals and steering with a nonstandard mapping. The menu test distinguishes missing API, blocked API, empty slots, unsupported devices, keyboard events and active inputs. The in-memory check requires actual travel on buttons 7 and 6 plus steering on axis 0, with neutral between steps. Standard layouts take precedence. Independent review identified mixed console names bypassing verification, now covered by regression tests. No device ID is persisted or transmitted. Synthetic inputs cannot identify the player's actual mapping. Physical confirmation pending.

@@ -6,6 +6,8 @@ A three-stage browser rally prototype. Download **Feuer-Rally.html** and open it
 
 ## Gallery
 
+[Compare the same four corners in v0.9.1 and v0.10.0](gallery/cuttings.jpg) · Earlier on the left, revised geology, tyre tracks and cockpit on the right.
+
 [Compare v0.7.0 and v0.8.0](gallery/woodland.jpg) · Layered rock, forest shade and gravel edges. [Boathouses on the Finnish causeway](gallery/shore.jpg) mark the approach to the right bend.
 
 [Compare v0.6.0 and v0.7.0](gallery/terrain.jpg) · Matching turns and camera positions across all three stages. Gravel dust follows speed and lateral slip in chase view.
@@ -71,7 +73,13 @@ On Android, open the published HTTPS site in Chrome and choose Add to Home scree
 
 Use the fullscreen button beside the menu version or press **F** where browser fullscreen is available. The timer also shows the build version. Driver sits behind the moving steering wheel and gauges. Hood rides above the painted bonnet. Both mounts follow the suspended car. Each launch starts in Chase.
 
-With the game focused, release both triggers and press a face button once to wake Chrome’s controller support. Wait for the controller guide, then press Start. Touch pedals return on disconnect. Standard mappings are preferred. Fallbacks cover selected Android, 8BitDo, Xbox and Sony layouts. Raw mappings vary by device and firmware. Unknown devices keep touch controls.
+With the game focused, release both triggers and press a face button once to wake Chrome’s controller support. Wait for the controller guide, then press Start. Touch pedals return on disconnect. Standard mappings are preferred. Fallbacks cover selected Android, 8BitDo, Xbox and Sony layouts. Raw mappings vary by device and firmware. Unrecognized devices keep touch controls.
+
+**Android or Razer controller still showing touch pedals?** Choose the stage first. In the menu, tap **Test gamepad** and press a face button. If prompted, squeeze and release the right trigger, then the left, steer left and centre. Wait for **Connected**, tap **Done**, then start. A raw device must demonstrate both pedals and steering. Test it again after changing stages, reloading or reconnecting. The test reads local inputs only.
+
+- **No device exposed** means the browser hasn't provided a gamepad. Open the [HTTPS game](https://fischerjooo.github.io/feuer-rally/) directly in Chrome, focus it, reconnect and press a button. Android launcher navigation alone does not establish gamepad access.
+- **Keyboard / D-pad** shows driving keys delivered separately. Arrow keys steer, accelerate and brake. Space operates the handbrake.
+- **Unsupported** or a stuck test step means the game can't yet confirm this layout. Touch remains available. For troubleshooting, note the controller name, mapping, axis/button counts and which numbers change on each trigger.
 
 - Left stick steers. RT/R2 accelerates, LT/L2 brakes and B/Circle pulls the handbrake.
 - A/Cross starts or resumes. Menu/Options pauses or resumes. Back/Create restarts while paused.

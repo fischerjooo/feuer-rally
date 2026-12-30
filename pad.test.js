@@ -163,3 +163,62 @@ test("one off-center Sony axis followed by a stick corner never arms pedals", ()
     assert.deepEqual([gas, brake], [0, 0]);
   }
 });
+test("Razer raw needs live pedal and steering proof, standard wins and unplug resets", () => {
+  const p = connect("Razer Bluetooth (Vendor: 1532)", [0, 0, 0, 0], "");
+  assert.equal(poll().connected, false);
+  assert.match(poll(true).prompt, /right trigger/);
+  p.axes[2] = p.axes[3] = -1;
+  assert.equal(poll(true).connected, false);
+  for (const i of [7, 6]) {
+    p.buttons[i] = 0.8;
+    assert.equal(poll(true).connected, false);
+    p.buttons[i] = 0;
+    poll(true);
+  }
+  p.axes[0] = -1;
+  poll(true);
+  p.axes[0] = 0;
+  assert.equal(poll(true).connected, true);
+  p.buttons[7] = 0.72;
+  assert.equal(poll().gas, 0.72);
+  slots[0] = {
+    ...p,
+    index: 0,
+    mapping: "standard",
+    buttons: Array(17).fill(0),
+  };
+  assert.equal(poll().gas, 0);
+  slots = [];
+  poll();
+  slots = [p];
+  assert.equal(poll().connected, false);
+});
+test("gamepad access errors are distinct from no exposed device", () => {
+  const orig = navigator.getGamepads;
+  try {
+    navigator.getGamepads = undefined;
+    assert.match(poll(true).diagnostic, /unavailable/);
+    navigator.getGamepads = () => {
+      throw new Error();
+    };
+    assert.match(poll(true).diagnostic, /blocked/);
+    navigator.getGamepads = () => [null];
+    assert.match(poll(true).diagnostic, /No device/);
+  } finally {
+    navigator.getGamepads = orig;
+  }
+});
+test("mixed-brand Razer names do not opt in to console mappings", () => {
+  for (const id of [
+    "Razer Kishi for Xbox (Vendor: 1532)",
+    "Android Gamepad 1532",
+    "Razer PlayStation",
+  ]) {
+    const p = connect(id, [0, 0, 0, 0], "");
+    assert.equal(poll(true).connected, false);
+    p.buttons.length = 12;
+    assert.equal(poll(true).connected, false);
+    p.mapping = "standard";
+    assert.equal(poll().connected, true);
+  }
+});

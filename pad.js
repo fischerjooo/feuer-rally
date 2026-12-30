@@ -17,6 +17,45 @@ export function forgetPad() {
 }
 const valid = (x) => Number.isFinite(x) && Math.abs(x) <= 1;
 const value = (b) => (typeof b === "number" ? b : (b?.value ?? +!!b?.pressed));
+// Android Chromium's UnknownGamepadMappings can export canonical inputs
+// with mapping="". Only opt in after observing the driving controls in Test.
+let verified,
+  candidate,
+  step = 0;
+function identity(g) {
+  return [g.index, g.id, g.axes.length, g.buttons.length].join(":");
+}
+function probe(g, inspect) {
+  if (!g || !inspect) {
+    candidate = undefined;
+    step = 0;
+    return "";
+  }
+  if (identity(g) !== candidate) {
+    candidate = identity(g);
+    step = 0;
+  }
+  const gas = value(g.buttons[7]),
+    brake = value(g.buttons[6]),
+    turn = g.axes[0];
+  const rest = gas < 0.04 && brake < 0.04 && Math.abs(turn) < 0.14;
+  const stages = [
+    ["Release both triggers and centre the stick", rest],
+    ["Squeeze right trigger · Gas", gas > 0.55 && brake < 0.04],
+    ["Release both triggers", rest],
+    ["Squeeze left trigger · Brake", brake > 0.55 && gas < 0.04],
+    ["Release both triggers", rest],
+    ["Steer left", turn < -0.55 && gas < 0.04 && brake < 0.04],
+    ["Centre the stick", rest],
+  ];
+  if (stages[step][1]) step++;
+  if (step === stages.length) {
+    verified = candidate;
+    step = 0;
+    return "";
+  }
+  return stages[step][0];
+}
 function profile(g) {
   if (
     !g ||
@@ -30,6 +69,14 @@ function profile(g) {
   if (g.mapping === "standard") return "standard";
   if (g.mapping || g.axes.length < 2) return;
   const id = g.id || "";
+  const testable = g.axes.length >= 4 && g.buttons.length >= 16;
+  // An accessory's name can also contain the name of the supported console.
+  if (/razer|1532/i.test(id))
+    return testable
+      ? identity(g) === verified
+        ? "tested"
+        : "check"
+      : undefined;
   if (
     /054c|dualshock|dualsense|playstation|sony.*wireless controller/i.test(
       id,
@@ -44,14 +91,77 @@ function profile(g) {
   }
   if (/android.*(pad|controller)|8bitdo/i.test(id) && g.buttons.length >= 12)
     return "android";
+  if (testable) return identity(g) === verified ? "tested" : "check";
 }
-export function poll() {
-  let devices = [];
+// Only format raw inputs on the local test screen. Never store the device ID.
+function describe(devices, selected, error) {
+  if (error) return error;
+  const rows = devices
+    .filter((g) => g && g.connected !== false)
+    .map((g) => {
+      const buttons = Array.from(g.buttons || [], (b, i) =>
+        value(b) > 0.04 ? i + "=" + value(b).toFixed(2) : "",
+      ).filter(Boolean);
+      const axes = Array.from(g.axes || [], (x, i) =>
+        valid(x) && Math.abs(x) > 0.05 ? i + "=" + x.toFixed(2) : "",
+      ).filter(Boolean);
+      return [
+        g.id || "Unnamed controller",
+        "Slot " +
+          g.index +
+          " · " +
+          (g.mapping || "raw") +
+          " · " +
+          (g === selected
+            ? profile(g) + " active"
+            : profile(g) === "check"
+              ? "unverified · touch on"
+              : profile(g)
+                ? "standby"
+                : "unsupported — touch stays on"),
+        "Axes (" + (g.axes?.length || 0) + ") " + (axes.join(" ") || "neutral"),
+        "Buttons (" +
+          (g.buttons?.length || 0) +
+          ") " +
+          (buttons.join(" ") || "released"),
+      ].join("\n");
+    });
+  return (
+    rows.join("\n\n") ||
+    "No device exposed. Try the game directly in Chrome, then reconnect and press a button."
+  );
+}
+export function poll(inspect = false) {
+  let devices = [],
+    error;
   try {
-    devices = Array.from(navigator.getGamepads?.() || []);
-  } catch {}
-  const p =
-    devices.find((g) => profile(g) === "standard") || devices.find(profile);
+    if (!navigator.getGamepads)
+      error =
+        globalThis.isSecureContext === false
+          ? "Open the HTTPS game in Chrome."
+          : "Gamepad API unavailable in this browser.";
+    else devices = Array.from(navigator.getGamepads() || []);
+  } catch {
+    error = "Gamepad access blocked. Open the game directly in Chrome.";
+  }
+  if (
+    verified &&
+    !devices.some(
+      (g) =>
+        g &&
+        g.connected !== false &&
+        g.axes &&
+        g.buttons &&
+        identity(g) === verified,
+    )
+  )
+    verified = undefined;
+  const active = (g) => profile(g) && profile(g) !== "check";
+  let p =
+    devices.find((g) => profile(g) === "standard") || devices.find(active);
+  const pending = !p && devices.find((g) => profile(g) === "check");
+  const prompt = probe(pending, inspect);
+  if (pending && profile(pending) === "tested") p = pending;
   const type = profile(p),
     id = p && [p.index, p.id, type].join(":");
   const changed = id !== current;
@@ -105,6 +215,9 @@ export function poll() {
   previous = buttons;
   if (!turn && !buttons[1] && !gas && !brake) neutral = true;
   return {
+    diagnostic: inspect ? describe(devices, p, error) : undefined,
+    prompt,
+    detected: devices.some((g) => g && g.connected !== false),
     connected: !!p,
     changed,
     action,

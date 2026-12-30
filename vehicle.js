@@ -25,7 +25,15 @@ export function vehicle() {
     if (!g.attributes.normal) g.computeVertexNormals();
     const rgb = new T.Color(c),
       colors = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
+    // Bake lower-panel road film and a cool skylight gradient into paint.
+    const paint = target === rigid && (c === white || c === red);
+    for (let i = 0; i < colors.length; i += 3) {
+      const y = g.attributes.position.getY(i / 3);
+      const film = paint ? clamp((0.91 - y) * 1.2) : 0;
+      colors[i] = rgb.r * (1 - 0.42 * film);
+      colors[i + 1] = rgb.g * (1 - 0.55 * film);
+      colors[i + 2] = rgb.b * (1 - 0.64 * film);
+    }
     g.setAttribute("color", new T.BufferAttribute(colors, 3));
     target.push(g);
   }
@@ -206,6 +214,10 @@ export function vehicle() {
     box(s * 0.47, 0.354, 2.085, 0.42, 0.073, 0.03, black);
     for (let j = 0; j < 4; j++)
       box(s * (0.23 + j * 0.086), 0.22, 2.052, 0.023, 0.127, 0.16, black);
+    // Mudflaps and their alloy retainers sit behind the rear tyres.
+    box(s * 0.767, 0.263, 1.72, 0.302, 0.358, 0.032, 0x29252a, -0.14);
+    box(s * 0.767, 0.196, 1.754, 0.282, 0.036, 0.014, red, -0.14);
+    box(s * 0.767, 0.322, 1.734, 0.277, 0.018, 0.014, alloy, -0.14);
     // Tailgate latch, reflector strip and slatted rear brake ducts.
     box(s * 0.59, 0.797, 2.122, 0.334, 0.013, 0.019, alloy);
     for (let k = 0; k < 4; k++)
@@ -318,6 +330,11 @@ export function vehicle() {
   box(0, 0.837, -0.58, 1.444, 0.038, 0.387, black);
   box(0, 0.75, -0.381, 1.434, 0.019, 0.022, red);
   box(-0.368, 0.832, -0.497, 0.476, 0.14, 0.253, black);
+  // Recessed navigator console and offset vent louvers.
+  box(0.236, 0.777, -0.37, 0.43, 0.098, 0.019, black);
+  for (let i = 0; i < 4; i++)
+    box(0.236, 0.748 + i * 0.019, -0.357, 0.395, 0.007, 0.014, 0x687381, -0.24);
+  box(-0.368, 0.9, -0.454, 0.488, 0.015, 0.206, 0x3d4651);
   const needles = [];
   for (const x of [-0.457, -0.28]) {
     const needle = new T.Mesh(
@@ -391,6 +408,13 @@ export function vehicle() {
         .rotateZ(Math.PI / 2)
         .translate(0.163 * s, 0, 0),
       0x424350,
+      rims,
+    );
+    add(
+      new T.CylinderGeometry(0.078, 0.078, 0.034, 10)
+        .rotateZ(Math.PI / 2)
+        .translate(0.204 * s, 0, 0),
+      amber,
       rims,
     );
     for (let i = 0; i < 6; i++)
