@@ -36,6 +36,9 @@ const dir = process.env.GALLERY || "gallery";
 mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
+    ["switch", 844, 390, 1105, 1],
+    ["canyon", 960, 540, 843, 0],
+    ["ridge", 844, 390, 1352, 3],
     ["linked", 844, 390, 1919, 1],
     ["causeway", 844, 390, 866, 3],
     ["birch", 960, 540, 302, 0],
@@ -47,6 +50,8 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
+    const sierra = ["switch", "canyon", "ridge"].includes(name);
+    if (process.env.ONLY_SIERRA && !sierra) continue;
     if (
       process.env.ONLY_LAKE &&
       !["linked", "birch", "causeway"].includes(name)
@@ -54,10 +59,16 @@ try {
       continue;
     const p = await browser.newPage({
       viewport: { width, height },
-      hasTouch: ["linked", "mobile", "wheel", "hood", "causeway"].includes(
-        name,
-      ),
-      isMobile: name === "mobile",
+      hasTouch: [
+        "switch",
+        "ridge",
+        "linked",
+        "mobile",
+        "wheel",
+        "hood",
+        "causeway",
+      ].includes(name),
+      isMobile: name === "switch" || name === "mobile" || name === "ridge",
     });
     const lake = ["linked", "birch", "causeway"].includes(name);
     await p.route("https://gallery.test/**", (route) =>
@@ -66,7 +77,10 @@ try {
         body: read("index.html").replace(/<script.*?<\/script>/, ""),
       }),
     );
-    await p.goto("https://gallery.test/" + (lake ? "?stage=saarijarvi" : ""));
+    await p.goto(
+      "https://gallery.test/" +
+        (sierra ? "?stage=sierra" : lake ? "?stage=saarijarvi" : ""),
+    );
     await p.addScriptTag({ content: code });
     const [at, impacts] = await p.evaluate(
       ([s, c]) => window.captureStage(s, c),
@@ -75,6 +89,11 @@ try {
     assert.ok(at >= s && impacts === 0);
     if (name === "birch")
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
+    if (name === "switch") {
+      await p.evaluate(() => window.previewSpeed(27));
+      assert.match(await p.locator("#note").innerText(), /↱3.*› ↰2 BRAKE/s);
+      assert.equal(await p.locator("#note.slow").count(), 0);
+    }
     if (name === "linked") {
       const cue = p.locator("#note");
       for (const [u, advice] of [
@@ -89,12 +108,16 @@ try {
       }
     }
     await p.screenshot({ path: dir + "/" + name + ".jpg", quality: 82 });
-    if (name === "birch" || name === "chase") {
+    if (name === "canyon" || name === "birch" || name === "chase") {
       await p.evaluate(() => window.finishStage());
       await p.waitForFunction(() =>
         document.querySelector("#info").innerText.includes("FINISH"),
       );
-      const key = lake ? "feuerBestSaarijarvi" : "feuerBest";
+      const key = sierra
+        ? "feuerBestSierra"
+        : lake
+          ? "feuerBestSaarijarvi"
+          : "feuerBest";
       assert.ok(await p.evaluate((k) => Number(localStorage[k]) > 100, key));
     }
     await p.close();

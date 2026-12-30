@@ -1,8 +1,8 @@
 # Feuer Rally
 
-[Play Kesselpass](https://fischerjooo.github.io/feuer-rally/) · [Play Saarijärvi](https://fischerjooo.github.io/feuer-rally/?stage=saarijarvi) · [Download the game](Feuer-Rally.html) · [Gallery](#gallery) · [Android installation](#installable-edition) · [Validation](../../actions/workflows/check.yml)
+[Play Kesselpass](https://fischerjooo.github.io/feuer-rally/) · [Play Saarijärvi](https://fischerjooo.github.io/feuer-rally/?stage=saarijarvi) · [Play Sierra Roja](https://fischerjooo.github.io/feuer-rally/?stage=sierra) · [Download the game](Feuer-Rally.html) · [Gallery](#gallery) · [Android installation](#installable-edition) · [Validation](../../actions/workflows/check.yml)
 
-A two-stage browser rally prototype. Download **Feuer-Rally.html** and open it in Chrome with WebGL 2 enabled. All graphics and synthesized engine and tyre effects run locally. No server, accounts or streamed assets required. Landscape recommended on phones.
+A three-stage browser rally prototype. Download **Feuer-Rally.html** and open it in Chrome with WebGL 2 enabled. All graphics and synthesized engine and tyre effects run locally. No server, accounts or streamed assets required. Landscape recommended on phones.
 
 ## Gallery
 
@@ -13,6 +13,10 @@ A two-stage browser rally prototype. Download **Feuer-Rally.html** and open it i
 | ![Left turn on gravel](gallery/switchback.jpg) | ![Second hairpin with gas, brake and steering](gallery/mobile.jpg) |
 | **Saarijärvi · birch woods** | **Paved causeway · 866 m** |
 | ![Gravel bend under a sunset sky](gallery/birch.jpg) | ![Hood view across the lake](gallery/causeway.jpg) |
+| **Sierra Roja · hairpin approach** | **Summit ridge · hood view** |
+| ![Red rock cutting](gallery/canyon.jpg) | ![Spanish ridge](gallery/ridge.jpg) |
+
+[Sierra Roja · right 3 into left 2](gallery/switch.jpg) · Controlled 97 km/h approach at 1,105 m.
 
 [Linked bends at 1,919 m](gallery/linked.jpg) · Driver view with a controlled 86 km/h approach.
 
@@ -20,10 +24,12 @@ Captured in Chromium from the game renderer with a repeatable simulated drive. [
 
 ## Choose a stage
 
-Tap the other stage name, press **T**, or use **Y / Triangle** in the menu. While paused, select it twice to abandon the run or resume to cancel. Switching loads the other course with default camera and gearbox. Each stage keeps its own local best.
+Tap either destination. **T** and **Shift+T** select the next and previous stages. **Y / Triangle** cycles forward in the menu. While paused, select it twice to abandon the run or resume to cancel. Switching loads the other course with default camera and gearbox. Each stage keeps its own local best.
 
 - **SS 01 · Kesselpass, Austria · 2.023 km** — brake early for the alpine hairpins. Gravel runs from 405 to 1160 m.
 - **SS 02 · Saarijärvi, Finland · 2.351 km** — link fast bends over rolling gravel. The causeway turns paved at 820 m. Settle the car before the return to gravel at 990 m and the tightening right-left beyond the lake.
+
+- **SS 03 · Sierra Roja, Spain · 2.818 km** — climb through red rock cuttings on gravel from 430 to 1,810 m. Brake before the 853 m left hairpin. Watch the linked right 3 into left 2 before the summit and the paved descent.
 
 ## Driving
 
@@ -53,7 +59,7 @@ Pages requires a public repository on the current plan. Until enabled, use the d
 
 The build also emits site/ for GitHub Pages. Use the GitHub Actions source for Pages. Main builds test the stage and the scoped service worker, then package only the game site. Publication runs on public main pushes or a deliberate manual main run after Pages is enabled. The original single-file edition remains independent.
 
-Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the six-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
+Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the eight-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
 
 On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.
 

@@ -106,6 +106,17 @@ try {
   assert.match(await p.locator("#info").innerText(), /SAARIJÄRVI/);
   await p.locator("#start").tap();
   assert.ok(await p.locator("#hud").isVisible());
+  await p.locator("#pause").tap();
+  await p.locator("#alternate").tap();
+  await p.locator("#stage").tap();
+  assert.match(await p.locator("#stage").innerText(), /Quit/);
+  await p.locator("#stage").tap();
+  await p.waitForURL(/stage=sierra/);
+  assert.match(await p.locator("#info").innerText(), /SIERRA ROJA/);
+  assert.ok((await p.reload()).fromServiceWorker());
+  await p.locator("#stage").tap();
+  await p.waitForURL(url + "index.html?launch=1");
+  assert.match(await p.locator("#info").innerText(), /KESSELPASS/);
   console.log("offline restart, update and scoped routing passed");
 } finally {
   await browser.close();

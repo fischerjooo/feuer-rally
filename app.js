@@ -2,6 +2,7 @@ import { poll, resetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
 import {
   lake,
+  sierra,
   Run,
   road,
   point,
@@ -24,25 +25,49 @@ let r = new Run(),
   message = "",
   ttl = 0,
   best = 0;
-const record = lake ? "feuerBestSaarijarvi" : "feuerBest";
-const name = lake ? "SAARIJÄRVI" : "KESSELPASS";
-document.title = "Feuer Rally • " + (lake ? "Saarijärvi" : "Kesselpass");
-$("#brand").textContent = lake ? "SS 02 ・ FINLAND" : "SS 01 ・ AUSTRIA";
+const stages = [
+  ["", "Kesselpass", "AUSTRIA", "feuerBest", "Tarmac → Gravel → Tarmac"],
+  [
+    "saarijarvi",
+    "Saarijärvi",
+    "FINLAND",
+    "feuerBestSaarijarvi",
+    "Gravel → Paved causeway → Gravel",
+  ],
+  [
+    "sierra",
+    "Sierra Roja",
+    "SPAIN",
+    "feuerBestSierra",
+    "Tarmac → Red gravel → Tarmac",
+  ],
+];
+const index = sierra ? 2 : lake ? 1 : 0;
+const [, title, country, record, surface] = stages[index];
+const name = title.toUpperCase();
+document.title = "Feuer Rally • " + title;
+$("#brand").textContent = "SS 0" + (index + 1) + " / 03 ・ " + country;
 const stage = $("#stage");
-const other = lake ? "Kesselpass" : "Saarijärvi";
-let armed = false;
-stage.onclick = () => {
-  if (mode === "play") return;
-  if (mode === "paused" && !armed) {
-    armed = true;
-    stage.textContent = "Quit → " + other;
-    return;
-  }
-  const url = new URL(location.href);
-  if (lake) url.searchParams.delete("stage");
-  else url.searchParams.set("stage", "saarijarvi");
-  location.replace(url);
-};
+const choices = [stage, $("#alternate")];
+let armed;
+function showStages() {
+  choices.forEach((button, i) => {
+    const [route, other] = stages[(index + i + 1) % stages.length];
+    button.textContent = (armed === button ? "Quit → " : "→ ") + other;
+    button.onclick = () => {
+      if (mode === "play") return;
+      if (mode === "paused" && armed !== button) {
+        armed = button;
+        showStages();
+        return;
+      }
+      const url = new URL(location.href);
+      if (!route) url.searchParams.delete("stage");
+      else url.searchParams.set("stage", route);
+      location.replace(url);
+    };
+  });
+}
 try {
   best = +localStorage[record] || 0;
 } catch {}
@@ -52,7 +77,11 @@ const time = (t) =>
   ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, "0");
 $("#map").setAttribute(
   "viewBox",
-  lake ? "-205 -2220 320 2280" : "-180 -1390 710 1450",
+  sierra
+    ? "-905 -1300 1320 1360"
+    : lake
+      ? "-205 -2220 320 2280"
+      : "-180 -1390 710 1450",
 );
 $("path").setAttribute(
   "d",
@@ -96,7 +125,7 @@ function controller() {
 }
 function menu() {
   armed = false;
-  stage.textContent = "↔ " + other;
+  showStages();
   clear();
   sound();
   $("#cab").hidden = true;
@@ -113,9 +142,7 @@ function menu() {
         "　 /　" +
         (finish / 1000).toFixed(2) +
         " KM<br>" +
-        (lake
-          ? "Gravel → Paved causeway → Gravel"
-          : "Tarmac → Gravel → Tarmac") +
+        surface +
         "<br>HP = hairpin · 2 tight → 5 fast") +
     (best ? "<br>Best　" + time(best) : "");
   $("#start").textContent =
@@ -191,7 +218,8 @@ document.onvisibilitychange = () => {
   if (document.hidden) pause();
 };
 window.onkeydown = (e) => {
-  if (mode !== "play" && e.code === "KeyT" && !e.repeat) stage.click();
+  if (mode !== "play" && e.code === "KeyT" && !e.repeat)
+    choices[+e.shiftKey].click();
   if (mode !== "play") return;
   if (e.code === "Tab" || e.code === "Enter") return;
   e.preventDefault();

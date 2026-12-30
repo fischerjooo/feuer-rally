@@ -96,6 +96,15 @@ try {
   await p.evaluate(() => (sim.buttons[3] = { pressed: true, value: 1 }));
   await p.waitForURL(/stage=saarijarvi/);
   assert.match(await p.locator("#info").innerText(), /SAARIJÄRVI/);
+  await p.evaluate(() => (window.device = sim));
+  await frames();
+  await p.evaluate(() => (sim.buttons[3] = { pressed: true, value: 1 }));
+  await p.waitForURL(/stage=sierra/);
+  assert.match(await p.locator("#info").innerText(), /SIERRA ROJA/);
+  await p.evaluate(() => (window.device = sim));
+  await frames();
+  await tap(0);
+  assert.ok(await visible("#hud"));
   console.log("Controller replay passed");
 } finally {
   await browser.close();

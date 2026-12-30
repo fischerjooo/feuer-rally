@@ -66,3 +66,19 @@ At 24 m/s the previous display showed a following arrow but withheld braking adv
 Controlled one-metre sweeps at 86.4 km/h first advise lifting 57, 69, 61 and 52 m before the 188, 1,149, 1,429 and 1,968 m entries respectively. All four stay quiet at 32.4 km/h. Half-metre ordering checks exercise both courses at 9, 24 and 32 m/s including final straight and recovery. Same-position Chromium captures at 24 m/s covered Finnish chase and hood and Austrian wheel and dash views. The driver-view gallery test sets three approach speeds at 1,919 m and checks the actual rendered text. Controlled speeds are test inputs, not record times.
 
 No handling, road or renderer changes. A Node microbenchmark sampled each metre of Kesselpass 100 times per repeat at 24 m/s. Median of three per-call averages was 0.061 µs for the old lookup plus braking check and 0.130 µs for the new guidance calculation. This excludes DOM, rendering and device latency. No physical phone or reaction-time evidence. Next priority is a contrasting third course with stage-specific surface and hazard notes.
+
+## v0.4.0 · Sierra Roja, Spain
+
+Original 2.818 km climb and descent with 18 bends, dry rock cuttings, olive scrub and two summit crests. The stage crosses onto red gravel at 430 m, then back to paved road at 1,810 m. Drivers get a widening line through tight turns. The centreline never comes within 57 m of another sample separated by at least 90 m in the two-metre survey. The menu links directly to both other stages. Switching while paused requires confirming the same destination. Each stage uses its own best-time key.
+
+Repeatable 120 Hz driver splits 58.533 / 116.750 / 164.383 s with zero contacts and 1.96 m peak offset. Recovery after split one preserved the split and finished in 171.700 s including five seconds penalty and lost speed. Existing Alpine and Finnish traces still finish cleanly. Tested synthetic controller selection through all stages, touch and keyboard, offline reload and switching back to Austria. The 1,105 m driver-view test uses a controlled 27 m/s approach. Only the upcoming left 2 gets the red BRAKE treatment while the current right 3 remains white, so no extra panel was needed.
+
+Run `node bench.mjs HEAD --stages` at this revision. Same 844×390 CSS and framebuffer, chase camera, 504 m start, 48 measured frame gaps on each stage in forward then reverse order. SwiftShader medians and p95 in ms:
+
+| Stage | Median | p95 | Mean draws | Mean triangles |
+| --- | --- | --- | --- | --- |
+| Kesselpass | 145 / 174 | 302 / 332 | 8 | 20,398 |
+| Saarijärvi | 73 / 166 | 163 / 250 | 10 | 21,388 |
+| Sierra Roja | 126 / 221 | 293 / 377 | 8 | 18,047 |
+
+All gaps exceeded 50 ms. Other validation began during the return pass. These samples characterize software rendering under variable load, with no claim of real Android speed or relative ranking. Physical gamepad feel and driver comprehension remain untested. Next priority is downhill braking confidence at the second split, including clearer reading of cambers and the gravel exit.

@@ -12,6 +12,8 @@ try {
     [1200, 720],
     [844, 390],
     [1280, 720],
+    [800, 360],
+    [1366, 768],
   ]) {
     const mobile = width < 1000;
     const page = await browser.newPage({
@@ -40,6 +42,19 @@ try {
       assert.match(info, /SAARIJÄRVI/);
       assert.doesNotMatch(info, /Best/);
       await shot("lake");
+    }
+    if (width === 800 || width === 1366) {
+      await page.evaluate(() => {
+        localStorage.feuerBest = "90";
+        localStorage.feuerBestSaarijarvi = "100";
+      });
+      if (mobile) await tap("#alternate");
+      else await page.keyboard.press("Shift+t");
+      await page.waitForURL(/stage=sierra/);
+      const info = await page.locator("#info").innerText();
+      assert.match(info, /SIERRA ROJA/);
+      assert.doesNotMatch(info, /Best/);
+      await shot("sierra");
     }
     await tap("#start");
     const cdp = await page.context().newCDPSession(page);
