@@ -26,7 +26,7 @@ export function poll() {
   const gas = p?.buttons[7].value || 0,
     brake = p?.buttons[6].value || 0;
   const edge = (i) => !changed && buttons[i] && !previous[i];
-  const action = [9, 0, 8, 3, 2, 4, 5].find(edge);
+  const action = [9, 0, 8, 3, 2, 4, 5, 12].find(edge);
   previous = buttons;
   if (changed) neutral = false;
   if (!turn && !buttons[1] && gas < 0.04 && brake < 0.04) neutral = true;

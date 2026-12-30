@@ -1,3 +1,4 @@
+import { updates } from "./update.js";
 import { poll, resetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
 import {
@@ -25,6 +26,7 @@ let r = new Run(),
   message = "",
   ttl = 0,
   best = 0;
+const refreshUpdate = updates(() => mode);
 const stages = [
   ["", "Kesselpass", "AUSTRIA", "feuerBest", "Tarmac → Gravel → Tarmac"],
   [
@@ -112,6 +114,7 @@ function controller() {
   }
   if (document.hidden || !document.hasFocus()) return;
   const a = pad.action;
+  if (a === 12 && !$("#update").hidden) return $("#update").click();
   if (mode !== "play") {
     if (a === 0 || a === 9) $("#start").click();
     else if (a === 8 && mode === "paused") $("#restart").click();
@@ -124,6 +127,7 @@ function controller() {
     r.gear = Math.max(1, Math.min(5, r.gear + (a === 4 ? -1 : 1)));
 }
 function menu() {
+  refreshUpdate();
   armed = false;
   showStages();
   clear();
@@ -157,6 +161,7 @@ function menu() {
   document.body.className = "";
 }
 function start(fresh) {
+  if ($("#start").disabled) return;
   try {
     ignition();
   } catch {}
@@ -169,6 +174,7 @@ function start(fresh) {
   }
   $("#cab").hidden = ![1, 2, 4].includes(inside);
   mode = "play";
+  refreshUpdate();
   last = performance.now();
   acc = 0;
   $("#menu").hidden = true;
@@ -218,6 +224,15 @@ document.onvisibilitychange = () => {
   if (document.hidden) pause();
 };
 window.onkeydown = (e) => {
+  if (
+    e.code === "KeyU" &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.repeat &&
+    !$("#update").hidden
+  )
+    $("#update").click();
   if (mode !== "play" && e.code === "KeyT" && !e.repeat)
     choices[+e.shiftKey].click();
   if (mode !== "play") return;

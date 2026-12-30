@@ -12,6 +12,7 @@ function bundle(ref) {
       : execFileSync("git", ["show", ref + ":" + f], { encoding: "utf8" });
   try {
     for (const name of [
+      ...(read("app.js").includes("./update.js") ? ["update.js"] : []),
       "engine.js",
       "driver.js",
       "stage.js",

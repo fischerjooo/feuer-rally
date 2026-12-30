@@ -6,6 +6,13 @@ import { createHash } from "node:crypto";
 const read = (f) => readFileSync("site/" + f);
 const prefix = "/feuer-rally/";
 let update = false;
+const next =
+  read("index.html")
+    .toString()
+    .replace(
+      /<meta name="version" content="[^"]+">/,
+      '<meta name="version" content="9.9.9">',
+    ) + "<!--next-->";
 const server = createServer((req, res) => {
   const path = req.url.split("?")[0];
   if (
@@ -19,16 +26,13 @@ const server = createServer((req, res) => {
     if (update && f === "sw.js")
       data = data
         .toString()
+        .replace(/const release="[^"]+"/, 'const release="9.9.9"')
         .replace(/feuer-kesselpass-[a-f0-9]+/, "feuer-kesselpass-next")
         .replace(
           createHash("sha256").update(read("index.html")).digest("base64"),
-          createHash("sha256")
-            .update(read("index.html"))
-            .update("<!--next-->")
-            .digest("base64"),
+          createHash("sha256").update(next).digest("base64"),
         );
-    if (update && f === "index.html")
-      data = Buffer.concat([data, Buffer.from("<!--next-->")]);
+    if (update && f === "index.html") data = Buffer.from(next);
     res.setHeader(
       "Content-Type",
       {
@@ -74,12 +78,50 @@ try {
   console.log("installability", errors);
   assert.deepEqual(errors.installabilityErrors, []);
   await p.locator("#start").tap();
+  assert.ok(await p.locator("#update").isHidden());
+  await p.evaluate(() => (localStorage.feuerBest = "145"));
   update = true;
   await p.evaluate(async () => (await navigator.serviceWorker.ready).update());
   await p.waitForFunction(
     async () => (await navigator.serviceWorker.ready).waiting,
   );
   assert.ok(await p.locator("#hud").isVisible());
+  const button = p.locator("#update");
+  await button.waitFor();
+  assert.match(await button.innerText(), /after finish.*9.9.9/i);
+  await p.screenshot({ path: "/tmp/frUpdate.jpg" });
+  await button.tap();
+  assert.match(await button.innerText(), /Cancel/);
+  await p.locator("#pause").tap();
+  await p.screenshot({ path: "/tmp/frPause.jpg" });
+  await p.keyboard.press("u");
+  assert.match(await button.innerText(), /after finish/i);
+  await p.locator("#start").tap();
+  assert.ok(await p.locator("#hud").isVisible());
+  const menu = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(menu);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "display-mode", value: "standalone" }],
+  });
+  await menu.goto(url + "?stage=sierra");
+  await menu.locator("#update").waitFor();
+  await menu.screenshot({ path: "/tmp/frMenu.jpg" });
+  let reloads = 0;
+  menu.on("framenavigated", (frame) => {
+    if (frame === menu.mainFrame()) reloads++;
+  });
+  await menu.locator("#update").tap();
+  await menu
+    .locator('meta[name="version"][content="9.9.9"]')
+    .waitFor({ state: "attached" });
+  await menu.locator("#start").waitFor();
+  assert.match(await menu.locator("#info").innerText(), /SIERRA/);
+  assert.equal(await menu.evaluate(() => localStorage.feuerBest), "145");
+  assert.equal(reloads, 1);
+  assert.ok(await menu.locator("#update").isHidden());
+  assert.ok(await p.locator("#update").isHidden());
+  assert.ok((await p.locator('meta[content="9.9.9"]').count()) === 0);
+  await menu.close();
   await p.close();
   await ctx.setOffline(true);
   p = await ctx.newPage();
@@ -89,6 +131,7 @@ try {
   );
   const response = await p.reload();
   assert.ok(response.fromServiceWorker());
+  assert.ok(await p.locator("#update").isHidden());
   assert.ok((await response.text()).includes("<!--next-->"));
   await p.goto(url + "index.html?launch=1");
   assert.ok(await p.locator("#start").isVisible());

@@ -110,3 +110,9 @@ Sierra at 2310 m and 20 m/s previously flashed EASE for one frame during a tappe
 Run node bench.mjs fec823f --ruts for the paired Sierra trace. Software Chromium at 844×390, ratio 1, baseline/candidate/candidate/baseline median gaps were 139/194/124/232 ms, p95 263/343/316/404 ms. All 48 gaps per sample exceeded 50 ms. Draw calls rose 8 to 9 and triangles 17518 to 17650. Clean finish 164.50 to 164.54 s. No reliable speed gain or hardware performance conclusion.
 
 Assessment: release timing improved, ride response credible within the simple model. Next test two tyres crossing onto the shoulder. Surface grip still changes at the vehicle center. Physical Android, hardware controller feel and human cue comprehension remain unverified.
+
+## v0.5.1 · Opt-in updates
+
+A waiting worker reports its own cached release to the game. No network version poll is trusted as an install signal. The 844×390 Chromium replay showed Update now at the top right in the stage menu and a cancellable after-finish option between the pedals during play. Pause retains the queue. Touch and U were exercised, with D-pad Up mapped through the same edge handler. The independent review caught a start-versus-activation race. Starts now lock during activation and controller changes recheck the stage before reloading.
+
+The local two-build browser fixture uses real worker installation and integrity checks, a synthetic next version, a second tab with standalone media emulation, one requested reload retaining Sierra and a saved best, and offline restart. The finish queue and delayed activation race are unit tested. No driving physics or scene changes. Physical installation, actual controller hardware and a live subsequent release are unverified. Existing v0.5.0 tabs still need closing once. Next priority is a car model with real cabin and bonnet camera mounts.

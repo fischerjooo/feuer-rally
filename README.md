@@ -59,7 +59,7 @@ Pages requires a public repository on the current plan. Until enabled, use the d
 
 The build also emits site/ for GitHub Pages. Use the GitHub Actions source for Pages. Main builds test the stage and the scoped service worker, then package only the game site. Publication runs on public main pushes or a deliberate manual main run after Pages is enabled. The original single-file edition remains independent.
 
-Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the eight-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
+Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the eight-size browser replay. From v0.5.1, tap **Update now**, press U or use D-pad Up when a downloaded update is ready. During a stage or pause the same control queues installation after the finish. Press again to cancel. Checks run on resume, reconnect and every five minutes while visible. Older versions need all game windows closed once after downloading the update. An update never forces an in-stage reload.
 
 On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.
 
