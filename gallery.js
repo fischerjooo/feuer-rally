@@ -185,6 +185,33 @@ try {
           ? "feuerBestSaarijarvi"
           : "feuerBest";
       assert.ok(await p.evaluate((k) => Number(localStorage[k]) > 100, key));
+      if (name === "chase") {
+        await p.evaluate(() => {
+          const g = {
+            id: "Generic USB",
+            index: 1,
+            connected: true,
+            mapping: "",
+            axes: [0, 0, 0, 0],
+            buttons: Array(17).fill(0),
+          };
+          Object.defineProperty(navigator, "getGamepads", {
+            value: () => [null, g],
+          });
+          window.input = (i) => (g.buttons[i] = 1);
+        });
+        await p.waitForFunction(() => document.activeElement.id === "start");
+        await p.evaluate(() => window.input(1));
+        await p.waitForFunction(
+          () => !document.querySelector("#info").innerText.includes("FINISH"),
+        );
+        await p.evaluate(() => window.input(13));
+        await p.waitForFunction(() => document.activeElement.id === "stage");
+        await Promise.all([
+          p.waitForURL(/stage=saarijarvi/),
+          p.evaluate(() => window.input(0)),
+        ]);
+      }
     }
     await p.close();
   }

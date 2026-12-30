@@ -71,18 +71,20 @@ test("rock impacts penalize once and leave a clear line", () => {
     Array.from({ length: 16 }, (_, i) => 460 + i * 46),
   );
   for (const b of rocks) {
-    const p = point(b.s),
+    const p = point(b.s - 2.3),
       r = new Run();
-    r.reset(b.s);
+    r.reset(p.s);
     const d = Math.sign(b.d) * (p.width + 0.8);
     r.x += d * Math.cos(p.a);
     r.y -= d * Math.sin(p.a);
     r.u = 15;
     const before = r.penalty;
-    r.step(1 / 120);
-    r.step(1 / 120);
+    for (let i = 0; i < 25 && !r.hit; i++) r.step(1 / 120);
+    assert.ok(r.hit && r.u < 6);
+    for (let i = 0; i < 120; i++)
+      r.step(1 / 120, { gas: 1, turn: -Math.sign(b.d) });
     assert.equal(r.penalty, before + 2);
-    assert.ok(r.u < 6 && Math.abs(r.d) < p.width);
+    assert.ok(Math.abs(r.d) < p.width, [b.s, r.d, p.width].join());
   }
 });
 

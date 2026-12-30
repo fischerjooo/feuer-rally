@@ -44,24 +44,7 @@ try {
     await press(i, 0);
   };
   const visible = (s) => p.locator(s).isVisible();
-  await p.locator("#padHint").tap();
-  await frames();
-  const status = () => p.locator("#padData").innerText();
-  assert.match(await status(), /No device/);
-  await p.keyboard.press("ArrowLeft");
-  assert.match(await p.locator("#keyData").innerText(), /ArrowLeft/);
-  await p.evaluate(() => {
-    sim.id = "Razer Junglecat R (Vendor: 1532 Product: 070a)";
-    sim.mapping = "";
-    sim.axes = [0, 0, 0, 0, 0, 0];
-    window.device = sim;
-  });
-  await frames();
-  assert.match(await status(), /Junglecat.*XInput active/s);
-  await tap(0);
-  assert.ok(await visible("#tester"));
-  await p.locator("#tester button").tap();
-  // No guided sequence. Reload and expose the device outside the dialog.
+  assert.equal(await p.locator("#tester,#padHint").count(), 0);
   await p.reload();
   await p.evaluate(() => {
     sim.id = "Razer Junglecat R (Vendor: 1532 Product: 070a)";
@@ -81,8 +64,22 @@ try {
   await tap(0);
   assert.ok(await p.evaluate(() => window.applied));
   await p.evaluate(() => (document.querySelector("#update").hidden = true));
+  const focused = () => p.evaluate(() => document.activeElement.id);
+  await frames();
+  await p.evaluate(() => (sim.axes[0] = 0.86));
+  await frames();
+  await frames();
+  assert.equal(await focused(), "stage");
+  await p.evaluate(() => (sim.axes[0] = 0));
+  await frames();
+  for (const id of ["alternate", "gear"]) {
+    await tap(15);
+    assert.equal(await focused(), id);
+  }
+  await tap(1);
+  assert.equal(await focused(), "start");
   await tap(15);
-  assert.equal(await p.evaluate(() => document.activeElement.id), "stage");
+  assert.equal(await focused(), "stage");
   await tap(14);
   assert.equal(await p.evaluate(() => document.activeElement.id), "start");
   await tap(0);
@@ -98,6 +95,14 @@ try {
   await press(7, 0);
   await tap(9);
   assert.ok(await visible("#restart"));
+  await tap(13);
+  await tap(0);
+  assert.match(await p.locator("#stage").innerText(), /Quit/);
+  await tap(1);
+  assert.doesNotMatch(await p.locator("#stage").innerText(), /Quit/);
+  await tap(1);
+  assert.ok(await visible("#hud"));
+  await tap(9);
   await p.evaluate(() => {
     window.device = null;
     sim.id = "test";

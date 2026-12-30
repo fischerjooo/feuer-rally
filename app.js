@@ -121,15 +121,6 @@ $("g").innerHTML = splits
   .join("");
 let pad = {},
   padChoice;
-const tester = $("#tester"),
-  padData = $("#padData"),
-  keyData = $("#keyData");
-$("#padHint").onclick = () => {
-  keyData.textContent = "No driving keys yet";
-  tester.showModal();
-  controller();
-};
-tester.onclose = clear;
 // A replacement can occupy the same browser slot between animation frames.
 for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
   window.addEventListener(event, () => {
@@ -145,24 +136,7 @@ function clear() {
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
-  pad = poll(tester.open);
-  const hint = pad.connected
-    ? "Test gamepad · Connected"
-    : pad.detected
-      ? "Test gamepad · Check inputs"
-      : "Test gamepad";
-  if ($("#padHint").textContent !== hint) $("#padHint").textContent = hint;
-  if (tester.open) {
-    const status =
-      pad.prompt ||
-      (pad.connected
-        ? "Connected · Try steering and pedals"
-        : "Release triggers and press a face button");
-    if ($("#padStep").textContent !== status)
-      $("#padStep").textContent = status;
-  }
-  if (tester.open && padData.textContent !== pad.diagnostic)
-    padData.textContent = pad.diagnostic;
+  pad = poll();
   if (
     pad.changed ||
     document.body.hasAttribute("data-controller") !== pad.connected
@@ -173,9 +147,13 @@ function controller() {
       !pad.connected && matchMedia("(pointer:coarse)").matches;
     if (!pad.connected && manual) $("#gear").click();
   }
-  if (document.hidden || !document.hasFocus() || tester.open) return;
+  if (document.hidden || !document.hasFocus()) return;
   const a = pad.action;
-  if (mode === "play" && a === 12 && !$("#update").hidden)
+  if (mode !== "play" && pad.connected && (!padChoice || padChoice.hidden)) {
+    padChoice = $("#start");
+    padChoice.focus();
+  }
+  if (mode === "play" && !pad.stick && a === 12 && !$("#update").hidden)
     return $("#update").click();
   if (mode !== "play") {
     if (a >= 12 && a <= 15) {
@@ -184,6 +162,7 @@ function controller() {
         ...choices,
         $("#gear"),
         $("#restart"),
+        full,
         $("#update"),
       ].filter((b) => !b.hidden && !b.disabled);
       const from = Math.max(0, options.indexOf(padChoice));
@@ -193,6 +172,19 @@ function controller() {
             options.length
         ];
       padChoice.focus();
+    } else if (a === 1) {
+      if (armed) {
+        armed = false;
+        showStages();
+      } else if (mode === "paused") start(false);
+      else {
+        if (mode === "finish") {
+          mode = "ready";
+          menu();
+        }
+        padChoice = $("#start");
+        padChoice.focus();
+      }
     } else if (a === 0 && padChoice) {
       if (document.activeElement === padChoice && !padChoice.hidden)
         padChoice.click();
@@ -245,8 +237,10 @@ function start(fresh) {
   try {
     ignition();
   } catch {}
+  // Menu navigation can still be held on the first physics tick.
+  clear();
+  pad = {};
   if (fresh) {
-    clear();
     r = new Run();
     call = null;
     count = 3;
@@ -302,18 +296,6 @@ document.onvisibilitychange = () => {
   else controller();
 };
 window.onkeydown = (e) => {
-  if (tester.open) {
-    const code = e.code || e.key;
-    if (
-      /^(Arrow(Up|Down|Left|Right)|Key[WASDQECR]|Space|Enter|Gamepad\w+)$/.test(
-        code,
-      )
-    ) {
-      keyData.textContent = "Keyboard / D-pad · " + code;
-      if (code !== "Enter") e.preventDefault();
-    }
-    return;
-  }
   if (
     e.code === "KeyF" &&
     !full.hidden &&
@@ -380,7 +362,7 @@ function render(dt) {
       linked,
       action,
       hazard,
-    } = (call = pace(r.s, r.u, call, {
+    } = (call = pace(r.s, Math.max(0, r.u), call, {
       brake,
       ax: r.ax,
       held: r.brakeTime,
@@ -392,9 +374,9 @@ function render(dt) {
   $("#dot").setAttribute("cy", -p.y);
   label(clock, time(r.time + r.penalty));
   label(metres, Math.floor(r.s) + " m");
-  label(gear, String(r.gear));
-  label(speed, String(Math.round(r.u * 3.6)));
-  rev.style.width = Math.min(100, (r.u / limits[r.gear]) * 100) + "%";
+  label(gear, r.u < 0 ? "R" : String(r.gear));
+  label(speed, String(Math.round(Math.abs(r.u) * 3.6)));
+  rev.style.width = Math.min(100, (Math.abs(r.u) / limits[r.gear]) * 100) + "%";
   note.classList.toggle("slow", action === "BRAKE" && !linked);
   const extra = action && !linked ? action : hazard || "";
   const detail = linked
@@ -426,7 +408,9 @@ function render(dt) {
           : ttl > 0
             ? message
             : Math.abs(r.d) > p.width
-              ? "Loose shoulder"
+              ? r.stuck > 1
+                ? "Hold brake to reverse · ↺ +5 s"
+                : "Loose shoulder"
               : (r.s < 24 ? p.gravel : p.gravel !== point(r.s - 24).gravel)
                 ? p.gravel
                   ? "Gravel"
@@ -475,9 +459,9 @@ function loop(now) {
   }
   if (mode === "play")
     sound(
-      0.01 + r.u / limits[r.gear],
+      0.01 + Math.abs(r.u) / limits[r.gear],
       input.gas,
-      Math.abs(r.v) + (point(r.s).gravel ? r.u * 0.1 : 0),
+      Math.abs(r.v) + (point(r.s).gravel ? Math.abs(r.u) * 0.1 : 0),
     );
   render(dt);
 }

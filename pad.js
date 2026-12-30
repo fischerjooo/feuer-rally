@@ -2,6 +2,7 @@
 // after a button press. Never keep an event's stale Gamepad object as input.
 let current,
   previous = [],
+  stick = 0,
   neutral = false,
   sonyCandidate = false,
   axes;
@@ -11,6 +12,7 @@ export function resetPad() {
 export function forgetPad() {
   current = undefined;
   previous = [];
+  stick = 0;
   neutral = false;
   sonyCandidate = false;
   axes = undefined;
@@ -233,8 +235,22 @@ export function poll(inspect = false) {
     type === "XInput" ||
     type === "android" ||
     type === "tested";
-  const action = [9, 0, 8, 3, 2, 4, 5, 12, 13, 14, 15].find(
-    (i) => !changed && buttons[i] && !previous[i] && (i < 12 || directions),
+  // One move per stick excursion. D-pad and stick share the edge latch.
+  const y = valid(a[1]) ? a[1] : 0;
+  const movement = absAxis(axis, y);
+  function absAxis(x, y) {
+    return Math.abs(x) > Math.abs(y) ? (x < 0 ? 14 : 15) : y < 0 ? 12 : 13;
+  }
+  const strength = Math.max(Math.abs(axis), Math.abs(y));
+  if (strength < 0.35) stick = 0;
+  else if (!stick && strength > 0.68) stick = movement;
+  if (stick) buttons[stick] = true;
+  const action = [9, 0, 1, 8, 3, 2, 4, 5, 12, 13, 14, 15].find(
+    (i) =>
+      !changed &&
+      buttons[i] &&
+      !previous[i] &&
+      (i < 12 || directions || stick === i),
   );
   previous = buttons;
   if (!turn && !buttons[1] && !gas && !brake) neutral = true;
@@ -245,6 +261,7 @@ export function poll(inspect = false) {
     connected: !!p,
     changed,
     action,
+    stick,
     turn: neutral ? turn : 0,
     gas: neutral ? gas : 0,
     brake: neutral ? brake : 0,

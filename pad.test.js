@@ -272,3 +272,20 @@ test("unsupported devices and partial banks keep touch", () => {
   p.mapping = "xr-standard";
   assert.equal(poll().connected, false);
 });
+
+test("resume requires released handbrake and centred steering", () => {
+  const p = connect("Generic USB", [0, 0, 0, 0], "");
+  poll();
+  p.buttons[1] = 1;
+  p.axes[0] = 0.9;
+  assert.equal(poll().action, 1);
+  resetPad();
+  let state = poll();
+  assert.equal(state.slide, false);
+  assert.equal(state.turn, 0);
+  p.buttons[1] = 0;
+  p.axes[0] = 0;
+  poll();
+  p.buttons[1] = 1;
+  assert.equal(poll().slide, true);
+});

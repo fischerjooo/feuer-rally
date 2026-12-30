@@ -216,6 +216,38 @@ function ride(r, dt) {
   }
   r.load = load / 4;
 }
+// Body-space impulse per unit mass. Effective yaw inertia per mass
+// is 1.45 m². Glancing contacts retain most along-rail momentum.
+export function impact(r, angle, rock) {
+  const nx = cos(angle),
+    ny = sin(angle);
+  const closing = -(r.u * nx + r.v * ny);
+  if (closing <= 0) return 0;
+  const lever = clamp(
+    1.45 * Math.sign(r.u) * ny - 0.76 * Math.sign(r.v) * nx,
+    -0.85,
+    0.85,
+  );
+  const approach = closing - r.w * lever;
+  if (approach <= 0) return 0;
+  const j = ((rock ? 1.14 : 1.26) * approach) / (1 + (lever * lever) / 1.45);
+  const drag = clamp(
+    r.v * nx - r.u * ny,
+    -j * (rock ? 0.6 : 0.24),
+    j * (rock ? 0.6 : 0.24),
+  );
+  r.u += j * nx + drag * ny;
+  r.v += j * ny - drag * nx;
+  r.w = clamp(r.w + (j * lever) / 1.45, -3, 3);
+  for (const wheel of r.wheels)
+    wheel.speed += clamp(
+      j * 0.055 * (nx * wheel.forward + ny * wheel.side),
+      -1.3,
+      1.3,
+    );
+  return closing;
+}
+
 export class Run {
   constructor() {
     this.time = this.penalty = this.impacts = 0;
@@ -248,6 +280,8 @@ export class Run {
       ay: 0,
       gear: 1,
       hit: 0,
+      stuck: 0,
+      reverseTime: 0,
     });
     ride(this, 0);
   }
@@ -286,7 +320,7 @@ export class Run {
       (long -
         0.003 * u * u -
         p.loose * 0.06 * u -
-        (rough ? 2.5 + 0.2 * u : 0.36) -
+        (rough ? 0.45 + 0.2 * max(u, 0) + 2.05 * clamp(u / 6, 0, 1) : 0.36) -
         gravity * (slope * cos(yaw) + cross * sin(yaw)) -
         this.ax) *
       dt *
@@ -322,8 +356,26 @@ export class Run {
             0.48 * v) *
             dt) +
       (1 - blend) * this.w * 1.39;
-    this.u = max(0, u + (this.ax + w * v) * dt);
-    if (!gas && u < 0.15) this.u = 0;
+    // Tyres need time to scrub off the sideways velocity of an impact,
+    // even below the normal low-speed kinematic blend.
+    if (this.hit > 0.5 && blend < 1) {
+      const hold = Math.exp(-dt * 5) * (1 - blend);
+      this.v += hold * (v - this.v);
+      this.w += hold * (w - this.w);
+    }
+    this.u = max(0, u + (this.ax + (this.hit ? blend : 1) * w * v) * dt);
+    // A stopped shoulder hold on brake selects a slow reverse. A normal
+    // service stop on the racing line can never select reverse.
+    this.reverseTime =
+      brake > 0.5 && !slide && u < 0.1 && (rough || this.reverseTime > 0.45)
+        ? this.reverseTime + dt
+        : 0;
+    if (this.reverseTime > 0.45) {
+      this.u = max(-3, u - 2.6 * brake * dt);
+      this.ax = 0;
+    } else if (u < 0) this.u = min(0, u + (gas ? 7 : 3) * dt);
+    else if (!gas && u < 0.15) this.u = 0;
+    this.stuck = rough && abs(this.u) < 0.5 ? this.stuck + dt : 0;
     this.a += this.w * dt;
     this.x += (this.u * sin(this.a) + this.v * cos(this.a)) * dt;
     this.y += (this.u * cos(this.a) - this.v * sin(this.a)) * dt;
@@ -341,23 +393,28 @@ export class Run {
     this.s = t;
     this.d = (this.x - q.x) * cos(q.a) - (this.y - q.y) * sin(q.a);
     this.hit = max(0, this.hit - dt);
-    const rock =
-      q.gravel &&
-      rocks.find((b) => abs(t - b.s) < 2.2 && abs(this.d - b.d) < 1.32);
-    if (rock || abs(this.d) > q.width + 2 || (!t && this.y < 0)) {
-      this.d = rock
-        ? Math.sign(rock.d) * (q.width - 0.12)
-        : clamp(this.d, -q.width - 1.9, q.width + 1.9);
+    // Rounded rock envelope and continuous guardrail share a single
+    // limit. Resolve position separately so only closing velocity rebounds.
+    const side = Math.sign(this.d),
+      rock =
+        q.gravel && rocks.find((b) => abs(t - b.s) < 2.2 && b.d * side > 0);
+    const z = rock ? (t - rock.s) / 2.2 : 0;
+    const edge = rock
+      ? min(q.width + 2, abs(rock.d) - 1.56 + 2.2 * z * z)
+      : q.width + 2;
+    const start = !t && this.y < 0;
+    if (start || abs(this.d) > edge) {
+      this.d = side * min(abs(this.d), edge - 0.002);
       this.x = q.x + this.d * cos(q.a);
       this.y = q.y - this.d * sin(q.a);
-      this.a = q.a - Math.sign(this.d) * 0.09;
-      this.v = this.w = 0;
-      this.u *= 0.32;
-      if (!this.hit) {
-        this.penalty += 2;
-        this.impacts++;
+      const normal = start ? q.a : q.a + atan2(-side, rock ? 2 * z : 0);
+      if (impact(this, normal - this.a, !!rock) > 0.05) {
+        if (!this.hit) {
+          this.penalty += 2;
+          this.impacts++;
+        }
+        this.hit = 1;
       }
-      this.hit = 1;
     }
     ride(this, dt);
     if (t >= splits[this.times.length])
