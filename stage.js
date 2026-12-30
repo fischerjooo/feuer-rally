@@ -1,0 +1,185 @@
+export const { sin, cos, abs, min, max, atan2, PI } = Math,
+  clamp = (v, l, h) => max(l, min(v, h));
+export const road = [],
+  notes = [];
+let x = 0,
+  y = 0,
+  a = 0;
+function section(n, angle = 0, r = 0) {
+  const start = road.length;
+  if (angle)
+    notes.push({
+      start,
+      end: start + n,
+      dir: angle > 0 ? "R" : "L",
+      grade: r < 32 ? "HP" : r < 45 ? "2" : r < 65 ? "3" : r < 90 ? "4" : "5",
+      r,
+    });
+  for (let i = 0; i < n; i++) {
+    const s = road.length,
+      k = ((angle * PI) / 180 / n) * (1 - 0.23 * cos((2 * PI * (i + 0.5)) / n));
+    const h = 0.026 * s + 5 * sin(s / 83) + 1.8 * sin(s / 39);
+    road.push({
+      s,
+      x,
+      y,
+      a,
+      h,
+      bank: -clamp(k * 2, -0.075, 0.075),
+      width: 3.75 + 0.45 * cos(s / 98),
+      gravel: s >= 405 && s < 1160,
+    });
+    a += k / 2;
+    x += sin(a);
+    y += cos(a);
+    a += k / 2;
+  }
+}
+// straight, turn degrees, nominal radius
+for (const [n, d, r] of [
+  [126, 42, 105],
+  [41, -54, 75],
+  [70, 101, 46],
+  [88, -169, 26],
+  [82, 34, 83],
+  [65, -40, 70],
+  [80, 166, 24],
+  [94, -66, 54],
+  [46, 58, 90],
+  [120, -82, 48],
+  [90, 48, 71],
+  [45, 36, 100],
+  [105, -42, 65],
+]) {
+  section(n);
+  section(Math.round((abs(d) * PI * r) / 180), d, r);
+}
+section(140);
+// Ease entry and exit of banked sections across the wheelbase.
+const banks = road.map((p) => p.bank);
+road.forEach((p, i) => {
+  if (i > 5 && i < road.length - 6)
+    p.bank = banks.slice(i - 5, i + 6).reduce((a, b) => a + b) / 11;
+});
+export const finish = road.length - 35,
+  splits = [Math.floor(finish / 3), Math.floor((finish * 2) / 3), finish];
+export function point(s) {
+  s = clamp(s, 0, road.length - 1.01);
+  const p = road[Math.floor(s)],
+    q = road[p.s + 1],
+    t = s - p.s;
+  return {
+    ...p,
+    x: p.x + (q.x - p.x) * t,
+    y: p.y + (q.y - p.y) * t,
+    h: p.h + (q.h - p.h) * t,
+    a: p.a + (q.a - p.a) * t,
+    s,
+  };
+}
+export const limits = [0, 15, 24, 34, 45, 56];
+export class Run {
+  constructor() {
+    this.time = this.penalty = this.impacts = 0;
+    this.times = [];
+    this.reset(0);
+  }
+  reset(s = this.s) {
+    if (arguments.length === 0) this.penalty += 5;
+    const p = point(s);
+    Object.assign(this, {
+      s,
+      x: p.x,
+      y: p.y,
+      a: p.a,
+      u: 0,
+      v: 0,
+      w: 0,
+      d: 0,
+      steer: 0,
+      ax: 0,
+      ay: 0,
+      gear: 1,
+      hit: 0,
+    });
+  }
+  step(dt, { turn = 0, gas = 0, brake = 0, slide = 0, manual = false } = {}) {
+    if (this.times.length === 3) return;
+    this.time += dt;
+    const p = point(this.s),
+      rough = abs(this.d) > p.width,
+      mu = rough ? 0.36 : p.gravel ? 0.76 : 1.08;
+    let { u, v, w, gear } = this;
+    if (!manual) {
+      if (u > limits[gear] * 0.94 && gear < 5) gear++;
+      else if (gear > 1 && u < limits[gear - 1] * 0.75) gear--;
+    }
+    this.gear = gear;
+    this.steer += ((turn * 0.55) / (1 + 0.004 * u * u) - this.steer) * dt * 9;
+    const drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
+      stop = brake * 10 + slide * 3;
+    const long = clamp(drive - stop, -mu * 9, mu * 8);
+    const slope = point(this.s + 1).h - p.h;
+    this.ax +=
+      (long -
+        0.003 * u * u -
+        (rough ? 2.5 + 0.2 * u : 0.36) -
+        9.81 * slope * cos(this.a - p.a) -
+        this.ax) *
+      dt *
+      18;
+    const front = clamp(0.55 - 0.019 * this.ax, 0.32, 0.78);
+    const grip = mu * 9.81 * Math.sqrt(max(0.15, 1 - (long / (mu * 11)) ** 2));
+    const f =
+      front *
+      grip *
+      Math.tanh(10 * (this.steer - atan2(v + 1.16 * w, max(u, 3))));
+    const b =
+      (1 - front) *
+      grip *
+      (1 - slide * 0.81) *
+      Math.tanh(-12 * atan2(v - 1.39 * w, max(u, 3)));
+    this.ay = f + b;
+    const blend = clamp((u - 3) / 5, 0, 1);
+    this.w =
+      blend * (w + (f * 1.16 - b * 1.39 - w * 0.48) * dt) +
+      ((1 - blend) * u * Math.tan(this.steer)) / 2.55;
+    this.v =
+      blend * (v + (this.ay - w * u - 9.81 * p.bank - 0.48 * v) * dt) +
+      (1 - blend) * this.w * 1.39;
+    this.u = max(0, u + (this.ax + w * v) * dt);
+    if (!gas && u < 0.15) this.u = 0;
+    this.a += this.w * dt;
+    this.x += (this.u * sin(this.a) + this.v * cos(this.a)) * dt;
+    this.y += (this.u * cos(this.a) - this.v * sin(this.a)) * dt;
+    // Local arc projection prevents jumping to a neighbouring switchback
+    let t = this.s;
+    for (let i = 0; i < 3; i++) {
+      const q = point(t);
+      t = clamp(
+        t + (this.x - q.x) * sin(q.a) + (this.y - q.y) * cos(q.a),
+        0,
+        finish,
+      );
+    }
+    const q = point(t);
+    this.s = t;
+    this.d = (this.x - q.x) * cos(q.a) - (this.y - q.y) * sin(q.a);
+    this.hit = max(0, this.hit - dt);
+    if (abs(this.d) > q.width + 2 || (!t && this.y < 0)) {
+      this.d = clamp(this.d, -q.width - 1.9, q.width + 1.9);
+      this.x = q.x + this.d * cos(q.a);
+      this.y = q.y - this.d * sin(q.a);
+      this.a = q.a - Math.sign(this.d) * 0.09;
+      this.v = this.w = 0;
+      this.u *= 0.32;
+      if (!this.hit) {
+        this.penalty += 2;
+        this.impacts++;
+      }
+      this.hit = 1;
+    }
+    if (t >= splits[this.times.length])
+      this.times.push(this.time + this.penalty);
+  }
+}

@@ -1,0 +1,287 @@
+import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { road, point, notes, splits, cos, sin, abs } from "./stage.js";
+export function scene(canvas) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false });
+  const world = new T.Scene(),
+    cam = new T.PerspectiveCamera(63, 1, 0.05, 800);
+  let scale = 1,
+    slow = 0;
+  function resize() {
+    renderer.setPixelRatio(
+      scale * Math.min(1, Math.sqrt(950000 / (innerWidth * innerHeight))),
+    );
+    renderer.setSize(innerWidth, innerHeight, false);
+    cam.aspect = innerWidth / innerHeight;
+    cam.fov = cam.aspect < 1 ? 77 : 60;
+    cam.updateProjectionMatrix();
+  }
+  resize();
+  addEventListener("resize", resize);
+  world.fog = new T.FogExp2(0xffcea3, 0.007);
+  world.add(new T.HemisphereLight(0xfff3ea, 0xa998ac, 1.8));
+  const sun = new T.DirectionalLight(0xffdfaf, 2.1);
+  sun.position.set(-80, 70, -45);
+  world.add(sun);
+  const sky = document.createElement("canvas");
+  sky.width = 4;
+  sky.height = 512;
+  const c = sky.getContext("2d"),
+    g = c.createLinearGradient(0, 0, 0, 512);
+  ["#327490", "#78aeb5", "#ffbe91", "#ffdcac", "#ea8562"].forEach((v, i) =>
+    g.addColorStop(i * 0.22, v),
+  );
+  c.fillStyle = g;
+  c.fillRect(0, 0, 4, 512);
+  world.background = new T.CanvasTexture(sky);
+  world.background.colorSpace = T.SRGBColorSpace;
+  let seed = 772;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const grain = document.createElement("canvas");
+  grain.width = grain.height = 128;
+  const ink = grain.getContext("2d");
+  for (let i = 0; i < 16384; i++) {
+    const tone = 205 + Math.floor(50 * rand());
+    ink.fillStyle = "rgb(" + tone + "," + tone + "," + tone + ")";
+    ink.fillRect(i % 128, i >> 7, 1, 1);
+  }
+  const texture = new T.CanvasTexture(grain);
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  const staticMat = new T.MeshLambertMaterial({
+    map: texture,
+    vertexColors: true,
+    flatShading: true,
+    side: T.DoubleSide,
+  });
+  let batch = [],
+    chunks = [];
+  function flush(atS) {
+    const geo = mergeGeometries(batch);
+    const mesh = new T.Mesh(geo, staticMat);
+    world.add(mesh);
+    if (atS) chunks.push({ mesh, atS });
+    batch = [];
+  }
+  function solid(shape, color, x, y, z, angle = 0) {
+    const geo = shape.index ? shape.toNonIndexed() : shape;
+    geo.rotateY(angle);
+    geo.translate(x, y, z);
+    const rgb = new T.Color(color),
+      colors = [];
+    for (let i = 0; i < geo.attributes.position.count; i++)
+      colors.push(rgb.r, rgb.g, rgb.b);
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    batch.push(geo);
+  }
+  function at(p, d, h = 0) {
+    return [p.x + d * cos(p.a), p.h + h + d * p.bank, -p.y + d * sin(p.a)];
+  }
+  const box = (w, h, l) => new T.BoxGeometry(w, h, l);
+  for (let i = 0; i < 40; i++) {
+    const t = i * 0.15708,
+      r = 240 + rand() * 90;
+    solid(
+      new T.ConeGeometry(100 + rand() * 90, 62 + rand() * 80, 7),
+      0xaba0ac,
+      r * cos(t),
+      -18,
+      r * sin(t),
+    );
+  }
+  flush();
+  const peaks = world.children.at(-1);
+  peaks.material = staticMat.clone();
+  peaks.material.fog = false;
+  peaks.material.color.set(0xffdecf);
+  for (let i = 0; i < road.length - 2; i += 2) {
+    const p = road[i],
+      q = road[i + 2],
+      w = p.width;
+    const verts = [],
+      colors = [],
+      uv = [];
+    function band(a, b, col, h = 0, j = h) {
+      const rgb = new T.Color(col).multiplyScalar(0.96 + rand() * 0.08);
+      for (const v of [
+        at(p, a, h),
+        at(p, b, j),
+        at(
+          q,
+          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7 ? q.width - w : 0),
+          h,
+        ),
+        at(
+          q,
+          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7 ? q.width - w : 0),
+          h,
+        ),
+        at(p, b, j),
+        at(
+          q,
+          b + Math.sign(b) * (abs(b) > 2 && abs(b) < 7 ? q.width - w : 0),
+          j,
+        ),
+      ]) {
+        verts.push(...v);
+        uv.push(v[0] / 6, v[2] / 6);
+        colors.push(rgb.r, rgb.g, rgb.b);
+      }
+    }
+    band(-w, w, p.gravel ? 0xb88760 : 0x515060);
+    for (const side of [-1, 1]) {
+      band(side * 0.66, side * 1.17, p.gravel ? 0xa97955 : 0x494958, 0.012);
+      band(side * (w - 0.16), side * w, p.gravel ? 0xd5a276 : 0xf7dfc5, 0.021);
+      band(side * w, side * (w + 3), 0x997557);
+      band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
+      band(side * 15, side * 20, 0x74603e, side === 1 ? 3 : -1, -12);
+      const rail = side * (w + 2.96);
+      solid(
+        box(0.17, 0.37, 2.48),
+        i % 16 < 4 ? 0xe64e27 : 0xd5cbbb,
+        ...at(p, rail, 0.54),
+        -p.a,
+      );
+      if (i % 6 === 0)
+        solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
+      if (rand() < 0.68) {
+        const d = side * (8 + rand() * 6),
+          h = 4 + rand() * 7,
+          base = side === 1 ? 1 : -1.5;
+        solid(box(0.38, h, 0.38), 0x402932, ...at(p, d, base + h * 0.4));
+        for (let k = 0; k < 2; k++)
+          solid(
+            new T.ConeGeometry(h * (0.28 - k * 0.07), h * 0.8, 6),
+            k ? 0x225047 : 0x143b39,
+            ...at(p, d, base + h * (0.6 + 0.32 * k)),
+          );
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    batch.push(geo);
+    if (i % 80 === 78) flush(i - 39);
+  }
+  flush(2030);
+  for (const n of notes) {
+    if (n.r > 60) continue;
+    const side = n.dir === "R" ? -1 : 1;
+    for (let j = n.start; j < n.end; j += 10) {
+      const p = road[j],
+        d = side * (p.width + 3);
+      solid(box(0.09, 0.92, 1.6), 0x161e28, ...at(p, d, 1.33), -p.a);
+      for (let i = -2; i <= 2; i++)
+        solid(
+          box(0.13, 0.16, 0.48),
+          0xffb314,
+          ...at(p, d, 1.33 + i * 0.16).map(
+            (v, k) =>
+              v +
+              (k === 2 ? cos(p.a) : k === 0 ? -sin(p.a) : 0) *
+                (0.15 * Math.abs(i) - 0.2),
+          ),
+          -p.a,
+        );
+    }
+  }
+  for (const s of [14, ...splits]) {
+    const p = road[s];
+    for (const side of [-1, 1])
+      solid(box(0.38, 5, 0.4), 0xff451c, ...at(p, side * 6, 2.5), -p.a);
+    for (let j = 0; j < 24; j++)
+      for (let k = 0; k < 2; k++)
+        solid(
+          box(0.5, 0.5, 0.4),
+          (j + k) % 2 ? 0x241f2e : 0xffeedb,
+          ...at({ ...p, bank: 0 }, j * 0.5 - 6.65, 4.45 + k * 0.5),
+          -p.a,
+        );
+  }
+  flush();
+  const car = new T.Group();
+  world.add(car);
+  function part(x, y, z, w, h, l, col, rx = 0) {
+    const obj = new T.Mesh(
+      box(w, h, l),
+      new T.MeshLambertMaterial({ color: col }),
+    );
+    obj.position.set(x, y, z);
+    obj.rotation.x = rx;
+    car.add(obj);
+    return obj;
+  }
+  const black = 0x16192a,
+    red = 0xf43811,
+    white = 0xffefd6;
+  part(0, 0.63, 0, 1.83, 0.61, 3.94, red);
+  part(0, 1.09, 0.21, 1.62, 0.62, 2.35, 0x162a38);
+  part(0, 1.43, 0.2, 1.72, 0.105, 2.4, white);
+  part(0, 1.16, 1.37, 1.64, 0.53, 0.09, black, -0.31);
+  part(0, 1.53, 1.6, 2.03, 0.075, 0.46, black);
+  part(0, 0.41, 1.98, 1.85, 0.25, 0.17, black);
+  part(0, 0.68, 1.985, 0.5, 0.15, 0.03, 0xffcf36);
+  part(0, 1.53, 0, 0.66, 0.13, 0.54, red);
+  part(0, 1.54, 0.28, 0.58, 0.08, 0.01, black);
+  part(0, 0.018, 0, 1.99, 0.01, 4.13, 0x302835);
+  for (const d of [-1, 1]) {
+    part(0.48 * d, 1.49, 0.2, 0.16, 0.01, 2.4, red);
+    part(0.62 * d, 1.49, 0.2, 0.07, 0.01, 2.4, black);
+    part(0.48 * d, 0.94, 1.68, 0.16, 0.01, 0.57, white);
+    part(0.61 * d, 0.43, 2.07, 0.31, 0.08, 0.03, red);
+    part(0.5 * d, 0.31, 2.08, 0.22, 0.14, 0.08, black);
+  }
+  for (let j = 0; j < 5; j++)
+    part(-0.16 + 0.08 * j, 0.69, 2.01, 0.042, 0.085, 0.01, black);
+  const lamps = [];
+  for (const d of [-1, 1]) {
+    part(0.64 * d, 1.33, 1.6, 0.06, 0.42, 0.21, black);
+    part(0.81 * d, 1.16, 0.5, 0.07, 0.52, 0.12, white);
+    part(0.84 * d, 1.2, 1.36, 0.09, 0.55, 0.11, red);
+    part(0.93 * d, 0.74, 0, 0.05, 0.21, 3.93, white);
+    part(0.99 * d, 1.04, -0.84, 0.25, 0.14, 0.17, red);
+    part(0.55 * d, 0.79, 1.98, 0.69, 0.23, 0.04, black);
+    lamps.push(part(0.55 * d, 0.8, 2.01, 0.59, 0.13, 0.03, 0xff3020));
+    for (const z of [-1.32, 1.32]) {
+      part(0.83 * d, 0.39, z, 0.32, 0.75, 0.75, black);
+      part(0.84 * d, 0.18, z + 0.42, 0.32, 0.32, 0.04, red);
+    }
+  }
+  let yaw = 0;
+  return (r, inside, dt, braking) => {
+    if (dt > 0.055 && ++slow > 8 && scale > 0.61) {
+      scale -= 0.13;
+      slow = 0;
+      resize();
+    }
+    for (const { mesh, atS } of chunks) mesh.visible = abs(atS - r.s) < 265;
+    const p = point(r.s),
+      slope = (point(r.s + 2).h - point(r.s - 2).h) / 4;
+    const pitch = slope * cos(r.a - p.a) + 0.004 * r.ax,
+      roll = p.bank + 0.009 * r.ay;
+    const height =
+      p.h + p.bank * r.d + 0.009 * sin(3 * r.s) * Math.min(1, r.u / 10);
+    car.visible = !inside;
+    car.position.set(r.x, height, -r.y);
+    car.rotation.set(pitch, -r.a, roll, "YXZ");
+    for (const lamp of lamps)
+      lamp.material.emissive.set(braking ? 0xff3512 : 0x711100);
+    yaw += (r.a - yaw) * Math.min(1, dt * 8);
+    if (abs(yaw - r.a) > 0.6 || inside || !dt) yaw = r.a;
+    const offset = inside ? -0.38 : 6.65;
+    cam.position.set(
+      r.x - offset * sin(yaw),
+      height + (inside ? 1.26 : 3.14) - offset * slope * cos(yaw - p.a),
+      -r.y + offset * cos(yaw),
+    );
+    cam.rotation.set(
+      pitch - (inside ? 0.115 : 0.21),
+      -yaw,
+      roll * (inside ? 0.62 : 0.23),
+      "YXZ",
+    );
+    peaks.position.copy(cam.position);
+    renderer.render(world, cam);
+  };
+}

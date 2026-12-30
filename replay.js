@@ -1,0 +1,98 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+    [1200, 720],
+  ]) {
+    const mobile = width !== 1200;
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: mobile,
+      isMobile: mobile,
+    });
+    page.on("pageerror", (e) => console.log(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") console.log(m.text().slice(0, 140));
+    });
+    const shot = (label) =>
+      page.screenshot({ path: "/tmp/fr" + width + label + ".jpg" });
+    await page.goto("file://" + process.cwd() + "/Feuer-Rally.html");
+    await shot("start");
+    const tap = (sel) =>
+      page.locator(sel)[mobile ? "tap" : "click"]({ timeout: 12000 });
+    await tap("#start");
+    const cdp = await page.context().newCDPSession(page);
+    async function hold(...buttons) {
+      const touchPoints = [];
+      for (const sel of buttons) {
+        let { x, y, width, height } = await page.locator(sel).boundingBox();
+        touchPoints.push({
+          x: x + width / 2,
+          y: y + height / 2,
+          id: touchPoints.length,
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: buttons.length ? "touchStart" : "touchEnd",
+        touchPoints,
+      });
+    }
+    if (mobile) await hold("#gas");
+    else await page.keyboard.down("w");
+    await page.waitForTimeout(5700);
+    await shot("run");
+    assert.ok(
+      await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".pad button")).every(
+          (b) => !b.clientWidth || b.scrollWidth <= b.clientWidth,
+        ),
+      ),
+    );
+    console.log(
+      "frame gaps",
+      await page.evaluate(async () => {
+        const times = [];
+        for (let i = 0; i < 16; i++)
+          times.push(await new Promise(requestAnimationFrame));
+        const gaps = times
+          .slice(1)
+          .map((t, i) => t - times[i])
+          .sort((a, b) => a - b);
+        return [gaps[7], gaps[14]];
+      }),
+    );
+    const state = () =>
+      page.evaluate(() => [
+        document.querySelector("#clock").innerText,
+        document.querySelector("#speed").innerText,
+        document.querySelector("#msg").innerText,
+      ]);
+    console.log(width, await state());
+    assert.ok(parseInt((await state())[0].split("\n")[1]) > 0);
+    if (mobile) await hold("#gas", "#turn button:last-child");
+    else await page.keyboard.down("d");
+    await page.waitForTimeout(1400);
+    if (mobile) await hold();
+    else {
+      await page.keyboard.up("d");
+      await page.keyboard.up("w");
+    }
+    console.log(await state());
+    await tap("#recover");
+    await tap("#view");
+    await shot("cab");
+    await tap("#pause");
+    await tap("#restart");
+    assert.match((await state())[0], /0:00.00/);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Feuer Rally • Kesselpass</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      background: #152530;
+      color: #fff3d7;
+      margin: 0;
+      font:
+        bold 14px Arial,
+        sans-serif;
+      overflow: hidden;
+      --fire: #ff5529;
+      --ink: #10252cea;
+    }
+    canvas,
+    #hud,
+    #menu,
+    #cab {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    button {
+      background: var(--ink);
+      color: inherit;
+      border: 1px solid #ffffff55;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 9px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 12px;
+    }
+    button:hover,
+    button.down {
+      background: #fbd362;
+      color: #14252a;
+    }
+    #menu {
+      background: linear-gradient(
+        90deg,
+        #071422f7,
+        #0e202daf 39%,
+        transparent 80%
+      );
+      padding: 4vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: start;
+      gap: 12px;
+    }
+    h1 {
+      font: italic 1000 clamp(48px, min(10vw, 13vh), 138px)/0.8 Arial;
+      letter-spacing: -0.07em;
+      margin: 0 0 12px;
+    }
+    em {
+      color: var(--fire);
+    }
+    small {
+      font: bold 12px monospace;
+      letter-spacing: 0.13em;
+    }
+    #start,
+    #gas {
+      background: var(--fire);
+      color: #18181d;
+      font-weight: 1000;
+    }
+    #start {
+      min-width: 245px;
+      font-size: 19px;
+      text-align: left;
+      padding: 14px 20px;
+    }
+    #gas.down {
+      background: #ffcc59;
+    }
+    #info {
+      line-height: 1.55;
+      max-width: 325px;
+      text-shadow: 0 1px 4px black;
+    }
+    #clock,
+    #note,
+    #speed,
+    #msg {
+      position: absolute;
+      background: var(--ink);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    #clock {
+      left: 12px;
+      top: 12px;
+      font: 700 18px monospace;
+    }
+    #note {
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font: italic 900 25px Arial;
+      text-align: center;
+      border-bottom: 4px solid #ffcc59;
+    }
+    #tools {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      display: flex;
+      gap: 5px;
+    }
+    #msg {
+      left: 50%;
+      top: 27%;
+      transform: translateX(-50%);
+      text-align: center;
+      color: #ffce62;
+      font-size: 20px;
+    }
+    #msg:empty {
+      display: none;
+    }
+    #speed {
+      bottom: 17px;
+      left: 50%;
+      transform: translateX(-50%);
+      font: italic 900 28px Arial;
+      text-align: center;
+    }
+    #speed b {
+      color: #ffbd49;
+    }
+    i {
+      display: block;
+      height: 4px;
+      background: #ff5c2e;
+      margin-top: 5px;
+    }
+    svg {
+      position: fixed;
+      right: 4vw;
+      top: 12%;
+      width: min(21vw, 230px);
+      height: 40vh;
+      filter: drop-shadow(0 2px 3px #10222a);
+    }
+    body.play svg {
+      height: 23vh;
+      width: 14vw;
+      top: 80px;
+      right: 10px;
+    }
+    #cab {
+      border: solid #101a21;
+      border-width: 0 3vw 6vh;
+      box-shadow:
+        inset 0 -7vh #172833,
+        inset 0 -10vh #da361c;
+      clip-path: polygon(
+        0 0,
+        10% 0,
+        4% 78%,
+        96% 78%,
+        90% 0,
+        100% 0,
+        100% 100%,
+        0 100%
+      );
+    }
+    #cab:before {
+      content: "";
+      position: absolute;
+      left: 15%;
+      bottom: -12vw;
+      width: 26vw;
+      height: 26vw;
+      border: 2vw solid #0a1318;
+      border-radius: 50%;
+    }
+    .pad {
+      display: none;
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    .pad button {
+      width: clamp(64px, 12vw, 96px);
+      height: 80px;
+      font-size: 18px;
+    }
+    #gas {
+      height: 100px;
+    }
+    #pedals {
+      right: 12px;
+      align-items: end;
+    }
+    #turn {
+      left: 12px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (pointer: coarse), (max-width: 700px) {
+      .pad {
+        display: flex;
+      }
+      #keys {
+        display: none;
+      }
+    }
+    @media (max-width: 600px) {
+      #menu {
+        padding: 6vw;
+        background: linear-gradient(#061825aa, transparent 50%, #061825e8 75%);
+        justify-content: end;
+        padding-bottom: 6vh;
+      }
+      h1 {
+        position: absolute;
+        top: 8vh;
+        font-size: 15vw;
+      }
+      #brand {
+        position: absolute;
+        top: 4vh;
+      }
+      svg {
+        top: 7%;
+        height: 25vh;
+      }
+      #clock {
+        font-size: 14px;
+        padding: 7px;
+        left: 5px;
+      }
+      #tools {
+        right: 5px;
+        flex-direction: column;
+      }
+      #note {
+        font-size: 21px;
+      }
+      body.play svg {
+        top: 178px;
+        height: 16vh;
+      }
+      #speed {
+        bottom: 126px;
+      }
+      .pad button {
+        padding: 3px;
+        width: 19vw; font-size: 16px; padding: 0;
+      }
+      #turn {
+        left: 5px;
+      }
+      #pedals {
+        right: 5px;
+      }
+    }
+    @media (max-height: 480px) {
+      #menu {
+        gap: 5px;
+        padding: 12px 4vw;
+      }
+      h1 {
+        font-size: 43px;
+        margin: 0;
+      }
+      #start {
+        padding: 9px;
+      }
+      #info {
+        font-size: 12px;
+      }
+      #speed {
+        font-size: 21px;
+        bottom: 8px;
+      }
+      .pad button {
+        height: 60px;
+        width: 14vw;
+      }
+      #gas {
+        height: 73px;
+      }
+      #msg {
+        font-size: 15px;
+      }
+      #keys {
+        display: none;
+      }
+    }
+    #slide {
+      position: absolute;
+      right: 0;
+      bottom: 106px;
+      height: 48px;
+      background: #14252acf;
+      font-size: 15px;
+    }
+    #slide.down {
+      background: #fbd362;
+    }
+    @media (max-height: 480px) {
+      #slide {
+        bottom: 80px;
+      }
+    }
+    @media (max-width: 365px) {
+      #slide {
+        width: 17vw;
+        font-size: 13px; padding: 0;
+      }
+      #speed {
+        font-size: 22px;
+      }
+      #note {
+        font-size: 16px;
+      }
+    }
+    @media (max-width: 380px) {
+      .pad button {
+        font-size: 14px;
+        width: 17vw;
+        font-size: 13px; padding: 0;
+      }
+      #speed {
+        bottom: 20px;
+        width: 23vw;
+        font-size: 20px;
+        padding: 6px;
+      }
+      #speed small {
+        display: block;
+        font-size: 10px;
+      }
+    }
+    @media (max-height: 480px) {
+      body.play svg {
+        height: 34vh;
+        top: 64px;
+        right: 12px;
+        background: #12242d99;
+        border-radius: 9px;
+      }
+      #note {
+        font-size: 18px;
+      }
+      #tools button {
+        padding: 4px;
+      }
+    }
+    #note span {
+      color: #ffca59;
+      font-size: 16px;
+    }
+    @media (max-height:480px){body.play svg{left:10px;right:auto;top:78px;height:31vh;width:12vw} #speed{padding:4px;font-size:18px} #msg{top:30%}}
+  </style>
+  <canvas></canvas>
+  <div id="cab" hidden></div>
+  <svg id="map">
+    <path
+      fill="none"
+      stroke="#fff1cc"
+      stroke-width="17"
+      stroke-linejoin="round"
+    />
+    <g fill="#ffcc52"></g>
+    <circle id="dot" r="27" fill="#ff4519" stroke="white" stroke-width="9" />
+  </svg>
+  <div id="hud" hidden>
+    <div id="clock"></div>
+    <div id="note"></div>
+    <div id="tools">
+      <button id="view" aria-label="Switch camera">CAM</button
+      ><button id="recover" aria-label="Recover plus five seconds">↺ +5</button
+      ><button id="pause" aria-label="Pause">Ⅱ</button>
+    </div>
+    <div id="msg" role="status"></div>
+    <div id="speed"></div>
+    <div class="pad" id="turn">
+      <button data-key="ArrowLeft" aria-label="Steer left">❮</button
+      ><button data-key="ArrowRight" aria-label="Steer right">❯</button>
+    </div>
+    <div class="pad" id="pedals">
+      <button id="slide" data-key="Space" aria-label="Handbrake">Slide</button
+      ><button data-key="ArrowDown">BRAKE</button
+      ><button data-key="ArrowUp" id="gas">GAS</button>
+    </div>
+  </div>
+  <div id="menu">
+    <small id="brand">SS 01 ・ AUSTRIA</small>
+    <h1>FEUER<br /><em>RALLY</em></h1>
+    <div id="info"></div>
+    <div>
+      <button id="gear">Auto gears</button>
+      <button id="restart" hidden>Restart</button>
+    </div>
+    <button id="start">Start stage　 →</button>
+    <div id="keys">
+      WASD / Arrows　 Space · handbrake<br />C · camera　 R · recover　 Esc ·
+      pause
+    </div>
+  </div>
+  <script type=module src="app.js"></script>
+</html>
