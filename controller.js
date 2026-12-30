@@ -55,6 +55,14 @@ try {
   await p.evaluate(() => (sim.mapping = "standard"));
   await frames();
   assert.ok(!(await visible("#gas")));
+  for (const method of ["pad", "key", "touch"]) {
+    for (const label of ["Driver", "Dash", "Hood", "Wheel", "CAM"]) {
+      if (method === "pad") await tap(3);
+      else if (method === "key") await p.keyboard.press("c");
+      else await p.locator("#view").tap();
+      assert.equal(await p.locator("#view").innerText(), label);
+    }
+  }
   await tap(9);
   await tap(2);
   await tap(8);

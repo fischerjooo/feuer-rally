@@ -88,6 +88,10 @@ try {
   assert.ok(await p.locator("#hud").isVisible());
   const button = p.locator("#update");
   await button.waitFor();
+  assert.equal(
+    await p.locator("#clock .version").innerText(),
+    "v" + JSON.parse(read("version.json")).version,
+  );
   assert.match(await button.innerText(), /after finish.*9.9.9/i);
   await p.screenshot({ path: "/tmp/frUpdate.jpg" });
   await button.tap();

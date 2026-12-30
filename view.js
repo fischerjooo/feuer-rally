@@ -1,6 +1,8 @@
+import { vehicle } from "./vehicle.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
+  limits,
   lake,
   sierra,
   rocks,
@@ -401,154 +403,9 @@ export function scene(canvas) {
         );
   }
   flush();
-  const car = new T.Group();
-  car.renderOrder = -1;
-  world.add(car);
-  function part(x, y, z, w, h, l, col, rx = 0) {
-    const obj = new T.Mesh(
-      box(w, h, l),
-      new T.MeshLambertMaterial({ color: col }),
-    );
-    obj.position.set(x, y, z);
-    obj.rotation.x = rx;
-    car.add(obj);
-    return obj;
-  }
-  const black = 0x16192a,
-    red = 0xf43811,
-    white = 0xffefd6;
-  part(0, 0.63, 0, 1.83, 0.61, 3.94, red);
-  part(0, 1.09, 0.21, 1.62, 0.62, 2.35, 0x162a38);
-  part(0, 1.43, 0.2, 1.72, 0.105, 2.4, white);
-  part(0, 1.16, 1.37, 1.64, 0.53, 0.09, black, -0.31);
-  part(0, 1.53, 1.6, 2.03, 0.075, 0.46, black);
-  part(0, 0.41, 1.98, 1.85, 0.25, 0.17, black);
-  part(0, 0.68, 1.985, 0.5, 0.15, 0.03, 0xffcf36);
-  part(0, 1.53, 0, 0.66, 0.13, 0.54, red);
-  part(0, 1.54, 0.28, 0.58, 0.08, 0.01, black);
-
-  for (const d of [-1, 1]) {
-    part(0.48 * d, 1.49, 0.2, 0.16, 0.01, 2.4, red);
-    part(0.62 * d, 1.49, 0.2, 0.07, 0.01, 2.4, black);
-    part(0.48 * d, 0.94, 1.68, 0.16, 0.01, 0.57, white);
-    part(0.61 * d, 0.43, 2.07, 0.31, 0.08, 0.03, red);
-    part(0.5 * d, 0.31, 2.08, 0.22, 0.14, 0.08, black);
-  }
-  for (let j = 0; j < 5; j++)
-    part(-0.16 + 0.08 * j, 0.69, 2.01, 0.042, 0.085, 0.01, black);
-  const lamps = [];
-  for (const d of [-1, 1]) {
-    part(0.64 * d, 1.33, 1.6, 0.06, 0.42, 0.21, black);
-    part(0.81 * d, 1.16, 0.5, 0.07, 0.52, 0.12, white);
-    part(0.84 * d, 1.2, 1.36, 0.09, 0.55, 0.11, red);
-    part(0.93 * d, 0.74, 0, 0.05, 0.21, 3.93, white);
-    part(0.99 * d, 1.04, -0.84, 0.25, 0.14, 0.17, red);
-    part(0.55 * d, 0.79, 1.98, 0.69, 0.23, 0.04, black);
-    lamps.push(part(0.55 * d, 0.8, 2.01, 0.59, 0.13, 0.03, 0xff3020));
-    for (const z of [-1.16, 1.39]) {
-      part(0.84 * d, 0.18, z + 0.42, 0.32, 0.32, 0.04, red);
-    }
-  }
-  // Bake fixed shell details into a single vertex-coloured draw.
-  const shell = [];
-  function panel(x, y, z, w, h, l, color, angle = 0) {
-    const g = box(w, h, l).toNonIndexed().rotateZ(angle).translate(x, y, z);
-    const rgb = new T.Color(color),
-      colors = [];
-    for (let i = 0; i < g.attributes.position.count; i++)
-      colors.push(rgb.r, rgb.g, rgb.b);
-    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    shell.push(g);
-  }
-  for (const side of [-1, 1]) {
-    panel(side * 0.98, 1.55, 1.61, 0.06, 0.19, 0.49, red);
-    panel(side * 0.34, 1.15, 1.49, 0.72, 0.035, 0.024, 0x9fb2bb, side * 0.52);
-    panel(side * 0.86, 0.54, 2, 0.25, 0.17, 0.05, white, side * 0.53);
-    panel(side * 0.68, 0.53, 2, 0.15, 0.14, 0.05, black, side * 0.53);
-    panel(side * 0.91, 0.62, 1.32, 0.18, 0.48, 0.95, red);
-    panel(side * 0.81, 0.8, 2.036, 0.085, 0.115, 0.025, white);
-    for (let j = 0; j < 7; j++)
-      panel(side * (0.33 + j * 0.066), 0.28, 2.04, 0.022, 0.13, 0.16, black);
-    for (let j = 0; j < 22; j++)
-      panel(
-        side * (0.3 + rand() * 0.57),
-        0.35 + rand() * 0.14,
-        2.077,
-        rand() * 0.09,
-        0.027,
-        0.01,
-        0x89685a,
-      );
-  }
-  panel(0, 0.96, 1.67, 0.83, 0.033, 0.13, black);
-  car.add(
-    new T.Mesh(
-      mergeGeometries(shell),
-      new T.MeshLambertMaterial({ vertexColors: true }),
-    ),
-  );
-  // Keep animated brake lamps separate. The rigid chassis only needs one draw.
-  const fixed = car.children.filter((child) => !lamps.includes(child));
-  const parts = fixed.map((child) => {
-    child.updateMatrix();
-    const geo = child.geometry.index
-      ? child.geometry.toNonIndexed()
-      : child.geometry;
-    geo.applyMatrix4(child.matrix);
-    geo.deleteAttribute("uv");
-    if (!geo.attributes.color) {
-      const colors = new Float32Array(geo.attributes.position.count * 3);
-      for (let i = 0; i < colors.length; i += 3)
-        child.material.color.toArray(colors, i);
-      geo.setAttribute("color", new T.BufferAttribute(colors, 3));
-    }
-    return geo;
-  });
-  car.remove(...fixed);
-  car.add(
-    new T.Mesh(
-      mergeGeometries(parts),
-      new T.MeshLambertMaterial({ vertexColors: true }),
-    ),
-  );
-  const tyres = new T.InstancedMesh(
-    new T.CylinderGeometry(0.375, 0.375, 0.32, 12).rotateZ(Math.PI / 2),
-    new T.MeshLambertMaterial({ color: black }),
-    4,
-  );
+  const { needles, chassis: car, tyres, lamps, wheel, mounts } = vehicle();
   const hub = new T.Object3D();
-  tyres.frustumCulled = false;
-  car.add(tyres);
-  world.add(cam);
-  const dash = new T.Group(),
-    hood = new T.Group(),
-    wheel = new T.Group();
-  cam.add(dash, hood, wheel);
-  function trim(group, geo, color, x, y, z) {
-    const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color }));
-    group.add(m);
-    m.position.set(x, y, z);
-    return m;
-  }
-  trim(hood, box(1.8, 0.08, 0.85), red, 0, -0.43, -1.32);
-  for (const x of [-0.25, 0.25])
-    trim(hood, box(0.09, 0.085, 0.85), white, x, -0.43, -1.32);
-  trim(dash, box(2, 0.21, 0.21), black, 0, -0.45, -0.89);
-  trim(dash, box(2, 0.018, 0.22), red, 0, -0.375, -0.89);
-  trim(wheel, new T.TorusGeometry(0.175, 0.021, 8, 40), 0x090e15, 0, 0, 0);
-  trim(wheel, box(0.035, 0.041, 0.048), 0xffbe28, 0, 0.175, 0);
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.094 + 0.524;
-    trim(
-      wheel,
-      box(0.035, 0.17, 0.02),
-      0x778999,
-      0.085 * sin(a),
-      0.085 * cos(a),
-      0,
-    ).rotation.z = -a;
-  }
-  trim(wheel, new T.CircleGeometry(0.052, 16), red, 0, 0, 0.02);
+  world.add(car, cam);
   let yaw = 0;
   return (r, inside, dt, braking) => {
     if (dt > 0.055 && ++slow > 8 && scale > 0.61) {
@@ -566,6 +423,7 @@ export function scene(canvas) {
       height = (lf.body + rf.body) / 2 - 1.16 * axlePitch,
       pitch = axlePitch + 0.004 * r.ax,
       roll = (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
+    tyres.visible = !inside;
     if (!inside) {
       r.wheels.forEach((w, i) => {
         // Solve local hub height after chassis pitch and roll.
@@ -577,48 +435,53 @@ export function scene(canvas) {
             w.forward * sin(pitch)) /
           (cos(roll) * cos(pitch));
         hub.position.set(w.side, y, -w.forward);
-        hub.rotation.y = w.forward > 0 ? -r.steer : 0;
+        hub.rotation.set(-r.s / 0.375, w.forward > 0 ? -r.steer : 0, 0, "YXZ");
         hub.updateMatrix();
         tyres.setMatrixAt(i, hub.matrix);
       });
       tyres.instanceMatrix.needsUpdate = true;
     }
-    hood.visible = inside === 3;
-    dash.visible = inside === 2 || inside === 4;
-    wheel.visible = inside === 4;
-    wheel.scale.setScalar(0.69);
-    wheel.position.set(0, -0.245, -0.72);
+    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / limits[r.gear]);
+    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / 56);
     wheel.rotation.z = -4 * r.steer;
-    car.visible = !inside;
     car.position.set(r.x, height, -r.y);
     car.rotation.set(pitch, -r.a, roll, "YXZ");
     for (const lamp of lamps)
-      lamp.material.emissive.set(braking ? 0xff3512 : 0x711100);
+      lamp.material.color.set(braking ? 0xff3512 : 0xa72012);
     yaw += (r.a - yaw) * Math.min(1, dt * 8);
     if (abs(yaw - r.a) > 0.6 || inside || !dt) yaw = r.a;
-    const offset = [6.65, -0.38, -0.75, -1.18, -0.12][inside];
-    // Anticipate a falling horizon without amplifying individual washboard bumps.
-    const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
-    const beyond = (point(r.s + 26).h - p.h) / 26;
-    const crest = Math.min(0.14, Math.max(0, grade - beyond));
-    cam.position.set(
-      r.x - offset * sin(yaw),
-      height +
-        crest * (inside ? 0.6 : 5) +
-        [3.14, 1.26, 1.14, 1.04, 1.32][inside] -
-        offset * grade * cos(yaw - p.a),
-      -r.y + offset * cos(yaw),
-    );
-    cam.rotation.set(
-      grade * cos(r.a - p.a) +
-        0.002 * r.ax -
-        crest * (inside ? 0.68 : 0.94) -
-        (inside ? 0.115 : 0.21),
-      -yaw,
-      roll * (inside ? 0.62 : 0.23),
-      "YXZ",
-    );
-    peaks.position.copy(cam.position);
+    const parent = mounts[inside] || world;
+    if (cam.parent !== parent) parent.add(cam);
+    if (inside) {
+      cam.position.set(0, 0, 0);
+      // Keep the eye fixed to the shell. A small head correction damps
+      // transient body roll and looks down a falling road over a crest.
+      const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
+      const drop = Math.max(0, grade - (point(r.s + 26).h - p.h) / 26);
+      cam.rotation.set(
+        0.28 * (grade * cos(r.a - p.a) - pitch) - Math.min(0.05, drop * 0.4),
+        0,
+        -0.22 * roll,
+      );
+    } else {
+      const offset = 6.31;
+      // Anticipate a falling horizon without amplifying individual washboard bumps.
+      const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
+      const beyond = (point(r.s + 26).h - p.h) / 26;
+      const crest = Math.min(0.14, Math.max(0, grade - beyond));
+      cam.position.set(
+        r.x - offset * sin(yaw),
+        height + crest * 5 + 3.14 - offset * grade * cos(yaw - p.a),
+        -r.y + offset * cos(yaw),
+      );
+      cam.rotation.set(
+        grade * cos(r.a - p.a) + 0.002 * r.ax - crest * 0.94 - 0.21,
+        -yaw,
+        roll * 0.23,
+        "YXZ",
+      );
+    }
+    cam.getWorldPosition(peaks.position);
     renderer.render(world, cam);
   };
 }

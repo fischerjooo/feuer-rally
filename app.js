@@ -1,3 +1,4 @@
+import { version } from "./package.json";
 import { updates } from "./update.js";
 import { poll, resetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
@@ -27,6 +28,27 @@ let r = new Run(),
   ttl = 0,
   best = 0;
 const refreshUpdate = updates(() => mode);
+for (const label of document.querySelectorAll(".version"))
+  label.textContent = "v" + version;
+const full = $("#fullscreen");
+function syncFull() {
+  full.hidden = !document.fullscreenEnabled;
+  const on = !!document.fullscreenElement;
+  full.title = on ? "Exit fullscreen" : "Enter fullscreen";
+  full.setAttribute("aria-label", full.title);
+  full.setAttribute("aria-pressed", String(on));
+  full.textContent = on ? "↙" : "⛶";
+}
+full.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    full.title = "Fullscreen unavailable";
+  }
+};
+document.addEventListener("fullscreenchange", syncFull);
+syncFull();
 const stages = [
   ["", "Kesselpass", "AUSTRIA", "feuerBest", "Tarmac → Gravel → Tarmac"],
   [
@@ -132,7 +154,6 @@ function menu() {
   showStages();
   clear();
   sound();
-  $("#cab").hidden = true;
   $("#info").innerHTML =
     (mode === "finish"
       ? name +
@@ -172,7 +193,6 @@ function start(fresh) {
     count = 3;
     ttl = 0;
   }
-  $("#cab").hidden = ![1, 2, 4].includes(inside);
   mode = "play";
   refreshUpdate();
   last = performance.now();
@@ -197,13 +217,11 @@ $("#restart").onclick = () => start(true);
 $("#pause").onclick = pause;
 $("#view").onclick = () => {
   inside = (inside + 1) % 5;
-  $("#cab").classList.toggle("wheel", inside === 4);
   $("#view").textContent = ["CAM", "Driver", "Dash", "Hood", "Wheel"][inside];
   $("#view").setAttribute(
     "aria-label",
     "Switch camera · " + (inside ? $("#view").textContent : "Chase"),
   );
-  $("#cab").hidden = ![1, 2, 4].includes(inside);
 };
 $("#recover").onclick = () => {
   if (mode === "play" && count <= 0) {
@@ -224,6 +242,15 @@ document.onvisibilitychange = () => {
   if (document.hidden) pause();
 };
 window.onkeydown = (e) => {
+  if (
+    e.code === "KeyF" &&
+    !full.hidden &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  )
+    full.click();
   if (
     e.code === "KeyU" &&
     !e.ctrlKey &&
