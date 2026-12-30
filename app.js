@@ -1,3 +1,4 @@
+import { poll, resetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
 import { Run, road, point, splits, notes, finish, limits } from "./stage.js";
 import { scene } from "./view.js";
@@ -6,7 +7,7 @@ const $ = (s) => document.querySelector(s),
 let r = new Run(),
   keys = {},
   mode = "ready",
-  inside = false,
+  inside = 0,
   manual = false,
   count = 3,
   last = 0,
@@ -34,7 +35,35 @@ $("path").setAttribute(
 $("g").innerHTML = splits
   .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
   .join("");
+let pad = {};
+function clear() {
+  resetPad();
+  keys = {};
+  document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
+}
+function controller() {
+  pad = poll();
+  if (pad.changed) {
+    clear();
+    document.body.toggleAttribute("data-controller", pad.connected);
+    $("#gear").hidden =
+      !pad.connected && matchMedia("(pointer:coarse)").matches;
+    if (!pad.connected && manual) $("#gear").click();
+  }
+  if (document.hidden || !document.hasFocus()) return;
+  const a = pad.action;
+  if (mode !== "play") {
+    if (a === 0 || a === 9) $("#start").click();
+    else if (a === 8 && mode === "paused") $("#restart").click();
+    else if (a === 2) $("#gear").click();
+  } else if (a === 9) pause();
+  else if (a === 3) $("#view").click();
+  else if (a === 2) $("#recover").click();
+  else if (manual && (a === 4 || a === 5))
+    r.gear = Math.max(1, Math.min(5, r.gear + (a === 4 ? -1 : 1)));
+}
 function menu() {
+  clear();
   sound();
   $("#cab").hidden = true;
   $("#info").innerHTML =
@@ -57,19 +86,18 @@ function menu() {
   $("#menu").hidden = false;
   $("#hud").hidden = true;
   document.body.className = "";
-  keys = {};
-  document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function start(fresh) {
   try {
     ignition();
   } catch {}
   if (fresh) {
+    clear();
     r = new Run();
     count = 3;
     ttl = 0;
   }
-  $("#cab").hidden = !inside;
+  $("#cab").hidden = ![1, 2, 4].includes(inside);
   mode = "play";
   last = performance.now();
   acc = 0;
@@ -92,11 +120,18 @@ $("#start").onclick = () => start(mode !== "paused");
 $("#restart").onclick = () => start(true);
 $("#pause").onclick = pause;
 $("#view").onclick = () => {
-  inside = !inside;
-  $("#cab").hidden = !inside;
+  inside = (inside + 1) % 5;
+  $("#view").textContent = ["CAM", "Driver", "Dash", "Hood", "Wheel"][inside];
+  $("#view").setAttribute(
+    "aria-label",
+    "Switch camera · " + (inside ? $("#view").textContent : "Chase"),
+  );
+  $("#cab").hidden = ![1, 2, 4].includes(inside);
 };
 $("#recover").onclick = () => {
   if (mode === "play" && count <= 0) {
+    clear();
+    pad = {};
     r.reset();
     say("Recovered +5 s");
   }
@@ -140,7 +175,7 @@ for (const b of document.querySelectorAll("[data-key]")) {
 function render(dt) {
   const p = point(r.s),
     n = notes.find((v) => v.end > r.s);
-  draw(r, inside, dt, keys.ArrowDown || keys.KeyS);
+  draw(r, inside, dt, keys.ArrowDown || keys.KeyS || pad.brake);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
   $("#clock").innerHTML =
@@ -179,15 +214,19 @@ function render(dt) {
 }
 function loop(now) {
   requestAnimationFrame(loop);
+  controller();
   if (mode !== "play") return;
   const dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
   last = now;
   acc += dt;
   const input = {
-    gas: +!!(keys.ArrowUp || keys.KeyW),
-    brake: +!!(keys.ArrowDown || keys.KeyS),
-    turn: !!(keys.ArrowRight || keys.KeyD) - !!(keys.ArrowLeft || keys.KeyA),
-    slide: +!!keys.Space,
+    gas: +!!(keys.ArrowUp || keys.KeyW) || pad.gas || 0,
+    brake: +!!(keys.ArrowDown || keys.KeyS) || pad.brake || 0,
+    turn:
+      !!(keys.ArrowRight || keys.KeyD) - !!(keys.ArrowLeft || keys.KeyA) ||
+      pad.turn ||
+      0,
+    slide: +!!(keys.Space || pad.slide),
     manual,
   };
   while (acc >= 1 / 120) {
