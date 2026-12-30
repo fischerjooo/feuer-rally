@@ -1,0 +1,96 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const p = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await p.addInitScript(() => {
+    window.sim = {
+      mapping: "standard",
+      connected: true,
+      index: 0,
+      id: "test",
+      axes: [0],
+      buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })),
+    };
+    Object.defineProperty(navigator, "getGamepads", {
+      value: () => [window.device],
+    });
+  });
+  await p.goto(
+    process.env.GAME_URL || "file://" + process.cwd() + "/Feuer-Rally.html",
+  );
+  const frames = () =>
+    p.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  const press = async (i, v = 1) => {
+    await p.evaluate(
+      ([i, v]) => (sim.buttons[i] = { value: v, pressed: v > 0.5 }),
+      [i, v],
+    );
+    await frames();
+  };
+  const tap = async (i) => {
+    await press(i);
+    await press(i, 0);
+  };
+  const visible = (s) => p.locator(s).isVisible();
+  await p.locator("#start").tap();
+  assert.ok(await visible("#gas"));
+  await p.evaluate(() => {
+    window.device = sim;
+    sim.mapping = "";
+  });
+  await frames();
+  assert.ok(await visible("#gas"));
+  await p.evaluate(() => (sim.mapping = "standard"));
+  await frames();
+  assert.ok(!(await visible("#gas")));
+  await tap(9);
+  await tap(2);
+  await tap(8);
+  await tap(5);
+  assert.match(await p.locator("#speed").innerText(), /^2 /);
+  await press(3);
+  await frames();
+  assert.equal(await p.locator("#view").innerText(), "Driver");
+  await press(3, 0);
+  await press(7, 0.47);
+  await p.waitForTimeout(5200);
+  await frames();
+  assert.ok(
+    parseFloat((await p.locator("#clock").innerText()).split("\n")[1]) > 0,
+  );
+  await p.evaluate(() => (sim.axes[0] = 0.6));
+  await press(1);
+  await press(6, 0.35);
+  await tap(3);
+  await p.keyboard.press("c");
+  await tap(3);
+  assert.equal(await p.locator("#view").innerText(), "Wheel");
+  await p.screenshot({ path: "/tmp/frpad.jpg" });
+  await p.evaluate(() => (window.device = null));
+  await frames();
+  assert.ok(await visible("#gas"));
+  await p.locator("#view").tap();
+  assert.equal(await p.locator("#view").innerText(), "CAM");
+  await p.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await frames();
+  assert.ok(await visible("#start"));
+  await p.evaluate(() => (window.device = sim));
+  await frames();
+  await tap(0);
+  assert.ok(await visible("#hud"));
+  console.log("Controller replay passed");
+} finally {
+  await browser.close();
+}

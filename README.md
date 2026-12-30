@@ -22,7 +22,7 @@ Clear two timed splits and the flying finish. The amber map marks the gates, red
 |---|---|---|
 | Drive and brake | W/S or ↑/↓ | Gas and Brake |
 | Steer | A/D or ←/→ | Left and right |
-| Handbrake | Space | Slide |
+| Handbrake | Space | Handbrake |
 | Shift in manual | Q/E | Automatic |
 | Camera | C | CAM |
 | Recover | R | ↺ +5 |
@@ -32,7 +32,7 @@ Clear two timed splits and the flying finish. The amber map marks the gates, red
 
 Use Node 22 or later. Run `npm ci`, `npm test` and `npm run build`. For browser checks run npx playwright install chromium --only-shell then node replay.js on Linux. The standalone HTML is generated from index.html and app.js. CI checks the committed build against a fresh bundle.
 
-stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. The simulation has no reverse, detailed suspension travel, damage, clutch, or individual wheel contact model. The camera inside the car is a simplified driver view. This is a prototype for handling tests.
+stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. The simulation has no reverse, detailed suspension travel, damage, clutch, or individual wheel contact model. Road ruts and bumps approximate chassis movement. Loose sections reduce traction and shoulder boulders carry impact penalties. This is a prototype for handling tests.
 
 Rally & Chill v1.13.270 informed the low-poly palette and timed stage concept. Its source checkout had no explicit reuse license. All stage, car, scenery, interface and handling code here is newly implemented. No imported game assets, recordings, music or idle systems. Three.js is bundled with its MIT notice.
 
@@ -45,3 +45,16 @@ The build also emits site/ for GitHub Pages. Use the GitHub Actions source for P
 Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the four-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
 
 On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.
+
+## Controller and cameras
+
+Press a button with the page focused to let Chrome detect a standard gamepad. Release controls to neutral before driving. Touch pedals and steering return on disconnect.
+
+- Left stick steers. RT/R2 accelerates, LT/L2 brakes and B/Circle pulls the handbrake.
+- A/Cross starts or resumes. Menu/Options pauses or resumes. Back/Create restarts while paused.
+- X/Square toggles manual gears in the menu and recovers on track (+5 s). LB/L1 downshifts and RB/R1 upshifts in manual.
+- Y/Triangle, C or CAM cycles chase, driver, dashboard, hood and steering-wheel cockpit.
+
+| Dashboard | Hood | Steering wheel |
+|---|---|---|
+| ![Dashboard](gallery/dash.jpg) | ![Bonnet](gallery/hood.jpg) | ![Wheel](gallery/wheel.jpg) |

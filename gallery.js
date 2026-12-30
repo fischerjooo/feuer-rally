@@ -14,7 +14,7 @@ import {drive} from './driver.js'
 window.captureStage=(s,cockpit)=>{
  start(true); mode="capture"; count=0
  while(r.s<s&&r.time<200)drive(r)
- if(inside!==cockpit)$("#view").click()
+ for(let i=0;i<Number(cockpit);i++)$("#view").click()
  render(0)
  return [r.s,r.impacts]
 }`,
@@ -34,10 +34,13 @@ try {
     ["driver", 960, 540, 392, true],
     ["switchback", 960, 540, 580, false],
     ["mobile", 844, 390, 983, false],
+    ["dash", 960, 540, 504, 2],
+    ["hood", 960, 540, 531, 3],
+    ["wheel", 844, 390, 743, 4],
   ]) {
     const p = await browser.newPage({
       viewport: { width, height },
-      hasTouch: name === "mobile",
+      hasTouch: ["mobile","wheel","hood"].includes(name),
       isMobile: name === "mobile",
     });
     await p.setContent(read("index.html").replace(/<script.*?<\/script>/, ""));

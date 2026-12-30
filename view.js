@@ -1,6 +1,16 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { road, point, notes, splits, cos, sin, abs } from "./stage.js";
+import {
+  rocks,
+  rut,
+  road,
+  point,
+  notes,
+  splits,
+  cos,
+  sin,
+  abs,
+} from "./stage.js";
 export function scene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   const world = new T.Scene(),
@@ -18,7 +28,7 @@ export function scene(canvas) {
   }
   resize();
   addEventListener("resize", resize);
-  world.fog = new T.FogExp2(0xffcea3, 0.007);
+  world.fog = new T.FogExp2(0xbec9d6, 0.0048);
   world.add(new T.HemisphereLight(0xfff3ea, 0xa998ac, 1.8));
   const sun = new T.DirectionalLight(0xffdfaf, 2.1);
   sun.position.set(-80, 70, -45);
@@ -41,9 +51,13 @@ export function scene(canvas) {
   grain.width = grain.height = 128;
   const ink = grain.getContext("2d");
   for (let i = 0; i < 16384; i++) {
-    const tone = 205 + Math.floor(50 * rand());
+    const tone = 145 + Math.floor(110 * rand());
     ink.fillStyle = "rgb(" + tone + "," + tone + "," + tone + ")";
     ink.fillRect(i % 128, i >> 7, 1, 1);
+  }
+  for (let i = 0; i < 330; i++) {
+    ink.fillStyle = i % 3 ? "#625c53" : "#fff9db";
+    ink.fillRect(rand() * 128, rand() * 128, rand() * 2 + 0.6, 1.4);
   }
   const texture = new T.CanvasTexture(grain);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -64,6 +78,11 @@ export function scene(canvas) {
   }
   function solid(shape, color, x, y, z, angle = 0) {
     const geo = shape.index ? shape.toNonIndexed() : shape;
+    if (geo.attributes.uv) {
+      const uv = geo.attributes.uv;
+      for (let j = 0; j < uv.count; j++)
+        uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * 2);
+    }
     geo.rotateY(angle);
     geo.translate(x, y, z);
     const rgb = new T.Color(color),
@@ -74,7 +93,11 @@ export function scene(canvas) {
     batch.push(geo);
   }
   function at(p, d, h = 0) {
-    return [p.x + d * cos(p.a), p.h + h + d * p.bank, -p.y + d * sin(p.a)];
+    return [
+      p.x + d * cos(p.a),
+      p.h + rut(p, d) + h + d * p.bank,
+      -p.y + d * sin(p.a),
+    ];
   }
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
   for (let i = 0; i < 40; i++) {
@@ -127,9 +150,24 @@ export function scene(canvas) {
         colors.push(rgb.r, rgb.g, rgb.b);
       }
     }
-    band(-w, w, p.gravel ? 0xb88760 : 0x515060);
+    const rock = rocks.find((b) => b.s === i);
+    if (rock)
+      solid(
+        new T.DodecahedronGeometry(0.53),
+        0x675950,
+        ...at(p, rock.d, 0.21),
+        i,
+      );
+    const dirt = p.loose > 0.38 ? 0xb99571 : 0x987353;
+    if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
+    else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
-      band(side * 0.66, side * 1.17, p.gravel ? 0xa97955 : 0x494958, 0.012);
+      if (p.gravel || q.gravel) {
+        band(side * 0.42, side * 0.92, 0x805f4b);
+        band(side * 0.92, side * 1.42, 0x856651);
+        band(side * 1.42, side * w, dirt);
+      } else
+        band(side * 0.66, side * 1.17, p.gravel ? 0x805f4b : 0x494958, 0.012);
       band(side * (w - 0.16), side * w, p.gravel ? 0xd5a276 : 0xf7dfc5, 0.021);
       band(side * w, side * (w + 3), 0x997557);
       band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
@@ -143,7 +181,24 @@ export function scene(canvas) {
       );
       if (i % 6 === 0)
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
-      if (rand() < 0.68) {
+      if (p.gravel) {
+        const height =
+          side === 1 ? 3.4 + 1.8 * sin(i * 0.051) : 1.1 + 0.6 * sin(i * 0.065);
+        if (i % 4 === 0)
+          solid(
+            new T.DodecahedronGeometry(1).scale(2.25, height, 3.5),
+            i % 12 ? 0x716158 : 0x948478,
+            ...at(p, side * (w + 5.1), height * 0.52),
+            i * 0.04,
+          );
+        const chip = 0.07 + 0.19 * rand();
+        solid(
+          new T.IcosahedronGeometry(chip),
+          0x695846,
+          ...at(p, side * (w + 0.4 + rand()), chip * 0.35),
+        );
+      }
+      if (rand() < (p.gravel ? 0.13 : 0.68)) {
         const d = side * (8 + rand() * 6),
           h = 4 + rand() * 7,
           base = side === 1 ? 1 : -1.5;
@@ -248,6 +303,74 @@ export function scene(canvas) {
       part(0.84 * d, 0.18, z + 0.42, 0.32, 0.32, 0.04, red);
     }
   }
+  // Bake fixed shell details into a single vertex-coloured draw.
+  const shell = [];
+  function panel(x, y, z, w, h, l, color, angle = 0) {
+    const g = box(w, h, l).toNonIndexed().rotateZ(angle).translate(x, y, z);
+    const rgb = new T.Color(color),
+      colors = [];
+    for (let i = 0; i < g.attributes.position.count; i++)
+      colors.push(rgb.r, rgb.g, rgb.b);
+    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    shell.push(g);
+  }
+  for (const side of [-1, 1]) {
+    panel(side * 0.98, 1.55, 1.61, 0.06, 0.19, 0.49, red);
+    panel(side * 0.34, 1.15, 1.49, 0.72, 0.035, 0.024, 0x9fb2bb, side * 0.52);
+    panel(side * 0.86, 0.54, 2, 0.25, 0.17, 0.05, white, side * 0.53);
+    panel(side * 0.68, 0.53, 2, 0.15, 0.14, 0.05, black, side * 0.53);
+    panel(side * 0.91, 0.62, 1.32, 0.18, 0.48, 0.95, red);
+    panel(side * 0.81, 0.8, 2.036, 0.085, 0.115, 0.025, white);
+    for (let j = 0; j < 7; j++)
+      panel(side * (0.33 + j * 0.066), 0.28, 2.04, 0.022, 0.13, 0.16, black);
+    for (let j = 0; j < 22; j++)
+      panel(
+        side * (0.3 + rand() * 0.57),
+        0.35 + rand() * 0.14,
+        2.077,
+        rand() * 0.09,
+        0.027,
+        0.01,
+        0x89685a,
+      );
+  }
+  panel(0, 0.96, 1.67, 0.83, 0.033, 0.13, black);
+  car.add(
+    new T.Mesh(
+      mergeGeometries(shell),
+      new T.MeshLambertMaterial({ vertexColors: true }),
+    ),
+  );
+  world.add(cam);
+  const dash = new T.Group(),
+    hood = new T.Group(),
+    wheel = new T.Group();
+  cam.add(dash, hood, wheel);
+  function trim(group, geo, color, x, y, z) {
+    const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color }));
+    group.add(m);
+    m.position.set(x, y, z);
+    return m;
+  }
+  trim(hood, box(1.8, 0.08, 0.85), red, 0, -0.43, -1.32);
+  for (const x of [-0.25, 0.25])
+    trim(hood, box(0.09, 0.085, 0.85), white, x, -0.43, -1.32);
+  trim(dash, box(2, 0.21, 0.21), black, 0, -0.45, -0.89);
+  trim(dash, box(2, 0.018, 0.22), red, 0, -0.375, -0.89);
+  trim(wheel, new T.TorusGeometry(0.175, 0.021, 8, 40), 0x090e15, 0, 0, 0);
+  trim(wheel, box(0.035, 0.041, 0.048), 0xffbe28, 0, 0.175, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094 + 0.524;
+    trim(
+      wheel,
+      box(0.035, 0.17, 0.02),
+      0x778999,
+      0.085 * sin(a),
+      0.085 * cos(a),
+      0,
+    ).rotation.z = -a;
+  }
+  trim(wheel, new T.CircleGeometry(0.052, 16), red, 0, 0, 0.02);
   let yaw = 0;
   return (r, inside, dt, braking) => {
     if (dt > 0.055 && ++slow > 8 && scale > 0.61) {
@@ -261,7 +384,15 @@ export function scene(canvas) {
     const pitch = slope * cos(r.a - p.a) + 0.004 * r.ax,
       roll = p.bank + 0.009 * r.ay;
     const height =
-      p.h + p.bank * r.d + 0.009 * sin(3 * r.s) * Math.min(1, r.u / 10);
+      p.h +
+      (rut(p, r.d - 0.8) + rut(p, r.d + 0.8)) / 2 +
+      p.bank * r.d +
+      0.009 * sin(3 * r.s) * Math.min(1, r.u / 10);
+    hood.visible = inside === 3;
+    dash.visible = inside === 2 || inside === 4;
+    wheel.visible = inside === 4;
+    wheel.position.set(0, -0.295, -0.69);
+    wheel.rotation.z = -4 * r.steer;
     car.visible = !inside;
     car.position.set(r.x, height, -r.y);
     car.rotation.set(pitch, -r.a, roll, "YXZ");
@@ -269,10 +400,12 @@ export function scene(canvas) {
       lamp.material.emissive.set(braking ? 0xff3512 : 0x711100);
     yaw += (r.a - yaw) * Math.min(1, dt * 8);
     if (abs(yaw - r.a) > 0.6 || inside || !dt) yaw = r.a;
-    const offset = inside ? -0.38 : 6.65;
+    const offset = [6.65, -0.38, -0.75, -1.18, -0.12][inside];
     cam.position.set(
       r.x - offset * sin(yaw),
-      height + (inside ? 1.26 : 3.14) - offset * slope * cos(yaw - p.a),
+      height +
+        [3.14, 1.26, 1.14, 1.04, 1.32][inside] -
+        offset * slope * cos(yaw - p.a),
       -r.y + offset * cos(yaw),
     );
     cam.rotation.set(

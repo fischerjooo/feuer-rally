@@ -19,15 +19,21 @@ function section(n, angle = 0, r = 0) {
     const s = road.length,
       k = ((angle * PI) / 180 / n) * (1 - 0.23 * cos((2 * PI * (i + 0.5)) / n));
     const h = 0.026 * s + 5 * sin(s / 83) + 1.8 * sin(s / 39);
+    // Fixed stage-space washboard pockets; sample the same two-metre grid as the road mesh.
+    const gravel = s >= 405 && s < 1160;
+    const loose = gravel
+      ? max(0, sin(s * 0.087 + 1) * 0.7 + 0.3 * cos(s * 0.141))
+      : 0;
     road.push({
+      loose,
       s,
       x,
       y,
       a,
-      h,
-      bank: -clamp(k * 2, -0.075, 0.075),
+      h: h + loose * 0.085 * sin(s * 0.71),
+      bank: loose * 0.022 * sin(s * 0.39) - clamp(k * 2, -0.075, 0.075),
       width: 3.75 + 0.45 * cos(s / 98),
-      gravel: s >= 405 && s < 1160,
+      gravel,
     });
     a += k / 2;
     x += sin(a);
@@ -63,6 +69,12 @@ road.forEach((p, i) => {
 });
 export const finish = road.length - 35,
   splits = [Math.floor(finish / 3), Math.floor((finish * 2) / 3), finish];
+export const rocks = road
+  .filter((p) => p.s >= 430 && p.s < 1160 && p.s % 46 === 0)
+  .map((p) => ({ s: p.s, d: (p.width + 1.45) * (p.s % 92 ? 1 : -1) }));
+export function rut(p, d) {
+  return -0.058 * p.loose * max(0, 1 - abs(abs(d) - 0.92) / 0.5);
+}
 export function point(s) {
   s = clamp(s, 0, road.length - 1.01);
   const p = road[Math.floor(s)],
@@ -70,6 +82,8 @@ export function point(s) {
     t = s - p.s;
   return {
     ...p,
+    loose: p.loose + (q.loose - p.loose) * t,
+    bank: p.bank + (q.bank - p.bank) * t,
     x: p.x + (q.x - p.x) * t,
     y: p.y + (q.y - p.y) * t,
     h: p.h + (q.h - p.h) * t,
@@ -108,7 +122,7 @@ export class Run {
     this.time += dt;
     const p = point(this.s),
       rough = abs(this.d) > p.width,
-      mu = rough ? 0.36 : p.gravel ? 0.76 : 1.08;
+      mu = rough ? 0.36 : p.gravel ? 0.76 - 0.14 * p.loose : 1.08;
     let { u, v, w, gear } = this;
     if (!manual) {
       if (u > limits[gear] * 0.94 && gear < 5) gear++;
@@ -123,6 +137,7 @@ export class Run {
     this.ax +=
       (long -
         0.003 * u * u -
+        p.loose * 0.06 * u -
         (rough ? 2.5 + 0.2 * u : 0.36) -
         9.81 * slope * cos(this.a - p.a) -
         this.ax) *
@@ -145,7 +160,14 @@ export class Run {
       blend * (w + (f * 1.16 - b * 1.39 - w * 0.48) * dt) +
       ((1 - blend) * u * Math.tan(this.steer)) / 2.55;
     this.v =
-      blend * (v + (this.ay - w * u - 9.81 * p.bank - 0.48 * v) * dt) +
+      blend *
+        (v +
+          (this.ay -
+            w * u -
+            9.81 *
+              (p.bank + (rut(p, this.d + 0.8) - rut(p, this.d - 0.8)) / 1.6) -
+            0.48 * v) *
+            dt) +
       (1 - blend) * this.w * 1.39;
     this.u = max(0, u + (this.ax + w * v) * dt);
     if (!gas && u < 0.15) this.u = 0;
@@ -166,8 +188,13 @@ export class Run {
     this.s = t;
     this.d = (this.x - q.x) * cos(q.a) - (this.y - q.y) * sin(q.a);
     this.hit = max(0, this.hit - dt);
-    if (abs(this.d) > q.width + 2 || (!t && this.y < 0)) {
-      this.d = clamp(this.d, -q.width - 1.9, q.width + 1.9);
+    const rock =
+      q.gravel &&
+      rocks.find((b) => abs(t - b.s) < 2.2 && abs(this.d - b.d) < 1.32);
+    if (rock || abs(this.d) > q.width + 2 || (!t && this.y < 0)) {
+      this.d = rock
+        ? Math.sign(rock.d) * (q.width - 0.12)
+        : clamp(this.d, -q.width - 1.9, q.width + 1.9);
       this.x = q.x + this.d * cos(q.a);
       this.y = q.y - this.d * sin(q.a);
       this.a = q.a - Math.sign(this.d) * 0.09;

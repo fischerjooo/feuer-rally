@@ -51,3 +51,33 @@ test("handbrake changes chassis rotation", () => {
   }
   assert.ok(yaw(1) > yaw(0));
 });
+import { rocks, rut, road } from "./stage.js";
+test("loose pockets slow the car and repeat exactly", () => {
+  const p = road.find((p) => p.loose > 0.8);
+  assert.ok(rut(p, 0.92) < -0.04);
+  function coast(s) {
+    const r = new Run();
+    r.reset(s);
+    r.u = 18;
+    r.step(1 / 120);
+    return r.ax + (9.81 * (point(s + 1).h - point(s).h) * 18) / 120;
+  }
+  assert.ok(coast(p.s) < coast(410));
+  assert.equal(coast(p.s), coast(p.s));
+});
+test("rock impacts penalize once and leave a clear line", () => {
+  for (const b of rocks) {
+    const p = point(b.s),
+      r = new Run();
+    r.reset(b.s);
+    const d = Math.sign(b.d) * (p.width + 0.8);
+    r.x += d * Math.cos(p.a);
+    r.y -= d * Math.sin(p.a);
+    r.u = 15;
+    const before = r.penalty;
+    r.step(1 / 120);
+    r.step(1 / 120);
+    assert.equal(r.penalty, before + 2);
+    assert.ok(r.u < 6 && Math.abs(r.d) < p.width);
+  }
+});
