@@ -3,6 +3,7 @@
 let current,
   previous = [],
   neutral = false,
+  sonyCandidate = false,
   axes;
 export function resetPad() {
   neutral = false;
@@ -11,6 +12,7 @@ export function forgetPad() {
   current = undefined;
   previous = [];
   neutral = false;
+  sonyCandidate = false;
   axes = undefined;
 }
 const valid = (x) => Number.isFinite(x) && Math.abs(x) <= 1;
@@ -61,7 +63,17 @@ export function poll() {
     a = p?.axes || [];
   // Linux/Android raw Xbox exposes LT/RT at 2/5, Sony at 3/4.
   // Arm signed axes only after seeing BOTH at their released stops.
-  if (!axes && (type === "xboxRaw" || (changed && type === "sony"))) {
+  // A held trigger can expose the pad. Require a released mate at
+  // discovery so later stick movement cannot qualify a centered layout.
+  if (changed && type === "sony")
+    sonyCandidate =
+      valid(a[3]) &&
+      valid(a[4]) &&
+      (Math.max(a[3], a[4]) < -0.93 ||
+        (a.length === 6 &&
+          Math.min(a[3], a[4]) < -0.93 &&
+          Math.max(a[3], a[4]) > 0.93));
+  if (!axes && (type === "xboxRaw" || sonyCandidate)) {
     const pair = type === "xboxRaw" ? [2, 5] : [3, 4];
     if (pair.every((i) => valid(a[i]) && a[i] < -0.93)) axes = pair;
   }

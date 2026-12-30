@@ -120,3 +120,46 @@ test("Android stick held in corner at connect never becomes two pedals", () => {
   p.buttons[7] = 0.65;
   assert.equal(poll().gas, 0.65);
 });
+test("Sony signed R2 held on first exposure arms only on paired release", () => {
+  const p = connect("DualSense", [0, 0, 0, -1, 1, 0], "");
+  const trace = [1, -1, 0.5].map((v) => {
+    p.axes[4] = v;
+    const { gas, brake } = poll();
+    return [gas, brake];
+  });
+  assert.deepEqual(trace, [
+    [0, 0],
+    [0, 0],
+    [0.75, 0],
+  ]);
+});
+test("centered Sony fallback stays on buttons even after a stick corner", () => {
+  const p = connect("DualSense", [0, 0, 0, 0, 0, 0], "");
+  poll();
+  p.axes[3] = p.axes[4] = -1;
+  poll();
+  p.axes[3] = p.axes[4] = 0;
+  assert.equal(poll().gas, 0);
+  assert.equal(poll().brake, 0);
+  p.buttons[7] = 0.62;
+  assert.equal(poll().gas, 0.62);
+});
+test("short Sony layouts retain paired-rest support without guessing held axes", () => {
+  const p = connect("DualSense", [0, 0, 0, -1, -1], "");
+  poll();
+  p.axes[4] = 0;
+  assert.equal(poll().gas, 0.5);
+});
+test("one off-center Sony axis followed by a stick corner never arms pedals", () => {
+  const p = connect("DualSense", [0, 0, 0, -1, 0, 0], "");
+  for (const [x, y] of [
+    [-1, 0],
+    [-1, -1],
+    [0, 0],
+  ]) {
+    p.axes[3] = x;
+    p.axes[4] = y;
+    const { gas, brake } = poll();
+    assert.deepEqual([gas, brake], [0, 0]);
+  }
+});
