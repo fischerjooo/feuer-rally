@@ -18,7 +18,7 @@ import {
 export function scene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   const world = new T.Scene(),
-    cam = new T.PerspectiveCamera(63, 1, 0.05, 800);
+    cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
   let scale = 1,
     slow = 0;
   function resize() {
@@ -33,11 +33,11 @@ export function scene(canvas) {
   resize();
   addEventListener("resize", resize);
   world.fog = new T.FogExp2(
-    sierra ? 0xffdbab : lake ? 0xffc3aa : 0xbec9d6,
+    sierra ? 0xffe7c7 : lake ? 0xffc3aa : 0xbec9d6,
     lake ? 0.007 : 0.0048,
   );
-  world.add(new T.HemisphereLight(0xfff3ea, 0xa998ac, 1.8));
-  const sun = new T.DirectionalLight(0xffdfaf, 2.1);
+  world.add(new T.HemisphereLight(0xfff3ea, 0x93899a, 1.58));
+  const sun = new T.DirectionalLight(0xffe8bd, 2.48);
   sun.position.set(-80, 70, -45);
   world.add(sun);
   const sky = document.createElement("canvas");
@@ -69,6 +69,18 @@ export function scene(canvas) {
     ink.fillStyle = i % 3 ? "#625c53" : "#fff9db";
     ink.fillRect(rand() * 128, rand() * 128, rand() * 2 + 0.6, 1.4);
   }
+  // Tileable mineral mottling beneath the chips. Keep the placement seed independent.
+  const pixels = ink.getImageData(0, 0, 128, 128);
+  for (let i = 0; i < 16384; i++) {
+    const x = ((i % 128) * Math.PI) / 64,
+      y = ((i >> 7) * Math.PI) / 64;
+    const n =
+      14 * sin(x * 2 + sin(3 * y)) * cos(y + x) +
+      10 * cos(6 * y + 3 * x + sin(7 * x)) +
+      8 * sin(11 * x - 8 * y);
+    for (let c = 0; c < 3; c++) pixels.data[4 * i + c] += n;
+  }
+  ink.putImageData(pixels, 0, 0);
   const texture = new T.CanvasTexture(grain);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
   const staticMat = new T.MeshLambertMaterial({
@@ -127,9 +139,13 @@ export function scene(canvas) {
       r = 240 + rand() * 90;
     solid(
       sierra
-        ? new T.CylinderGeometry(32 + rand() * 38, 145, 65 + rand() * 85, 7)
-        : new T.ConeGeometry(100 + rand() * 90, 62 + rand() * 80, 7),
-      sierra ? (i % 2 ? 0xbf7350 : 0xc38a62) : 0xaba0ac,
+        ? new T.IcosahedronGeometry(1, 1)
+            .scale(104 + rand() * 48, 56 + rand() * 49, 120)
+            .rotateY(i)
+        : new T.IcosahedronGeometry(1)
+            .scale(101 + rand() * 63, 75 + rand() * 83, 127)
+            .rotateY(i),
+      sierra ? (i % 2 ? 0xa6867e : 0xb2a093) : 0xaba0ac,
       r * cos(t),
       -18,
       r * sin(t),
@@ -137,10 +153,13 @@ export function scene(canvas) {
   }
   flush();
   const peaks = world.children.at(-1);
-  if (lake) peaks.scale.y = 0.39;
+  peaks.scale.y = lake ? 0.39 : sierra ? 0.62 : 0.7;
+  // Place the nearest ridge beyond the visible stage chunks.
+  peaks.scale.multiplyScalar(3);
   peaks.renderOrder = 1000;
   peaks.material = staticMat.clone();
   peaks.material.fog = false;
+  peaks.material.emissive.set(sierra ? 0x756b68 : 0x666984);
   peaks.material.color.set(0xffdecf);
   // Extend the grid behind the car so the chase camera never sees through it.
   solid(box(32, 1, 14), lake ? 0x997557 : 0x515060, 0, road[0].h - 0.59, 6.9);
@@ -159,18 +178,18 @@ export function scene(canvas) {
         at(p, b, j),
         at(
           q,
-          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7 ? q.width - w : 0),
+          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7.9 ? q.width - w : 0),
           h,
         ),
         at(
           q,
-          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7 ? q.width - w : 0),
+          a + Math.sign(a) * (abs(a) > 2 && abs(a) < 7.9 ? q.width - w : 0),
           h,
         ),
         at(p, b, j),
         at(
           q,
-          b + Math.sign(b) * (abs(b) > 2 && abs(b) < 7 ? q.width - w : 0),
+          b + Math.sign(b) * (abs(b) > 2 && abs(b) < 7.9 ? q.width - w : 0),
           j,
         ),
       ]) {
@@ -201,6 +220,30 @@ export function scene(canvas) {
         } else colors.push(rgb.r, rgb.g, rgb.b);
       }
     }
+    // A continuous cross-section uses the same endpoints on adjacent strips.
+    function slope(side, section) {
+      const near = section(i),
+        far = section(i + 2);
+      for (let n = 1; n < near.length; n++) {
+        for (const [j, k] of [
+          [0, n - 1],
+          [0, n],
+          [1, n - 1],
+          [1, n - 1],
+          [0, n],
+          [1, n],
+        ]) {
+          const [d, h, color] = (j ? far : near)[k];
+          const v = at(j ? q : p, side * d, h);
+          verts.push(...v);
+          uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
+          const rgb = new T.Color(color).multiplyScalar(
+            0.91 + 0.09 * sin((i + j * 2) * 1.31 + k),
+          );
+          colors.push(rgb.r, rgb.g, rgb.b);
+        }
+      }
+    }
     const rock = rocks.find((b) => b.s === i);
     if (rock)
       solid(
@@ -209,8 +252,8 @@ export function scene(canvas) {
         ...at(p, rock.d, 0.21),
         i,
       );
-    const dirt = new T.Color(sierra ? 0xb05c33 : 0x987353).lerp(
-      new T.Color(sierra ? 0xe6a160 : 0xb99571),
+    const dirt = new T.Color(sierra ? 0xb18b6a : 0x9e8064).lerp(
+      new T.Color(sierra ? 0xeac596 : 0xccaf8c),
       p.loose,
     );
     if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
@@ -223,18 +266,41 @@ export function scene(canvas) {
         band(side * 1.42, side * w, dirt);
       } else
         band(side * 0.66, side * 1.17, p.gravel ? 0x805f4b : 0x494958, 0.012);
-      if (!lake || !p.gravel)
+      if (!p.gravel && !q.gravel)
         band(
           side * (w - (apex ? 0.38 : 0.16)),
           side * w,
-          apex && i % 8 < 4 ? 0xee4524 : p.gravel ? 0xd5a276 : 0xf7dfc5,
+          apex && i % 8 < 4 ? 0xee4524 : 0xf7dfc5,
           0.021,
         );
-      band(side * w, side * (w + 3), sierra ? 0xbd8354 : 0x997557);
+      slope(side, (t) => {
+        const edge = road[t].width;
+        return [
+          [edge, 0, road[t].gravel ? dirt : 0x92745a],
+          [edge + 0.49 + 0.26 * sin(t * 1.6 + side), 0, 0x87684e],
+          [edge + 1.4 + 0.52 * sin(t * 0.73), 0, sierra ? 0xb49a57 : 0x777340],
+          [edge + 3, 0, sierra ? 0x887539 : 0x505732],
+        ];
+      });
       const water = lake && i >= 764 && i < 1042;
       if (sierra) {
-        band(side * (w + 3), side * 13, 0xd49a5a, 0, -0.35);
-        band(side * 13, side * 22, 0xb77344, -0.35, -16);
+        slope(side, (t) => {
+          const cut = Math.max(0, side * sin(t / 122 + 0.45));
+          const ledge = cut * (6 + 3 * sin(t / 16) + 1.32 * sin(t * 1.17));
+          const toe = 8.8 + 0.46 * sin(t * 0.97);
+          return [
+            [road[t].width + 3, 0, 0x887539],
+            [toe, 0.13 + ledge * 0.17, 0x826045],
+            [toe + 1.4, ledge * 0.69, cut > 0.15 ? 0xbd895d : 0xa59a49],
+            [
+              toe + 2.6 + 0.44 * cos(t),
+              ledge + 0.18,
+              cut > 0.15 ? 0xedbc84 : 0xc2ad50,
+            ],
+            [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
+            [23, -16, 0x956540],
+          ];
+        });
       } else if (water) {
         band(side * (w + 3), side * 8, 0x56515a, 0, -1.55);
         band(
@@ -254,68 +320,83 @@ export function scene(canvas) {
         band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
         band(side * 15, side * 20, 0x74603e, side === 1 ? 3 : -1, -12);
       }
+      if (!water && i % 4 === 0) {
+        // Three folded blades share the terrain buffer, with no per-blade meshes.
+        const d = side * (w + 1.75 + 0.64 * sin(i * 0.83));
+        const tone = new T.Color(sierra ? 0xe4bd68 : 0x9f9949);
+        for (let blade = -1; blade <= 1; blade++) {
+          const x = d + blade * 0.16;
+          const base = at(p, x);
+          verts.push(
+            ...at(p, x - 0.11),
+            base[0] + 0.12 * sin(p.a),
+            base[1],
+            base[2] - 0.12 * cos(p.a),
+            ...at(p, x + blade * 0.22, 0.32 + 0.16 * cos(i + blade)),
+          );
+          uv.push(0, 0, 0.05, 0, 0, 0.1);
+          for (const f of [0.55, 0.7, 1])
+            colors.push(tone.r * f, tone.g * f, tone.b * f);
+        }
+      }
       const rail = side * (w + 2.96);
-      solid(
-        box(0.17, 0.37, 2.48),
-        sierra
-          ? i % 12
-            ? 0xe9c48e
-            : 0x282538
-          : lake
-            ? i % 20 === 0
-              ? 0xffb529
-              : 0x645363
-            : i % 16 < 4
-              ? 0xe64e27
-              : 0xd5cbbb,
-        ...at(p, rail, 0.54),
-        -p.a,
-      );
+      // Follow grade and banking continuously, including the outside of hairpins.
+      const paint = sierra
+        ? i % 12
+          ? 0xd1b083
+          : 0x282538
+        : lake
+          ? i % 20 === 0
+            ? 0xffb529
+            : 0x645363
+          : i % 16 < 4
+            ? 0xe64e27
+            : 0xd5cbbb;
+      slope(side, (t) => {
+        const x = road[t].width + 2.88;
+        return [
+          [x, 0.36, paint],
+          [x, 0.71, paint],
+          [x + 0.16, 0.71, paint],
+        ];
+      });
       if (i % 6 === 0)
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
       if (sierra) {
         const cut = side * sin(i / 122 + 0.45);
-        if (cut > 0.1 && i % 6 === 0) {
-          const h = 2 + cut * (6 + 3 * sin(i / 16)) + rand() * 3;
-          for (let tier = 0; tier < 2; tier++) {
+        if (cut > 0.15 && i % 4 === 0 && sin(i * 4.1) > -0.67) {
+          const h = 0.55 + 0.6 * sin(i) + cut * (3 + 1.5 * sin(i / 16));
+          solid(
+            new T.DodecahedronGeometry(1)
+              .rotateZ(i * 1.5)
+              .scale(1.14, h, 2.4 + sin(i))
+              .rotateX(0.33 * sin(i)),
+            i % 12 ? 0x94684c : 0xb1805a,
+            ...at(p, side * (9.4 + 0.5 * sin(i)), h * 0.42),
+            -p.a + rand() * 0.3,
+          );
+        } else if (cut <= 0.15 && rand() < 0.41) {
+          const d = side * (8 + rand() * 2);
+          if (i % 6 === 0) {
+            const h = 1.5 + rand() * 2;
+            solid(box(0.28, h + 0.6, 0.28), 0x503725, ...at(p, d, h * 0.45));
+            for (let j = -1; j <= 1; j++)
+              solid(
+                new T.IcosahedronGeometry(1).scale(
+                  1.68,
+                  0.94 + rand() * 0.6,
+                  1.48,
+                ),
+                j === 0 ? 0x818535 : 0x515e2f,
+                ...at(p, d + j * 1.05, h + 0.86 - abs(j) * 0.6),
+                i + j,
+              );
+          } else
             solid(
-              new T.CylinderGeometry(
-                2.3 + rand() * 1.6,
-                4.8,
-                h * 0.63,
-                6,
-              ).scale(0.62, 1, 1),
-              tier
-                ? i % 18
-                  ? 0xd98046
-                  : 0xcc7136
-                : i % 12
-                  ? 0x97472d
-                  : 0xa25233,
-              ...at(
-                p,
-                side * (10.7 + tier + rand() * 0.8),
-                h * (0.19 + tier * 0.56),
-              ),
-              -p.a + rand() * 0.26,
+              new T.IcosahedronGeometry(1).scale(0.91, 0.57, 0.94),
+              i % 6 ? 0x918632 : 0x677546,
+              ...at(p, d, 0.12),
             );
-          }
-        } else if (cut <= 0.1 && rand() < 0.24) {
-          const d = side * (8 + rand() * 4);
-          if (i % 8 === 0) {
-            solid(box(0.42, 2.8, 0.44), 0x573b2c, ...at(p, d, 0.8));
-            solid(
-              new T.IcosahedronGeometry(1).scale(1.95, 1.21, 1.69),
-              0x646939,
-              ...at(p, d, 2.39),
-            );
-          } else {
-            solid(
-              new T.IcosahedronGeometry(1).scale(0.87, 0.52, 0.75),
-              i % 6 ? 0x9b933c : 0x677546,
-              ...at(p, d, 0.07),
-            );
-          }
         }
         continue;
       }
@@ -353,7 +434,9 @@ export function scene(canvas) {
         solid(box(0.38, h, 0.38), 0x402932, ...at(p, d, base + h * 0.4));
         for (let k = 0; k < 2; k++)
           solid(
-            new T.ConeGeometry(h * (0.28 - k * 0.07), h * 0.8, 6),
+            new T.ConeGeometry(h * (0.25 - k * 0.06), h * 0.81, 6)
+              .rotateY(i + k)
+              .rotateZ(0.055 * sin(i * 7)),
             lake ? (k ? 0x344857 : 0x1e3041) : k ? 0x225047 : 0x143b39,
             ...at(p, d, base + h * (0.6 + 0.32 * k)),
           );
@@ -406,6 +489,37 @@ export function scene(canvas) {
   const { needles, chassis: car, tyres, lamps, wheel, mounts } = vehicle();
   const hub = new T.Object3D();
   world.add(car, cam);
+  // One pooled, camera-facing gravel plume. Its footprint follows rear tyre
+  // velocity rather than camera yaw. No simulation state or retained trail on reset.
+  const puff = document.createElement("canvas");
+  puff.width = puff.height = 64;
+  const ctx = puff.getContext("2d"),
+    fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0, "white");
+  fade.addColorStop(1, "transparent");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 64, 64);
+  const mist = new T.MeshBasicMaterial({
+    map: new T.CanvasTexture(puff),
+    color: sierra ? 0xffda9a : 0xdfb992,
+    transparent: true,
+    depthWrite: false,
+  });
+  const plume = new T.InstancedMesh(new T.PlaneGeometry(), mist, 12);
+  plume.frustumCulled = false;
+  world.add(plume);
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(3.55, 6.2).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({
+      map: mist.map,
+      color: 0x1e1011,
+      opacity: 0.93,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  shadow.renderOrder = -1;
+  world.add(shadow);
   let yaw = 0;
   return (r, inside, dt, braking) => {
     if (dt > 0.055 && ++slow > 8 && scale > 0.61) {
@@ -423,7 +537,21 @@ export function scene(canvas) {
       height = (lf.body + rf.body) / 2 - 1.16 * axlePitch,
       pitch = axlePitch + 0.004 * r.ax,
       roll = (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
-    tyres.visible = !inside;
+    shadow.visible = tyres.visible = !inside;
+    if (!inside) {
+      const grade = (lf.ground + rf.ground - lr.ground - rr.ground) / 5.1;
+      shadow.position.set(
+        r.x,
+        (lf.ground + rf.ground) / 2 - 1.16 * grade + 0.082,
+        -r.y,
+      );
+      shadow.rotation.set(
+        grade,
+        -r.a,
+        (rf.ground + rr.ground - lf.ground - lr.ground) / 3.2,
+        "YXZ",
+      );
+    }
     if (!inside) {
       r.wheels.forEach((w, i) => {
         // Solve local hub height after chassis pitch and roll.
@@ -480,6 +608,38 @@ export function scene(canvas) {
         roll * 0.23,
         "YXZ",
       );
+    }
+    // Sample each puff at its trailing station so the plume clears progressively on tarmac.
+    plume.visible =
+      !inside &&
+      r.u > 3 &&
+      (p.gravel || road[Math.max(0, Math.floor(r.s - 5))].gravel);
+    if (plume.visible) {
+      mist.opacity =
+        Math.min(0.48, (r.u - 3) * 0.025) *
+        (0.6 + 0.4 * p.loose + Math.min(0.85, abs(r.v) * 0.28));
+      for (let i = 0; i < 12; i++) {
+        const t = (i / 12 + r.time * 1.8) % 1,
+          side = i % 2 ? 1 : -1;
+        const back = 1.54 + 3.1 * t,
+          across =
+            side * (0.81 + 0.45 * t) + 0.23 * t * sin(i * 5) - r.v * t * 0.12;
+        hub.position.set(
+          r.x + across * cos(r.a) - back * sin(r.a),
+          height + 0.19 + 0.62 * t - back * axlePitch,
+          -r.y + across * sin(r.a) + back * cos(r.a),
+        );
+        hub.quaternion.copy(cam.quaternion);
+        hub.scale.setScalar(
+          road[Math.max(0, Math.floor(r.s - back))].gravel
+            ? (1.22 + 2.25 * t) * Math.min(1, (1 - t) * 4, t * 9)
+            : 0,
+        );
+        hub.updateMatrix();
+        plume.setMatrixAt(i, hub.matrix);
+      }
+      plume.instanceMatrix.needsUpdate = true;
+      hub.scale.setScalar(1);
     }
     cam.getWorldPosition(peaks.position);
     renderer.render(world, cam);
