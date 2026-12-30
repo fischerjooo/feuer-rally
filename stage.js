@@ -101,7 +101,7 @@ road.forEach((p, i) => {
 export const finish = road.length - 35,
   splits = [Math.floor(finish / 3), Math.floor((finish * 2) / 3), finish];
 export const rocks = road
-  .filter((p) => p.gravel && p.s >= 100 && p.s % 46 === 0)
+  .filter((p) => p.gravel && p.s >= (lake ? 100 : 430) && p.s % 46 === 0)
   .map((p) => ({ s: p.s, d: (p.width + 1.45) * (p.s % 92 ? 1 : -1) }));
 export function rut(p, d) {
   return -0.058 * p.loose * max(0, 1 - abs(abs(d) - 0.92) / 0.5);

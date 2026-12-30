@@ -132,6 +132,8 @@ export function scene(canvas) {
   peaks.material = staticMat.clone();
   peaks.material.fog = false;
   peaks.material.color.set(0xffdecf);
+  // Extend the grid behind the car so the chase camera never sees through it.
+  solid(box(32, 1, 14), lake ? 0x997557 : 0x515060, 0, road[0].h - 0.59, 6.9);
   for (let i = 0; i < road.length - 2; i += 2) {
     const p = road[i],
       q = road[i + 2],

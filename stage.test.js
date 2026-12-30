@@ -66,6 +66,10 @@ test("loose pockets slow the car and repeat exactly", () => {
   assert.equal(coast(p.s), coast(p.s));
 });
 test("rock impacts penalize once and leave a clear line", () => {
+  assert.deepEqual(
+    rocks.map((b) => b.s),
+    Array.from({ length: 16 }, (_, i) => 460 + i * 46),
+  );
   for (const b of rocks) {
     const p = point(b.s),
       r = new Run();
