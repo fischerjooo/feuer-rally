@@ -1,6 +1,6 @@
 import { version } from "./package.json";
 import { updates } from "./update.js";
-import { poll, resetPad } from "./pad.js";
+import { poll, resetPad, forgetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
 import {
   lake,
@@ -120,6 +120,14 @@ $("g").innerHTML = splits
   .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
   .join("");
 let pad = {};
+// A replacement can occupy the same browser slot between animation frames.
+for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
+  window.addEventListener(event, () => {
+    forgetPad();
+    pad = {};
+    controller();
+  });
+}
 function clear() {
   resetPad();
   keys = {};
@@ -127,7 +135,10 @@ function clear() {
 }
 function controller() {
   pad = poll();
-  if (pad.changed) {
+  if (
+    pad.changed ||
+    document.body.hasAttribute("data-controller") !== pad.connected
+  ) {
     clear();
     document.body.toggleAttribute("data-controller", pad.connected);
     $("#gear").hidden =
@@ -216,8 +227,8 @@ $("#start").onclick = () => start(mode !== "paused");
 $("#restart").onclick = () => start(true);
 $("#pause").onclick = pause;
 $("#view").onclick = () => {
-  inside = (inside + 1) % 5;
-  $("#view").textContent = ["CAM", "Driver", "Dash", "Hood", "Wheel"][inside];
+  inside = (inside + 1) % 3;
+  $("#view").textContent = ["CAM", "Driver", "Hood"][inside];
   $("#view").setAttribute(
     "aria-label",
     "Switch camera · " + (inside ? $("#view").textContent : "Chase"),

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { vehicle } from "./vehicle.js";
 
-test("all four car mounts share chassis motion and a clear forward sightline", () => {
+test("both car mounts share chassis motion and a clear forward sightline", () => {
   const { chassis, mounts, tyres, wheel } = vehicle();
   chassis.remove(tyres); // Culled in every cabin view, raycasting ignores visibility.
   assert.deepEqual(
     mounts.slice(1).map((node) => node.name),
-    ["Driver", "Dash", "Hood", "Wheel"],
+    ["Driver", "Hood"],
   );
   assert.equal(wheel.parent.parent, chassis);
   const camera = new T.PerspectiveCamera(60, 844 / 390, 0.05, 800);

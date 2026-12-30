@@ -81,6 +81,18 @@ export function scene(canvas) {
     for (let c = 0; c < 3; c++) pixels.data[4 * i + c] += n;
   }
   ink.putImageData(pixels, 0, 0);
+  // Fine aggregate with a light-facing facet. No extra material or texture fetch.
+  for (let i = 0; i < 410; i++) {
+    const x = (i * 47) % 128,
+      y = (i * i * 7 + i * 19) % 127,
+      r = 0.26 + 1.24 * (0.5 + 0.5 * sin(i * 1.79)) ** 5;
+    ink.fillStyle = "rgba(44,32,21,0.46)";
+    ink.beginPath();
+    ink.ellipse(x, y, r * 1.5, r, i, 0, Math.PI * 2);
+    ink.fill();
+    ink.fillStyle = "rgba(255,244,212,0.7)";
+    ink.fillRect(x - r, y - r, r, 0.7);
+  }
   const texture = new T.CanvasTexture(grain);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
   const staticMat = new T.MeshLambertMaterial({
@@ -155,6 +167,13 @@ export function scene(canvas) {
   }
   flush();
   const peaks = world.children.at(-1);
+  // Distant valleys extend below the horizon so the sky cannot show under a bank.
+  const basin = new T.Mesh(
+    new T.PlaneGeometry(2300, 2300).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0x60556a, fog: false }),
+  );
+  basin.position.y = -34;
+  if (lake) world.add(basin);
   peaks.scale.y = lake ? 0.39 : sierra ? 0.62 : 0.7;
   // Place the nearest ridge beyond the visible stage chunks.
   peaks.scale.multiplyScalar(3);
@@ -399,8 +418,20 @@ export function scene(canvas) {
             ...at(p, side * 98, 1),
           );
       } else {
-        band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
-        band(side * 15, side * 20, 0x74603e, side === 1 ? 3 : -1, -12);
+        // Drainage and cut banks start outside the collision rail.
+        slope(side, (t) => {
+          const start = road[t].width + 3,
+            rise = side === 1 ? 3 : -1;
+          const swell = sin(t * 0.044 + side) + 0.45 * cos(t * 0.13);
+          return [
+            [start, 0, 0x505732],
+            [start + 0.64, -0.39, 0x483e36],
+            [start + 1.42, 0.2 * swell, lake ? 0x827343 : 0x838355],
+            [15, rise + 0.45 * swell, lake ? 0x696639 : 0x62743e],
+            [21, -8 + 1.4 * swell, 0x544a36],
+            [32, -30, 0x413831],
+          ];
+        });
       }
       if (!water && i % 4 === 0) {
         // Three folded blades share the terrain buffer, with no per-blade meshes.
@@ -502,9 +533,9 @@ export function scene(canvas) {
             ...at(p, side * (w + 5.1), height * 0.52),
             i * 0.04,
           );
-        const chip = 0.07 + 0.19 * rand();
+        const chip = 0.045 + 0.13 * rand();
         solid(
-          new T.IcosahedronGeometry(chip),
+          new T.OctahedronGeometry(chip).scale(1.3, 0.61, 0.87),
           0x695846,
           ...at(p, side * (w + 0.4 + rand()), chip * 0.35),
         );
@@ -513,9 +544,9 @@ export function scene(canvas) {
       if (stand) {
         const { d, h, base } = stand;
         solid(
-          new T.CylinderGeometry(0.09, 0.22, h, 4, 1, true),
+          new T.CylinderGeometry(0.09, 0.22, h + 0.6, 4, 1, true),
           0x513638,
-          ...at(p, d, base + h * 0.36),
+          ...at(p, d, base + h * 0.36 - 0.3),
         );
         // Uneven branch skirts break the silhouette without extra draw calls.
         const tiers = lake ? 3 : 4;
@@ -739,6 +770,8 @@ export function scene(canvas) {
       hub.scale.setScalar(1);
     }
     cam.getWorldPosition(peaks.position);
+    basin.position.x = r.x;
+    basin.position.z = -r.y;
     renderer.render(world, cam);
   };
 }

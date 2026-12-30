@@ -150,3 +150,19 @@ Fixed 844×390 chase, software Chromium, node bench.mjs 5ec2e0b with --woods and
 | Sierra Roja 810 m | 104/157/144/138 | 152/294/216/254 | 14 | 25454 → 26111 | 11.19 → 11.98 | 4.31 → 4.37 |
 
 The forest geometry savings do not establish a frame-rate gain. Sierra’s higher median gaps warrant profiling the extra strata before expanding detail. Standalone gzip -9 via stdin grew by about 0.7 KB. No physical phone or controller test.
+
+## v0.9.0 · Three views and controller compatibility
+
+[Matched v0.8.0 left and v0.9.0 right](gallery/cockpit.jpg). Chase → Driver → Hood only. The seated mount moved 159 mm rearward for a visible moving rim and both gauges. There is no persisted camera field to convert. Records are independent. The tail gains a wiper, heated glass traces, rear duct slats and recessed exhaust faces.
+
+The earlier poll rejected all nonstandard devices. Polling now tolerates delayed exposure and sparse slots. Events and focus changes invalidate old edges. Supported raw layouts supplement preferred standard devices. Independent review reproduced false pedals after stick centering and incorrect Start/Back indices on raw Xbox. Android-style fallback now uses button pedals only. The 11-button Xbox layout waits for both signed axes to release and uses buttons 7/6 for Start/Back. Unknown devices retain touch. Synthetic Chromium replay includes Android-like acceleration, disconnect, keyboard, touch and gamepad camera cycles. The reported handset and controller remain untested.
+
+Procedural chip facets share the existing texture. A shallow shoulder ripple affects tyre contact up to 34 mm, with deeper drainage banks outside barriers. The Finnish valley floor closes the sky gap at 302 m. No extra collision objects. 37 tests including clean stage finishes and the mounted sightlines. Software Chromium 844×390 at 1×, bench.mjs 30cabb9 --woods and --ruts. Baseline / candidate / candidate / baseline.
+
+| Scene | Median gap ms | p95 ms | Calls | Triangles | Backing MB |
+|---|---|---|---|---|---|
+| Alpine | 249/262/248/153 | 522/514/450/226 | 15 → 15 | 27661 → 29703 | 9.03 → 9.29 |
+| Finnish | 120/116/252/144 | 172/158/470/269 | 16 → 17 | 24921 → 27848 | 8.15 → 9.05 |
+| Sierra | 231/266/194/111 | 364/409/285/172 | 14 → 14 | 26111 → 26399 | 11.98 → 12.01 |
+
+All intervals exceeded 50 ms, all deterministic finishes had zero impacts. No speedup claim. Next measure distance-based bank simplification and physical Android controller compatibility before broadening the fallback profiles.

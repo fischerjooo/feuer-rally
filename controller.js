@@ -19,7 +19,7 @@ try {
       buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })),
     };
     Object.defineProperty(navigator, "getGamepads", {
-      value: () => [window.device],
+      value: () => [null, null, window.device],
     });
   });
   await p.goto(
@@ -52,11 +52,39 @@ try {
   });
   await frames();
   assert.ok(await visible("#gas"));
-  await p.evaluate(() => (sim.mapping = "standard"));
+  await p.evaluate(() => {
+    sim.id = "Android Gamepad";
+    sim.index = 2;
+    sim.axes = [0, 0, 0, 0, -1, -1];
+    window.dispatchEvent(new Event("gamepadconnected"));
+  });
+  await frames();
+  assert.ok(!(await visible("#gas")));
+  await tap(3);
+  assert.equal(await p.locator("#view").innerText(), "Driver");
+  await tap(3);
+  await tap(3);
+  await press(7, 0.75);
+  await p.waitForFunction(
+    () =>
+      parseInt(document.querySelector("#clock").innerText.split("\n")[1]) > 0,
+    null,
+    { timeout: 30000 },
+  );
+  await p.evaluate(() => {
+    window.device = null;
+    window.dispatchEvent(new Event("gamepaddisconnected"));
+  });
+  assert.ok(await visible("#gas"));
+  await p.evaluate(() => {
+    sim.buttons[7] = { pressed: false, value: 0 };
+    sim.mapping = "standard";
+    window.device = sim;
+  });
   await frames();
   assert.ok(!(await visible("#gas")));
   for (const method of ["pad", "key", "touch"]) {
-    for (const label of ["Driver", "Dash", "Hood", "Wheel", "CAM"]) {
+    for (const label of ["Driver", "Hood", "CAM"]) {
       if (method === "pad") await tap(3);
       else if (method === "key") await p.keyboard.press("c");
       else await p.locator("#view").tap();
@@ -82,9 +110,7 @@ try {
   await press(1);
   await press(6, 0.35);
   await tap(3);
-  await p.keyboard.press("c");
-  await tap(3);
-  assert.equal(await p.locator("#view").innerText(), "Wheel");
+  assert.equal(await p.locator("#view").innerText(), "Hood");
   await p.screenshot({ path: "/tmp/frpad.jpg" });
   await p.evaluate(() => (window.device = null));
   await frames();
