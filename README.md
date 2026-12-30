@@ -1,6 +1,18 @@
 # Feuer Rally
 
+[Download the game](Feuer-Rally.html) · [Gallery](#gallery) · [Android installation](#installable-edition) · [Validation](../../actions/workflows/check.yml)
+
 A single-stage browser rally prototype. Download **Feuer-Rally.html** and open it in Chrome with WebGL 2 enabled. All graphics and synthesized engine and tyre effects run locally. No server, accounts or streamed assets required. Landscape recommended on phones.
+
+## Gallery
+
+| Chase · opening sweep | Driver view · gravel approach |
+| --- | --- |
+| ![Car turning right on tarmac](gallery/chase.jpg) | ![Driver view at the third bend](gallery/driver.jpg) |
+| **First hairpin · 580 m** | **Landscape touch controls · 983 m** |
+| ![Left turn on gravel](gallery/switchback.jpg) | ![Second hairpin with gas, brake and steering](gallery/mobile.jpg) |
+
+Captured in Chromium from the game renderer with a repeatable simulated drive. [How to reproduce the run](CONTRIBUTING.md) · [Test notes](QUALITY.md)
 
 ## Kesselpass · 2.023 km
 
@@ -18,8 +30,18 @@ Clear two timed splits and the flying finish. The amber map marks the gates, red
 
 ## Development
 
-Node 22+, npm ci, npm test, npm run build. For browser checks run npx playwright install chromium --only-shell then node replay.js on Linux. The standalone HTML is generated from index.html and app.js. CI checks the committed build against a fresh bundle.
+Use Node 22 or later. Run `npm ci`, `npm test` and `npm run build`. For browser checks run npx playwright install chromium --only-shell then node replay.js on Linux. The standalone HTML is generated from index.html and app.js. CI checks the committed build against a fresh bundle.
 
 stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. The simulation has no reverse, detailed suspension travel, damage, clutch, or individual wheel contact model. The camera inside the car is a simplified driver view. This is a prototype for handling tests.
 
 Rally & Chill v1.13.270 informed the low-poly palette and timed stage concept. Its source checkout had no explicit reuse license. All stage, car, scenery, interface and handling code here is newly implemented. No imported game assets, recordings, music or idle systems. Three.js is bundled with its MIT notice.
+
+## Installable edition
+
+Pages requires a public repository on the current plan. Until enabled, use the downloadable HTML above.
+
+The build also emits site/ for GitHub Pages. Use the GitHub Actions source for Pages. Main builds test the stage and the scoped service worker, then package only the game site. Publication runs on public main pushes or a deliberate manual main run after Pages is enabled. The original single-file edition remains independent.
+
+Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the four-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
+
+On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.

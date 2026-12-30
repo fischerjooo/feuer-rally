@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "name": "Feuer Rally",
+  "short_name": "Feuer Rally",
+  "lang": "en",
+  "description": "Race the Kesselpass alpine stage against the clock.",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#10252c",
+  "theme_color": "#10252c",
+  "icons": [
+    {
+      "src": "./192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

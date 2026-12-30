@@ -23,7 +23,9 @@ try {
     });
     const shot = (label) =>
       page.screenshot({ path: "/tmp/fr" + width + label + ".jpg" });
-    await page.goto("file://" + process.cwd() + "/Feuer-Rally.html");
+    await page.goto(
+      process.env.GAME_URL || "file://" + process.cwd() + "/Feuer-Rally.html",
+    );
     await shot("start");
     const tap = (sel) =>
       page.locator(sel)[mobile ? "tap" : "click"]({ timeout: 12000 });

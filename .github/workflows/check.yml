@@ -1,16 +1,106 @@
-name: Stage checks
-on: [push, pull_request]
+name: Validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Main branch only
+        type: choice
+        options: [validate, pages, release]
+        default: validate
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GALLERY: reports/gallery
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BUILD_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: git diff --exit-code Feuer-Rally.html
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run verify
+      - run: |
+          git diff --exit-code Feuer-Rally.html
+          test "$(git rev-parse HEAD)" = "$BUILD_SHA"
+          test "$(node -p "require('./site/version.json').sha")" = "$BUILD_SHA"
+          cp /tmp/fr*.jpg reports/
+        # Packaging is separate from the checked-out source.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: reports/
+          retention-days: 7
+      - run: |
+          mkdir package
+          cp Feuer-Rally.html site/version.json package/
+          (cd site && zip -q ../package/feuer-rally.zip *)
+          (cd package && sha256sum Feuer-Rally.html feuer-rally.zip version.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-build
+          path: package/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'push' && github.event.repository.private == false) || inputs.action == 'pages')
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - name: Reject superseded builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify published revision
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in {1..24}; do
+            if curl -fsSL "${URL%/}/version.json?sha=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.sha == $sha'; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && inputs.action == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-build
+      - name: Tag the verified main revision and attach its build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+          test "$(jq -r .sha version.json)" = "$GITHUB_SHA"
+          tag=v$(jq -r .version version.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes Feuer-Rally.html feuer-rally.zip version.json SHA256SUMS
