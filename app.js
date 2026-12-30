@@ -6,8 +6,7 @@ import {
   road,
   point,
   splits,
-  notes,
-  brakeAdvice,
+  pace,
   finish,
   limits,
 } from "./stage.js";
@@ -137,6 +136,7 @@ function start(fresh) {
   if (fresh) {
     clear();
     r = new Run();
+    call = null;
     count = 3;
     ttl = 0;
   }
@@ -177,6 +177,7 @@ $("#recover").onclick = () => {
     clear();
     pad = {};
     r.reset();
+    call = null;
     say("Recovered +5 s");
   }
 };
@@ -224,13 +225,14 @@ const clock = $("#clock span"),
   rev = $("#speed i"),
   note = $("#note"),
   msg = $("#msg");
-let lastNote;
+let lastNote, call;
+const arrow = (n) => (n.dir === "R" ? "↱" : "↰") + n.grade;
 function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 function render(dt) {
   const p = point(r.s),
-    n = notes.find((v) => v.end > r.s);
+    { current: n, linked, action, hazard } = (call = pace(r.s, r.u, call));
   draw(r, inside, dt, keys.ArrowDown || keys.KeyS || pad.brake);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
@@ -239,20 +241,26 @@ function render(dt) {
   label(gear, String(r.gear));
   label(speed, String(Math.round(r.u * 3.6)));
   rev.style.width = Math.min(100, (r.u / limits[r.gear]) * 100) + "%";
-  const braking = brakeAdvice(r.s, r.u, n);
-  note.classList.toggle("slow", braking);
-  let cue = n
-    ? (n.dir === "R" ? "↱ " : "↰ ") +
-      n.grade +
-      (braking ? " BRAKE" : "") +
+  note.classList.toggle("slow", action === "BRAKE" && !linked);
+  const extra = action && !linked ? action : hazard || "";
+  const detail = linked
+    ? '<span class="' +
+      action +
+      '">› ' +
+      arrow(linked) +
+      " " +
+      action +
+      "</span>"
+    : n && n.start > r.s
+      ? Math.ceil(n.start - r.s) + " m"
+      : "TURN";
+  const cue = n
+    ? arrow(n) +
+      (extra ? " " + extra : "") +
       "<br><small>" +
-      (n.start > r.s ? Math.ceil(n.start - r.s) + " m" : "TURN") +
+      detail +
       "</small>"
     : "FINISH<br>" + Math.ceil(finish - r.s) + " m";
-  const next = notes[notes.indexOf(n) + 1];
-  if (n && next && next.start - r.s < 105 && r.s >= n.start)
-    cue +=
-      "<span> › " + (next.dir === "R" ? "↱" : "↰") + next.grade + "</span>";
   if (cue !== lastNote) note.innerHTML = lastNote = cue;
   label(
     msg,
