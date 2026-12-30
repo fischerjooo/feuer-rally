@@ -166,3 +166,9 @@ Procedural chip facets share the existing texture. A shallow shoulder ripple aff
 | Sierra | 231/266/194/111 | 364/409/285/172 | 14 → 14 | 26111 → 26399 | 11.98 → 12.01 |
 
 All intervals exceeded 50 ms, all deterministic finishes had zero impacts. No speedup claim. Next measure distance-based bank simplification and physical Android controller compatibility before broadening the fallback profiles.
+
+## 0.9.1 · Sony trigger discovery
+
+A sparse raw DualSense fixture with L2 released and R2 at +1, −1, +0.5 gave zero throttle throughout on 557ed0a. The same three polls now give 0%, 0%, 75% and zero brake. Discovery with one released mate on the six-axis layout permits a later paired release. A centered layout stays on buttons even after a stick corner. Short layouts retain the existing paired-rest path. The connection hint now suggests releasing the triggers.
+
+40 local tests passed. The mobile Chromium controller replay covers delayed exposure, fallback touch controls, raw Android, standard inputs, blur and reconnect. These are synthetic profiles. Neither the player's hardware nor both triggers held at initial discovery is established by the fixture. No renderer or physics changes. Next compare layered banks, gravel and vehicle materials against the 0.9.0 matched frame and geometry measurements before adding scene cost.
