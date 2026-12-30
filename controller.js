@@ -44,7 +44,51 @@ try {
     await press(i, 0);
   };
   const visible = (s) => p.locator(s).isVisible();
-  await p.locator("#start").tap();
+  await p.locator("#padHint").tap();
+  await frames();
+  const status = () => p.locator("#padData").innerText();
+  assert.match(await status(), /No device/);
+  await p.keyboard.press("ArrowLeft");
+  assert.match(await p.locator("#keyData").innerText(), /ArrowLeft/);
+  await p.evaluate(() => {
+    sim.id = "Razer Bluetooth for Xbox";
+    sim.mapping = "";
+    sim.axes = [0, 0, 0, 0];
+    window.device = sim;
+  });
+  await frames();
+  assert.match(await status(), /Razer Bluetooth.*unverified/s);
+  await tap(0);
+  assert.ok(await visible("#tester"));
+  await tap(7);
+  await tap(6);
+  await p.evaluate(() => (sim.axes[0] = -1));
+  await frames();
+  await p.evaluate(() => (sim.axes[0] = 0));
+  await frames();
+  assert.match(await status(), /tested active/);
+  await p.screenshot({ path: "/tmp/razertest.jpg" });
+  await p.locator("#tester button").tap();
+  await tap(0);
+  assert.ok(await visible("#hud"));
+  assert.ok(!(await visible("#gas")));
+  await press(7, 0.74);
+  await p.waitForFunction(
+    () =>
+      parseInt(document.querySelector("#clock").innerText.split("\n")[1]) > 0,
+    null,
+    { timeout: 30000 },
+  );
+  await press(7, 0);
+  await tap(9);
+  assert.ok(await visible("#restart"));
+  await p.evaluate(() => {
+    window.device = null;
+    sim.id = "test";
+    sim.axes = [0];
+  });
+  await frames();
+  await p.locator("#restart").tap();
   assert.ok(await visible("#gas"));
   await p.evaluate(() => {
     window.device = sim;

@@ -120,6 +120,15 @@ $("g").innerHTML = splits
   .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
   .join("");
 let pad = {};
+const tester = $("#tester"),
+  padData = $("#padData"),
+  keyData = $("#keyData");
+$("#padHint").onclick = () => {
+  keyData.textContent = "No driving keys yet";
+  tester.showModal();
+  controller();
+};
+tester.onclose = clear;
 // A replacement can occupy the same browser slot between animation frames.
 for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
   window.addEventListener(event, () => {
@@ -134,7 +143,24 @@ function clear() {
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
-  pad = poll();
+  pad = poll(tester.open);
+  const hint = pad.connected
+    ? "Test gamepad · Connected"
+    : pad.detected
+      ? "Test gamepad · Check inputs"
+      : "Test gamepad";
+  if ($("#padHint").textContent !== hint) $("#padHint").textContent = hint;
+  if (tester.open) {
+    const status =
+      pad.prompt ||
+      (pad.connected
+        ? "Connected · Try steering and pedals"
+        : "Release triggers and press a face button");
+    if ($("#padStep").textContent !== status)
+      $("#padStep").textContent = status;
+  }
+  if (tester.open && padData.textContent !== pad.diagnostic)
+    padData.textContent = pad.diagnostic;
   if (
     pad.changed ||
     document.body.hasAttribute("data-controller") !== pad.connected
@@ -145,7 +171,7 @@ function controller() {
       !pad.connected && matchMedia("(pointer:coarse)").matches;
     if (!pad.connected && manual) $("#gear").click();
   }
-  if (document.hidden || !document.hasFocus()) return;
+  if (document.hidden || !document.hasFocus() || tester.open) return;
   const a = pad.action;
   if (a === 12 && !$("#update").hidden) return $("#update").click();
   if (mode !== "play") {
@@ -251,8 +277,21 @@ if (matchMedia("(pointer:coarse)").matches) $("#gear").hidden = true;
 window.onblur = pause;
 document.onvisibilitychange = () => {
   if (document.hidden) pause();
+  else controller();
 };
 window.onkeydown = (e) => {
+  if (tester.open) {
+    const code = e.code || e.key;
+    if (
+      /^(Arrow(Up|Down|Left|Right)|Key[WASDQECR]|Space|Enter|Gamepad\w+)$/.test(
+        code,
+      )
+    ) {
+      keyData.textContent = "Keyboard / D-pad · " + code;
+      if (code !== "Enter") e.preventDefault();
+    }
+    return;
+  }
   if (
     e.code === "KeyF" &&
     !full.hidden &&
