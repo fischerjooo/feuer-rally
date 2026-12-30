@@ -36,7 +36,7 @@ mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
     ["causeway", 844, 390, 866, 3],
-    ["birch", 960, 540, 336, 0],
+    ["birch", 960, 540, 302, 0],
     ["chase", 960, 540, 146, false],
     ["driver", 960, 540, 392, true],
     ["switchback", 960, 540, 580, false],
@@ -66,6 +66,8 @@ try {
       [s, cockpit],
     );
     assert.ok(at >= s && impacts === 0);
+    if (name === "birch")
+      assert.match(await p.locator("#note").innerText(), /BRAKE/);
     await p.screenshot({ path: dir + "/" + name + ".jpg", quality: 82 });
     if (name === "birch" || name === "chase") {
       await p.evaluate(() => window.finishStage());

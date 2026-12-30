@@ -20,10 +20,13 @@ function bundle(ref) {
     ])
       writeFileSync(
         dir + "/" + name,
-        read(name).replace(
-          "renderer.render(world, cam);",
-          "renderer.render(world,cam);window.stats=renderer.info.render;",
-        ),
+        read(name)
+          .replace("let scale = 1,", "let scale = window.benchRatio ?? 1,")
+          .replace("if (dt > 0.055", "if (!window.benchRatio && dt > 0.055")
+          .replace(
+            "renderer.render(world, cam);",
+            "renderer.render(world,cam);window.stats=renderer.info.render;",
+          ),
       );
     const code = buildSync({
       stdin: {
@@ -46,7 +49,9 @@ function bundle(ref) {
  await new Promise(requestAnimationFrame)
  const gaps=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
  const avg=a=>Math.round(a.reduce((x,y)=>x+y)/a.length)
- return {s:r.s,hits:r.impacts,width:$('canvas').width,median:gaps[23],p95:gaps[45],fps:1000*48/(times.at(-1)-times[0]),calls:avg(calls),triangles:avg(triangles)}
+ const s=r.s,gl=$('canvas').getContext('webgl2')
+ if(window.benchRatio)while(r.times.length<3&&r.time<210)drive(r)
+ return {s,finishTime:r.times[2],hits:r.impacts,css:[innerWidth,innerHeight],width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,over50:gaps.filter(g=>g>50).length,range:[gaps[0],gaps.at(-1)],median:gaps[23],p95:gaps[45],fps:1000*48/(times.at(-1)-times[0]),calls:avg(calls),triangles:avg(triangles)}
  }`,
       },
       bundle: true,
@@ -63,9 +68,11 @@ function bundle(ref) {
 }
 const refs = [process.argv[2] || "HEAD", "work"];
 const profile = process.argv.includes("--profile");
+const pixels = process.argv.includes("--pixels");
 const builds = refs.map(bundle);
 const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
 try {
+  let baseline;
   const scenarios = [
     { at: 504, camera: 0, width: 844 },
     { at: 504, camera: 0, width: 844, sim: true },
@@ -73,9 +80,11 @@ try {
     { at: 504, camera: 0, width: 516 },
     { at: 24, camera: 0, width: 844 },
   ];
-  for (const [i, options] of profile
-    ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
-    : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
+  for (const [i, options] of pixels
+    ? [1, 0.7, 0.7, 1, 1, 0.7].map((ratio) => [0, { ...scenarios[0], ratio }])
+    : profile
+      ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
+      : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
     const p = await b.newPage({
       viewport: {
         width: options.width,
@@ -86,12 +95,30 @@ try {
     });
     const c = await p.context().newCDPSession(p);
     await p.setContent(builds[i].html);
+    if (pixels) await p.evaluate((r) => (window.benchRatio = r), options.ratio);
     const start = performance.now();
     await p.addScriptTag({ content: builds[i].code });
     const init = Math.round(performance.now() - start);
     const result = await p.evaluate((o) => window.testDrive(o), options);
     assert.equal(result.hits, 0);
-    assert.equal(result.width, options.width);
+    assert.equal(
+      result.width,
+      Math.floor(options.width * (options.ratio ?? 1)),
+    );
+    if (pixels) {
+      assert.deepEqual(result.css, [844, 390]);
+      assert.equal(result.height, Math.floor(390 * options.ratio));
+      assert.ok(result.finishTime > 0);
+      const signature = [
+        result.finishTime,
+        result.s,
+        result.hits,
+        result.calls,
+        result.triangles,
+      ];
+      if (!baseline) baseline = signature;
+      assert.deepEqual(signature, baseline);
+    }
     await c.send("HeapProfiler.collectGarbage");
     const heap = await c.send("Runtime.getHeapUsage");
     console.log(
