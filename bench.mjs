@@ -79,7 +79,7 @@ try {
   const scenarios = [
     { at: 504, camera: 0, width: 844 },
     { at: 504, camera: 0, width: 844, sim: true },
-    { at: 504, camera: 4, width: 844 },
+    { at: 504, camera: 1, width: 844 },
     { at: 504, camera: 0, width: 516 },
     { at: 24, camera: 0, width: 844 },
   ];

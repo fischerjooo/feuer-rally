@@ -1,35 +1,97 @@
-// Suppress held edges across connection, focus and stage boundaries.
+// Poll even before a connection event: Chrome can expose the first pad only
+// after a button press. Never keep an event's stale Gamepad object as input.
 let current,
   previous = [],
-  neutral = false;
+  neutral = false,
+  axes;
 export function resetPad() {
   neutral = false;
 }
+export function forgetPad() {
+  current = undefined;
+  previous = [];
+  neutral = false;
+  axes = undefined;
+}
+const valid = (x) => Number.isFinite(x) && Math.abs(x) <= 1;
+const value = (b) => (typeof b === "number" ? b : (b?.value ?? +!!b?.pressed));
+function profile(g) {
+  if (
+    !g ||
+    g.connected === false ||
+    !valid(g.axes?.[0]) ||
+    !(g.buttons?.length >= 10)
+  )
+    return;
+  for (let i = 0; i < 10; i++)
+    if (g.buttons[i] == null || !valid(value(g.buttons[i]))) return;
+  if (g.mapping === "standard") return "standard";
+  if (g.mapping || g.axes.length < 2) return;
+  const id = g.id || "";
+  if (
+    /054c|dualshock|dualsense|playstation|sony.*wireless controller/i.test(
+      id,
+    ) &&
+    g.buttons.length >= 14
+  )
+    return "sony";
+  if (/xbox|045e|xinput/i.test(id)) {
+    if (g.buttons.length <= 12)
+      return valid(g.axes[2]) && valid(g.axes[5]) ? "xboxRaw" : undefined;
+    return "xbox";
+  }
+  if (/android.*(pad|controller)|8bitdo/i.test(id) && g.buttons.length >= 12)
+    return "android";
+}
 export function poll() {
-  let pads = [];
+  let devices = [];
   try {
-    pads = navigator.getGamepads?.() || [];
+    devices = Array.from(navigator.getGamepads?.() || []);
   } catch {}
-  const p = Array.from(pads).find(
-    (g) =>
-      g?.connected &&
-      g.mapping === "standard" &&
-      g.buttons.length >= 10 &&
-      g.axes.length,
-  );
-  const id = p && p.index + ":" + p.id;
+  const p =
+    devices.find((g) => profile(g) === "standard") || devices.find(profile);
+  const type = profile(p),
+    id = p && [p.index, p.id, type].join(":");
   const changed = id !== current;
-  current = id;
-  const buttons = p ? p.buttons.map((b) => b.pressed) : [];
-  const axis = p?.axes[0] || 0;
+  if (changed) {
+    forgetPad();
+    current = id;
+  }
+  const raw = p?.buttons || [],
+    a = p?.axes || [];
+  // Linux/Android raw Xbox exposes LT/RT at 2/5, Sony at 3/4.
+  // Arm signed axes only after seeing BOTH at their released stops.
+  if (!axes && (type === "xboxRaw" || (changed && type === "sony"))) {
+    const pair = type === "xboxRaw" ? [2, 5] : [3, 4];
+    if (pair.every((i) => valid(a[i]) && a[i] < -0.93)) axes = pair;
+  }
+  const xbox = [0, 1, 2, 3, 4, 5, -1, -1, 6, 7];
+  const sony = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9];
+  const buttons = Array.from(raw, (_, i) => {
+    const b =
+      raw[type === "xboxRaw" ? xbox[i] : type === "sony" ? (sony[i] ?? i) : i];
+    return !!b?.pressed || value(b) > 0.5;
+  });
+  const trigger = (i) => {
+    if (type === "xboxRaw" && !axes) return 0;
+    if (axes && !valid(a[axes[i]])) return 0;
+    const b = raw[i + 6];
+    const v =
+      axes && valid(a[axes[i]])
+        ? (a[axes[i]] + 1) / 2
+        : Math.max(0, value(b), b?.pressed && !b.value ? 1 : 0);
+    return v < 0.04 ? 0 : v;
+  };
+  const gas = trigger(1),
+    brake = trigger(0);
+  const axis = a[0] || 0;
   const turn = (Math.sign(axis) * Math.max(0, Math.abs(axis) - 0.14)) / 0.86;
-  const gas = p?.buttons[7].value || 0,
-    brake = p?.buttons[6].value || 0;
-  const edge = (i) => !changed && buttons[i] && !previous[i];
-  const action = [9, 0, 8, 3, 2, 4, 5, 12].find(edge);
+  const action = [9, 0, 8, 3, 2, 4, 5, 12].find(
+    (i) =>
+      !changed && buttons[i] && !previous[i] && !(type === "sony" && i === 12),
+  );
   previous = buttons;
-  if (changed) neutral = false;
-  if (!turn && !buttons[1] && gas < 0.04 && brake < 0.04) neutral = true;
+  if (!turn && !buttons[1] && !gas && !brake) neutral = true;
   return {
     connected: !!p,
     changed,
@@ -37,6 +99,6 @@ export function poll() {
     turn: neutral ? turn : 0,
     gas: neutral ? gas : 0,
     brake: neutral ? brake : 0,
-    slide: neutral && buttons[1],
+    slide: neutral && !!buttons[1],
   };
 }

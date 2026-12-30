@@ -347,7 +347,7 @@
       font-size: 16px;
     }
     @media (max-height:480px){body.play svg{left:10px;right:auto;top:78px;height:31vh;width:12vw} #speed{padding:4px;font-size:18px} #msg{top:30%}}
-  body[data-controller] .pad,body[data-controller] #keys{display:none}
+  body[data-controller] #padHint,body[data-controller] .pad,body[data-controller] #keys{display:none}
     #padHelp{display:none}
     body[data-controller] #padHelp{display:block;font-size:12px}
     #slide{line-height:1; font-size:clamp(11px,2vw,15px);padding:0}
@@ -425,7 +425,7 @@
       <button id="restart" hidden>Restart</button>
     </div>
     <button id="start">Start stage　 →</button>
-    <div id="padHelp">A / ✕ Start · X / □ Gears · Back Restart<br>RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Stage or cam</div><div id="keys">
+    <small id="padHint">Gamepad · press a button to connect</small><div id="padHelp">A / ✕ Start · X / □ Gears · Back Restart<br>RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Stage or cam</div><div id="keys">
       T · stage　 WASD / Arrows　 Space · handbrake<br />C · camera　 R · recover　 Esc ·
       pause
     </div>

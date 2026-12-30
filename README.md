@@ -69,15 +69,13 @@ On Android, open the published HTTPS site in Chrome and choose Add to Home scree
 
 ## Controller and cameras
 
-Use the fullscreen button beside the menu version or press **F** where browser fullscreen is available. The timer also shows the build version. Driver sits behind the left gauges. Dash looks from the center over the vents, Hood rides above the painted bonnet and Wheel moves back to include the moving steering rim. All four mounts travel with the same suspended car.
+Use the fullscreen button beside the menu version or press **F** where browser fullscreen is available. The timer also shows the build version. Driver sits behind the moving steering wheel and gauges. Hood rides above the painted bonnet. Both mounts follow the suspended car. Each launch starts in Chase.
 
-Press a button with the page focused to let Chrome detect a standard gamepad. Release controls to neutral before driving. Touch pedals and steering return on disconnect.
+With the game focused, release both triggers and press a face button once to wake Chrome’s controller support. Wait for the controller guide, then press Start. Touch pedals return on disconnect. Standard mappings are preferred. Fallbacks cover selected Android, 8BitDo, Xbox and Sony layouts. Raw mappings vary by device and firmware. Unknown devices keep touch controls.
 
 - Left stick steers. RT/R2 accelerates, LT/L2 brakes and B/Circle pulls the handbrake.
 - A/Cross starts or resumes. Menu/Options pauses or resumes. Back/Create restarts while paused.
 - X/Square toggles manual gears in the menu and recovers on track (+5 s). LB/L1 downshifts and RB/R1 upshifts in manual.
-- Y/Triangle, C or CAM cycles chase, driver, dashboard, hood and steering-wheel cockpit.
+- Y/Triangle, C or CAM cycles Chase → Driver → Hood.
 
-| Dashboard | Hood | Steering wheel |
-|---|---|---|
-| ![Dashboard](gallery/dash.jpg) | ![Bonnet](gallery/hood.jpg) | ![Wheel](gallery/wheel.jpg) |
+[Driver cockpit](gallery/cabin.jpg) · [Hood](gallery/hood.jpg) · [Driver at the crest](gallery/crest.jpg)

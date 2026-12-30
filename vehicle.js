@@ -206,6 +206,21 @@ export function vehicle() {
     box(s * 0.47, 0.354, 2.085, 0.42, 0.073, 0.03, black);
     for (let j = 0; j < 4; j++)
       box(s * (0.23 + j * 0.086), 0.22, 2.052, 0.023, 0.127, 0.16, black);
+    // Tailgate latch, reflector strip and slatted rear brake ducts.
+    box(s * 0.59, 0.797, 2.122, 0.334, 0.013, 0.019, alloy);
+    for (let k = 0; k < 4; k++)
+      box(
+        s * 0.573,
+        0.38 + k * 0.022,
+        2.111,
+        0.23,
+        0.009,
+        0.032,
+        0x393e49,
+        -0.21,
+      );
+    box(s * 0.207, 0.903, 1.947, 0.065, 0.035, 0.042, alloy);
+    box(s * 0.76, 1.505, 1.93, 0.066, 0.012, 0.092, black);
     const lamp = new T.Mesh(
       new T.BoxGeometry(0.301, 0.033, 0.018),
       new T.MeshBasicMaterial(),
@@ -284,6 +299,20 @@ export function vehicle() {
         .translate(-0.71 + j * 0.128, 0.225, 2.068),
       alloy,
     );
+  for (let j = 0; j < 2; j++)
+    add(
+      new T.CircleGeometry(0.045, 12).translate(
+        -0.71 + j * 0.128,
+        0.225,
+        2.162,
+      ),
+      black,
+    );
+  // Fine heated glass traces and a rear wiper on the hatch.
+  for (let j = 0; j < 5; j++)
+    box(0, 0.94 + j * 0.071, 1.955 - j * 0.032, 1.05, 0.004, 0.004, 0x4d4750);
+  rod([-0.39, 0.905, 1.994], [0.22, 0.968, 1.966], 0.013, black);
+  box(0, 1.337, 1.788, 0.51, 0.032, 0.042, red);
   // Instrument binnacle, mesh vents, tachometer and passenger grab rail.
   box(0, 0.703, -0.583, 1.486, 0.267, 0.381, 0x212735);
   box(0, 0.837, -0.58, 1.444, 0.038, 0.387, black);
@@ -379,13 +408,11 @@ export function vehicle() {
   const mounts = [
     null,
     ...[
-      [-0.365, 1.188, 0.125, 0.071],
-      [0, 1.116, 0.037, 0.096],
+      [-0.365, 1.17, 0.284, 0.087],
       [0, 1.097, -0.812, 0.075],
-      [-0.365, 1.145, 0.463, 0.118],
     ].map(([x, y, z, dip], i) => {
       const node = new T.Group();
-      node.name = ["Driver", "Dash", "Hood", "Wheel"][i];
+      node.name = ["Driver", "Hood"][i];
       node.position.set(x, y, z);
       node.rotation.x = -dip;
       chassis.add(node);

@@ -85,3 +85,13 @@ test("rock impacts penalize once and leave a clear line", () => {
     assert.ok(r.u < 6 && Math.abs(r.d) < p.width);
   }
 });
+
+test("shoulder ripples start outside the road and stay below 35 mm", async () => {
+  const { rut, road } = await import("./stage.js");
+  assert.ok(road.some((p) => Math.abs(rut(p, p.width + 1)) > 0.025));
+  for (const p of road) {
+    assert.equal(Math.abs(rut(p, p.width)), 0);
+    assert.equal(Math.abs(rut(p, p.width + 4)), 0);
+    assert.ok(Math.abs(rut(p, -p.width - 1)) <= 0.034);
+  }
+});
