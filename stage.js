@@ -159,14 +159,17 @@ export function brakeAdvice(s, u, n) {
   if (!n || n.start <= s || n.start - s > 180) return false;
   const target2 = n.r * 4.2;
   if (u * u <= target2 + 12) return false;
-  let energy = u * u;
-  for (let i = Math.floor(s + u * 0.48); i < n.start; i += 4) {
+  // Carry elevation through reaction time too, including a downhill approach.
+  const react = min(n.start, s + u * 0.48);
+  let energy = u * u + 19.62 * (point(s).h - road[n.start].h);
+  for (let i = react; i < n.start; i += 4) {
     const end = min(n.start, i + 4);
-    const grip = road[i].gravel ? 5.1 - 0.85 * road[i].loose : 7.6;
-    energy -= 2 * (grip * (end - i) + 9.81 * (road[end].h - road[i].h));
+    const surface = road[Math.floor(i)];
+    const grip = surface.gravel ? 5.1 - 0.85 * surface.loose : 7.6;
+    energy -= 2 * grip * (end - i);
     if (energy <= target2) return false;
   }
-  return true;
+  return energy > target2;
 }
 export const limits = [0, 15, 24, 34, 45, 56];
 export class Run {
@@ -209,21 +212,30 @@ export class Run {
     this.steer += ((turn * 0.55) / (1 + 0.004 * u * u) - this.steer) * dt * 9;
     // Blend out drive torque as the service pedal closes. Handbrake stays independent.
     gas *= 1 - brake;
-    const drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
-      stop = brake * min(10, mu * 9) + slide * 3;
-    const long = clamp(drive - stop, -mu * 9, mu * 8);
-    const slope = point(this.s + 1).h - p.h;
+    // Project the road plane into the car frame, including sideslip.
+    const slope = (point(this.s + 1).h - point(this.s - 1).h) / 2,
+      cross = p.bank + (rut(p, this.d + 0.8) - rut(p, this.d - 0.8)) / 1.6,
+      yaw = this.a - p.a,
+      gravity = 9.81 / Math.hypot(1, slope, cross);
+
+    const traction = (mu * gravity) / 9.81,
+      drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
+      stop = brake * min(10, traction * 9) + slide * 3;
+    const long = clamp(drive - stop, -traction * 9, traction * 8);
     this.ax +=
       (long -
         0.003 * u * u -
         p.loose * 0.06 * u -
         (rough ? 2.5 + 0.2 * u : 0.36) -
-        9.81 * slope * cos(this.a - p.a) -
+        gravity * (slope * cos(yaw) + cross * sin(yaw)) -
         this.ax) *
       dt *
       18;
-    const front = clamp(0.55 - 0.019 * this.ax, 0.32, 0.78);
-    const grip = mu * 9.81 * Math.sqrt(max(0.15, 1 - (long / (mu * 11)) ** 2));
+    // Effective cornering stiffness shifts less than static load. Full transfer
+    // starves the rear axle and can yaw a straight stop uphill on crossfall.
+    const front = clamp(0.55 - 0.009 * long, 0.32, 0.78);
+    const grip =
+      mu * gravity * Math.sqrt(max(0.15, 1 - (long / (traction * 11)) ** 2));
     const f =
       front *
       grip *
@@ -243,8 +255,7 @@ export class Run {
         (v +
           (this.ay -
             w * u -
-            9.81 *
-              (p.bank + (rut(p, this.d + 0.8) - rut(p, this.d - 0.8)) / 1.6) -
+            gravity * (cross * cos(yaw) - slope * sin(yaw)) -
             0.48 * v) *
             dt) +
       (1 - blend) * this.w * 1.39;

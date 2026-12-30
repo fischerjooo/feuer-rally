@@ -82,3 +82,12 @@ Run `node bench.mjs HEAD --stages` at this revision. Same 844×390 CSS and frame
 | Sierra Roja | 126 / 221 | 293 / 377 | 8 | 18,047 |
 
 All gaps exceeded 50 ms. Other validation began during the return pass. These samples characterize software rendering under variable load, with no claim of real Android speed or relative ranking. Physical gamepad feel and driver comprehension remain untested. Next priority is downhill braking confidence at the second split, including clearer reading of cambers and the gravel exit.
+
+## v0.4.1 — Sierra Roja descent
+
+At the 2,339 m right 2 the previous calculation missed gravity during 0.48 s of reaction. From a constant 72/90/108 km/h approach the first BRAKE now appears 29.2/49.9/74.3 m out instead of 26.5/46.9/71.3 m (0.1 m scan). No speed intervention. The normal force now limits longitudinal and lateral grip together. Grade and crossfall act in car axes. Effective axle stiffness follows tyre force with reduced load sensitivity, preventing brake-induced uphill yaw in the matched test.
+
+- 72 km/h straight full stops on 13% uphill, level and 13% downhill pavement took 17.65/19.52/22.22 m, versus 31.69 m downhill on gravel. On mirrored 6% crossfalls the downhill stop moved from 18 cm uphill to 6 cm downhill. Simplified bicycle model, no hardware calibration.
+- Paved Sierra turns use shaded crossfall and wider alternating inside edge paint on steep banks. No new HUD elements. Reviewer spotted an existing stretched speed gauge in short keyboard windows. Restrict the upper position to touch/narrow windows and check height at 844×390. Gallery replays the actual physics through 2,310 and 2,348 m and also checks the 72 km/h cue.
+- Run node bench.mjs 41f7832 --descent for the 2,290 m chase trace at 844×390 and ratio 1. ABBA software Chromium before the gauge CSS correction gave median gaps 359/245/178/370 ms and p95 929/459/254/910 ms. Every run had 48/48 gaps over 50 ms, nine calls and 20,785 triangles on average, zero impacts. Shared compute load varied widely. No hardware speed inference.
+- Next test pedal release and modulation through tight bends on real controllers. Independent simulation found that staying on full brake past the cue can stop the car short. This is early preparation advice. Physical Android and controller feel remain unverified.
