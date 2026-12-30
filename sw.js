@@ -40,3 +40,7 @@ self.addEventListener("fetch", (event) => {
       .then((hit) => hit || fetch(event.request)),
   );
 });
+self.addEventListener("message", (event) => {
+  if (event.data === "version") event.ports[0]?.postMessage(release);
+  if (event.data === "apply") event.waitUntil(self.skipWaiting());
+});

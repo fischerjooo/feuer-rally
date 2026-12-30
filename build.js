@@ -62,9 +62,6 @@ emit(
 <meta name="theme-color" content="#10252c">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./192.png">
-<script>
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
-</script>
 <style>
 #tools { margin-right:env(safe-area-inset-right) }
 #turn,#clock { margin-left:env(safe-area-inset-left) }
@@ -80,6 +77,9 @@ writeFileSync(
     hash(list + worker).digest("hex") +
     '",files=' +
     list +
+    ";\n" +
+    "const release=" +
+    JSON.stringify(version) +
     ";\n" +
     worker,
 );
