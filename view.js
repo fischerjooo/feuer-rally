@@ -790,8 +790,8 @@ export function scene(canvas) {
       });
       tyres.instanceMatrix.needsUpdate = true;
     }
-    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / limits[r.gear]);
-    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / 56);
+    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, abs(r.u) / limits[r.gear]);
+    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, abs(r.u) / 56);
     wheel.rotation.z = -4 * r.steer;
     car.position.set(r.x, height, -r.y);
     car.rotation.set(pitch, -r.a, roll, "YXZ");

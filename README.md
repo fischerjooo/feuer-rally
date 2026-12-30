@@ -55,7 +55,7 @@ Clear two timed splits and the flying finish. The amber map marks the gates, red
 
 Use Node 22 or later. Run `npm ci`, `npm test` and `npm run build`. For browser checks run npx playwright install chromium --only-shell then node replay.js on Linux. The standalone HTML is generated from index.html and app.js. CI checks the committed build against a fresh bundle.
 
-stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. Four tyre samples follow the road and ruts. Damped suspension controls body movement and effective grip. Tyres stay grounded and the simplified model omits airborne motion, reverse, damage and clutch. Road ruts and bumps approximate chassis movement. Loose sections reduce traction and shoulder boulders carry impact penalties. This is a prototype for handling tests.
+stage.js integrates hand-authored variable curvature into a metre-spaced centreline. The independent planar chassis uses a fixed 120 Hz bicycle approximation, saturated front and rear tyre forces, load transfer, drag, gradient, banking and grip changes. Collision uses a lateral envelope along the local road segment. view.js builds the mesh and follows chassis heading and position with approximate body pitch and roll. Four tyre samples follow the road and ruts. Damped suspension controls body movement and effective grip. Tyres stay grounded and the simplified model omits airborne motion, damage and clutch. Road ruts and bumps approximate chassis movement. Loose sections reduce traction and shoulder boulders carry impact penalties. This is a prototype for handling tests.
 
 With the project owner’s permission, vehicle.js adapts Rally & Chill’s procedural Club body profile, arch loft, window hard points and bevelled mirror rings from dist/celica.js. Its driver eye heights, raked steering column and wheel dimensions follow dist/cockpit.js. The chassis mounts, instruments, tail, wing and paint detailing are specific to Feuer Rally. No recordings, music, idle systems or external livery textures were imported. Three.js is bundled with its MIT notice.
 
@@ -75,15 +75,13 @@ Use the fullscreen button beside the menu version or press **F** where browser f
 
 Release the pedals, press a face button to wake Chrome and press A to start. Standard controllers and compatible raw XInput-style layouts work without setup in the menu and on track. Raw detection looks for four or six axes and 16 or 17 buttons with the usual steering and trigger positions. The browser cannot guarantee a physical button layout from counts alone.
 
-**Test gamepad** is optional. It shows the live inputs locally. If the layout is ambiguous, follow the prompts to check each control. Touch controls return when the controller disconnects.
-
-- **No device exposed** means the browser hasn't provided a gamepad. Open the [HTTPS game](https://fischerjooo.github.io/feuer-rally/) directly in Chrome, focus it, reconnect and press a button. Android launcher navigation alone does not establish gamepad access.
-- **Keyboard / D-pad** shows driving keys delivered separately. Arrow keys steer, accelerate and brake. Space operates the handbrake.
-- **Unsupported** or a stuck test step means the game can't yet confirm this layout. Touch remains available. For troubleshooting, note the controller name, mapping, axis/button counts and which numbers change on each trigger.
+Touch stays available for unsupported layouts and returns on disconnect.
 
 - Left stick steers. RT/R2 accelerates, LT/L2 brakes and B/Circle pulls the handbrake.
-- A/Cross starts or resumes by default. Use the D-pad to highlight a menu choice and A/Cross to confirm. Menu/Options pauses or resumes. Back/Create restarts while paused.
+- A/Cross starts or resumes by default. Use the D-pad or left stick to highlight a menu choice, A/Cross to confirm and B/Circle to go back. Menu/Options pauses or resumes. Back/Create restarts while paused.
 - X/Square toggles manual gears in the menu and recovers on track (+5 s). LB/L1 downshifts and RB/R1 upshifts in manual.
 - Y/Triangle, C or CAM cycles Chase → Driver → Hood.
 
 [Driver cockpit](gallery/cabin.jpg) · [Hood](gallery/hood.jpg) · [Driver at the crest](gallery/crest.jpg)
+
+On a loose shoulder, stop and hold Brake for half a second to reverse slowly. Release to stop backing up, then steer and accelerate. X or R or the ↺ button returns you to the same distance for +5 seconds. Rails and rocks deflect the car and cost +2 seconds per impact episode.

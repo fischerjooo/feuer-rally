@@ -1,4 +1,6 @@
-# Kesselpass · v0.2.0 release candidate
+# Feuer Rally playtest history
+
+## Kesselpass · v0.2.0 release candidate
 
 From 4870517. Standard controller takeover, three additional views, side gauge, revised car and gravel cutting. The same deterministic driver finished 2,023 m in 118.025 s with zero impacts. Six simulation tests include rock penalties and loose-surface drag. Synthetic 844×390 input exercised manual gears, partial throttle, camera edges, touch restoration and blur. The gallery shows the actual renderer at fixed stage distances.
 
@@ -200,3 +202,10 @@ The reported Android layout was already exposed with a blank mapping, six axes a
 Prefer browser standard devices. Accept complete four- or six-axis, 16- or 17-button canonical banks directly, using axis 0 for steering and buttons 6/7 for pedals. No controller ID is required for that path. Known exceptional layouts keep their existing handling. Counts alone cannot guarantee every device follows this convention. Keep stick-only motion separate from pedals. Incomplete or ambiguous devices retain touch, with optional diagnostics. Menu direction presses highlight choices and A confirms. Independent review caught the old D-pad Up update shortcut interfering with menu navigation. The on-track queue shortcut is unchanged.
 
 46 local tests including the reported layout, an anonymous controller, held inputs, sparse discovery, disconnect and stick-corner protection. Browser regression covers menu selection, deliberate update activation, starting without a test sequence, throttle, handbrake, gear changes, camera selection and touch restoration. Synthetic Gamepad API only. Retest physical Bluetooth in Chrome and installed mode. No changes to rendering, records or physics in this hotfix.
+
+## v0.11.0 — Shoulder recovery, contact response and controller menus
+
+- Reproduced full gas from rest at Kesselpass 1,000 m, 0.7 m outside the right road edge. Previously zero travel in two seconds without any contact. Speed-dependent shoulder resistance now gives 2.20 m in two seconds at full gas with neutral steering. Existing uphill load and high-speed drag remain.
+- Normal impulse with limited tangential friction, yaw inertia and damped wheel travel replaces forced alignment and the fixed speed cut. At 20 m/s straight into a rail the initial rebound is 5.2 m/s, against rock 2.8 m/s. At 80° from normal both retain over 17 m/s along the original heading. These are planar model tests, not measurements from a real car. One +2 s incident window, separate deliberate +5 s recovery.
+- Tested all three stages from a sideways 12 m/s strike, backing away and recovering at unchanged route distance. Rendered Chromium with a test-only starting pose at 1,000 m exercised touch on Kesselpass, synthetic raw controller on Sierra and keyboard on Saarijärvi. All three launched with steering, reversed after impact and recovered with 7 s total penalties. No physical Android or controller verification.
+- Automatic controller detection replaces the test menu. Menu stick movement latches until centered. D-pad, stage-switch cancellation and paused resume share focus handling. Independent review found held B could carry handbrake into resume. Clear cached input and require neutral again on every start or resume.
