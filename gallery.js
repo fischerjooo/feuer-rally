@@ -16,6 +16,16 @@ window.finishStage=()=>{
  while(r.s<finish-.6&&r.time<210)drive(r)
  keys.KeyW=true
 }
+window.feather=()=>{
+ const trace=[]
+ for(let i=0;i<180;i++){
+  const brake=+(i>=58&&i<110||i>=116&&i<121||i>=127&&i<133)
+  keys.KeyS=!!brake
+  r.step(1/120,{brake})
+  if(i%12===0){render(0);trace.push(call.action)}
+ }
+ return trace
+}
 window.brakeTrace=()=>{
  keys.KeyS=true
  for(let i=0;i<120;i++){
@@ -116,6 +126,14 @@ try {
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
       if (name === "descent")
         await p.screenshot({ path: dir + "/approach.jpg", quality: 82 });
+      if (name === "ease") {
+        const actions = await p.evaluate(() => window.feather());
+        assert.ok(actions.includes("BRAKE") && !actions.includes("EASE"));
+        await p.evaluate(() => {
+          window.captureStage(2310, 0);
+          window.previewSpeed(20);
+        });
+      }
       assert.ok((await p.evaluate(() => window.brakeTrace())) > 12);
       assert.match(await p.locator("#note.ease").innerText(), /EASE/);
     }

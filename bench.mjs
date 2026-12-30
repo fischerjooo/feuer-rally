@@ -80,10 +80,16 @@ try {
     { at: 504, camera: 0, width: 516 },
     { at: 24, camera: 0, width: 844 },
   ];
-  for (const [i, options] of process.argv.includes("--descent")
+  for (const [i, options] of process.argv.includes("--descent") ||
+  process.argv.includes("--ruts")
     ? [0, 1, 1, 0].map((i) => [
         i,
-        { ...scenarios[0], stage: "sierra", ratio: 1, at: 2290 },
+        {
+          ...scenarios[0],
+          stage: "sierra",
+          ratio: 1,
+          at: process.argv.includes("--ruts") ? 810 : 2290,
+        },
       ])
     : process.argv.includes("--stages")
       ? ["", "saarijarvi", "sierra", "sierra", "saarijarvi", ""].map(

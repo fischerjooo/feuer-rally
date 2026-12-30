@@ -266,7 +266,12 @@ function render(dt) {
       linked,
       action,
       hazard,
-    } = (call = pace(r.s, r.u, call, { brake, ax: r.ax }));
+    } = (call = pace(r.s, r.u, call, {
+      brake,
+      ax: r.ax,
+      held: r.brakeTime,
+      time: r.time,
+    }));
   draw(r, inside, dt, brake);
   note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);

@@ -172,6 +172,40 @@ export function brakeAdvice(s, u, n) {
   return energy > target2;
 }
 export const limits = [0, 15, 24, 34, 45, 56];
+// Tyres follow the same even-metre height samples as the rendered road.
+// Local coordinates are lateral and forward, in metres.
+function contact(p, d) {
+  return p.h + d * p.bank + rut(p, d);
+}
+function ride(r, dt) {
+  const yaw = r.a - point(r.s).a,
+    c = cos(yaw),
+    b = sin(yaw);
+  let load = 0;
+  for (const w of r.wheels) {
+    const s = clamp(r.s + w.forward * c - w.side * b, 0, finish + 3),
+      i = Math.floor(s / 2) * 2,
+      d = r.d + w.side * c + w.forward * b,
+      h = contact(road[i], d),
+      ground = h + ((contact(road[i + 2], d) - h) * (s - i)) / 2;
+    if (!dt) {
+      w.body = ground;
+      w.speed = 0;
+    }
+    // Spring and relative damper. Limit high frequency tyre impacts and
+    // retain contact in this planar model, even over steep crest transitions.
+    const travel = ground - w.body,
+      relative = dt ? (ground - w.ground) / dt - w.speed : 0;
+    const acceleration = clamp(145 * travel + 16 * relative, -14, 14);
+    w.speed += dt * acceleration;
+    w.body = ground + clamp(w.body + w.speed * dt - ground, -0.13, 0.13);
+    w.ground = ground;
+    w.load +=
+      min(1, dt * 15) * (clamp(1 + acceleration / 26, 0.55, 1.35) - w.load);
+    load += w.load;
+  }
+  r.load = load / 4;
+}
 export class Run {
   constructor() {
     this.time = this.penalty = this.impacts = 0;
@@ -192,15 +226,25 @@ export class Run {
       d: 0,
       steer: 0,
       rearLock: 0,
+      brakeTime: 0,
+      wheels: [-1, 1].flatMap((side) =>
+        [1.16, -1.39].map((forward) => ({
+          side: side * 0.8,
+          forward,
+          load: 1,
+        })),
+      ),
       ax: 0,
       ay: 0,
       gear: 1,
       hit: 0,
     });
+    ride(this, 0);
   }
   step(dt, { turn = 0, gas = 0, brake = 0, slide = 0, manual = false } = {}) {
     if (this.times.length === 3) return;
     this.time += dt;
+    this.brakeTime = brake > 0.08 ? this.brakeTime + dt : 0;
     const p = point(this.s),
       rough = abs(this.d) > p.width,
       mu = rough ? 0.36 : p.gravel ? 0.76 - 0.14 * p.loose : 1.08;
@@ -224,7 +268,7 @@ export class Run {
       yaw = this.a - p.a,
       gravity = 9.81 / Math.hypot(1, slope, cross);
 
-    const traction = (mu * gravity) / 9.81,
+    const traction = (mu * gravity * this.load) / 9.81,
       drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
       stop = brake * min(10, traction * 9) + this.rearLock * 3;
     const long = clamp(drive - stop, -traction * 9, traction * 8);
@@ -241,7 +285,10 @@ export class Run {
     // starves the rear axle and can yaw a straight stop uphill on crossfall.
     const front = clamp(0.55 - 0.009 * long, 0.32, 0.78);
     const grip =
-      mu * gravity * Math.sqrt(max(0.15, 1 - (long / (traction * 11)) ** 2));
+      mu *
+      gravity *
+      this.load *
+      Math.sqrt(max(0.15, 1 - (long / (traction * 11)) ** 2));
     const f =
       front *
       grip *
@@ -302,6 +349,7 @@ export class Run {
       }
       this.hit = 1;
     }
+    ride(this, dt);
     if (t >= splits[this.times.length])
       this.times.push(this.time + this.penalty);
   }
@@ -355,22 +403,39 @@ export function pace(s, u, previous, pedal) {
     s < target.start
       ? target.start - s < u * 2.2
       : s < (target.start + target.end) / 2;
+  // Carry a short release margin across pedal taps, never across bends.
+  const time = pedal?.time ?? 0;
+  let until = previous?.target === target ? previous.until : undefined;
+  const settling = time < until && pedal?.ax < 1 && u < limit + 2.5;
   let easing =
-    previous?.target === target && previous.easing && u < limit + 1.5;
+    previous?.target === target &&
+    previous.easing &&
+    (u < limit + 1.5 || settling);
+  if (!easing) until = undefined;
   if (easing) action = "";
   if (
     pedal?.brake > 0.08 &&
+    (pedal.held ?? Infinity) >= 0.09 &&
     u > 3 &&
     near &&
     (!linked || u <= Math.sqrt(current.r * 4.2) + 0.5)
   ) {
     if (
-      u + 0.26 * min(0, pedal.ax) <= limit + 0.35 &&
+      u + 0.2 * min(0, pedal.ax) <= limit + 0.35 &&
       (pedal.ax < -1 || easing)
     ) {
       action = "EASE";
       easing = true;
+      if (pedal.time !== undefined) until = time + 0.35;
     } else if (action === "LIFT") action = "";
   }
-  return { current, linked, target, action, hazard: hazard?.label, easing };
+  return {
+    current,
+    linked,
+    target,
+    action,
+    hazard: hazard?.label,
+    easing,
+    until,
+  };
 }
