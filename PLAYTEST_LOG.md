@@ -39,3 +39,22 @@ Run `node bench.mjs e9c9e10 --profile` with Chromium SwiftShader. Two passes in 
 Simulation alone met the browser refresh interval. Rendering dominates here. Smaller viewports also change HUD layout and this software renderer has large run variance. No reliable device speedup established. Retained adaptive resolution and full detail.
 
 SS 02 brings 15 bends, undulating narrower gravel, a paved lake crossing and separate personal bests. Two deterministic clean drives gave 41.567 / 83.967 / 121.767 s, versus 42.617 / 83.217 / 118.025 s on unchanged SS 01. These are simulated times, not human records. Gallery replay drives each car to the finish approach and hands the last metres back to the browser race loop. Browser checks cover touch and keyboard switching, synthetic gamepad confirmation, paused cancellation and offline navigation. Next priority is validating late braking and crest visibility on hardware, including sustained Android frame times.
+
+## v0.3.1 · Brake authority and crest visibility
+
+At 54 km/h from steady initial velocity, full Brake alone versus Gas plus Brake used to stop in 10.65 vs 25.84 m at Kesselpass 50 m and 13.73 vs 21.80 m at 490 m. At Saarijärvi 12 m and 850 m the pairs were 13.88 vs 24.63 and 11.40 vs 30.40 m. Full Brake now matches the shorter distance in all four tests. Partial pedal travel uses a fraction of available longitudinal grip. Handbrake yaw and combined lateral grip remain independent of the advisory. Clean trace finishes remain 118.025 and 121.767 s.
+
+Matched chase, hood and wheel captures at SS 01 96/518 m and SS 02 302/1212 m show a clearer road without the continuous gravel caption. The 518 m comparison set speed to 23 m/s after the same approach to exercise the hairpin warning. Surface changes display for 24 m. The existing note adds BRAKE before a bend using nominal radius, speed, a 0.48 s reaction allowance and four-metre grade and surface samples. It cannot guarantee a line or account for a skid. Camera pitch follows a longer local grade with a bounded downward correction toward the far side of crests. No change to collision geometry.
+
+Run `node bench.mjs HEAD --pixels` on this revision. Report-only SwiftShader replay at fixed 844×390 CSS, chase at 504–578.82 m. Each of six runs measures 48 frame gaps and continues the same simulated drive to a clean finish. Each averaged 8 draws and 20,398 triangles. Pixel ratio changes are injected in the test bundle only.
+
+| Framebuffer | Min–max ms | Median ms | p95 ms | >50 ms |
+|---|---|---|---|---|
+| 844×390 | 81.6–452.1 | 154.3 | 295.2 | 48/48 |
+| 590×273 | 87.0–605.0 | 246.0 | 517.7 | 48/48 |
+| 590×273 | 51.3–702.0 | 155.1 | 334.6 | 48/48 |
+| 844×390 | 108.9–1449.4 | 351.7 | 877.7 | 48/48 |
+| 844×390 | 153.2–611.4 | 307.3 | 550.8 | 48/48 |
+| 590×273 | 29.7–164.5 | 62.5 | 120.3 | 40/48 |
+
+Gaps varied widely even at the same resolution. No claim of hardware acceleration or Android performance. Next check is human reaction time on linked bends where the second note follows close behind the first. Test on a physical phone before changing adaptive quality.

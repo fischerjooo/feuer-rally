@@ -105,6 +105,25 @@ try {
     await tap("#pause");
     await tap("#restart");
     assert.match((await state())[0], /0:00.00/);
+    // Leave the accelerator held while applying the service brake.
+    if (width === 844 || width === 1200) {
+      if (mobile) await hold("#gas");
+      else await page.keyboard.down("w");
+      await page.waitForFunction(
+        () => Number(document.querySelector("#speed span").textContent) >= 35,
+      );
+      if (mobile) await hold("#gas", '[data-key="ArrowDown"]');
+      else await page.keyboard.down("s");
+      await page.waitForFunction(
+        () => Number(document.querySelector("#speed span").textContent) === 0,
+      );
+      assert.ok(parseInt((await state())[0].split("\n")[1]) < 85);
+      if (mobile) await hold();
+      else {
+        await page.keyboard.up("w");
+        await page.keyboard.up("s");
+      }
+    }
     await page.close();
   }
 } finally {

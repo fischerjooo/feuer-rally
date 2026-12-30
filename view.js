@@ -499,15 +499,23 @@ export function scene(canvas) {
     yaw += (r.a - yaw) * Math.min(1, dt * 8);
     if (abs(yaw - r.a) > 0.6 || inside || !dt) yaw = r.a;
     const offset = [6.65, -0.38, -0.75, -1.18, -0.12][inside];
+    // Anticipate a falling horizon without amplifying individual washboard bumps.
+    const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
+    const beyond = (point(r.s + 26).h - p.h) / 26;
+    const crest = Math.min(0.14, Math.max(0, grade - beyond));
     cam.position.set(
       r.x - offset * sin(yaw),
       height +
+        crest * (inside ? 0.6 : 5) +
         [3.14, 1.26, 1.14, 1.04, 1.32][inside] -
-        offset * slope * cos(yaw - p.a),
+        offset * grade * cos(yaw - p.a),
       -r.y + offset * cos(yaw),
     );
     cam.rotation.set(
-      pitch - (inside ? 0.115 : 0.21),
+      grade * cos(r.a - p.a) +
+        0.002 * r.ax -
+        crest * (inside ? 0.68 : 0.94) -
+        (inside ? 0.115 : 0.21),
       -yaw,
       roll * (inside ? 0.62 : 0.23),
       "YXZ",

@@ -122,6 +122,20 @@ export function point(s) {
     s,
   };
 }
+// Predict a conservative turn-in point using upcoming surface and grade.
+export function brakeAdvice(s, u, n) {
+  if (!n || n.start <= s || n.start - s > 180) return false;
+  const target2 = n.r * 4.2;
+  if (u * u <= target2 + 12) return false;
+  let energy = u * u;
+  for (let i = Math.floor(s + u * 0.48); i < n.start; i += 4) {
+    const end = min(n.start, i + 4);
+    const grip = road[i].gravel ? 5.1 - 0.85 * road[i].loose : 7.6;
+    energy -= 2 * (grip * (end - i) + 9.81 * (road[end].h - road[i].h));
+    if (energy <= target2) return false;
+  }
+  return true;
+}
 export const limits = [0, 15, 24, 34, 45, 56];
 export class Run {
   constructor() {
@@ -161,8 +175,10 @@ export class Run {
     }
     this.gear = gear;
     this.steer += ((turn * 0.55) / (1 + 0.004 * u * u) - this.steer) * dt * 9;
+    // Blend out drive torque as the service pedal closes. Handbrake stays independent.
+    gas *= 1 - brake;
     const drive = gas * (u < limits[gear] ? 7.6 / gear ** 0.52 : 0),
-      stop = brake * 10 + slide * 3;
+      stop = brake * min(10, mu * 9) + slide * 3;
     const long = clamp(drive - stop, -mu * 9, mu * 8);
     const slope = point(this.s + 1).h - p.h;
     this.ax +=

@@ -7,6 +7,7 @@ import {
   point,
   splits,
   notes,
+  brakeAdvice,
   finish,
   limits,
 } from "./stage.js";
@@ -238,9 +239,12 @@ function render(dt) {
   label(gear, String(r.gear));
   label(speed, String(Math.round(r.u * 3.6)));
   rev.style.width = Math.min(100, (r.u / limits[r.gear]) * 100) + "%";
+  const braking = brakeAdvice(r.s, r.u, n);
+  note.classList.toggle("slow", braking);
   let cue = n
     ? (n.dir === "R" ? "↱ " : "↰ ") +
       n.grade +
+      (braking ? " BRAKE" : "") +
       "<br><small>" +
       (n.start > r.s ? Math.ceil(n.start - r.s) + " m" : "TURN") +
       "</small>"
@@ -261,8 +265,10 @@ function render(dt) {
             ? message
             : Math.abs(r.d) > p.width
               ? "Loose shoulder"
-              : p.gravel
-                ? "Gravel"
+              : (r.s < 24 ? p.gravel : p.gravel !== point(r.s - 24).gravel)
+                ? p.gravel
+                  ? "Gravel"
+                  : "Tarmac"
                 : "",
     ),
   );
