@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   lake,
+  sierra,
   rocks,
   rut,
   road,
@@ -29,7 +30,10 @@ export function scene(canvas) {
   }
   resize();
   addEventListener("resize", resize);
-  world.fog = new T.FogExp2(lake ? 0xffc3aa : 0xbec9d6, lake ? 0.007 : 0.0048);
+  world.fog = new T.FogExp2(
+    sierra ? 0xffdbab : lake ? 0xffc3aa : 0xbec9d6,
+    lake ? 0.007 : 0.0048,
+  );
   world.add(new T.HemisphereLight(0xfff3ea, 0xa998ac, 1.8));
   const sun = new T.DirectionalLight(0xffdfaf, 2.1);
   sun.position.set(-80, 70, -45);
@@ -39,15 +43,17 @@ export function scene(canvas) {
   sky.height = 512;
   const c = sky.getContext("2d"),
     g = c.createLinearGradient(0, 0, 0, 512);
-  (lake
-    ? ["#342857", "#ab6082", "#ffc68a", "#ea7d71", "#713068"]
-    : ["#327490", "#78aeb5", "#ffbe91", "#ffdcac", "#ea8562"]
+  (sierra
+    ? ["#256da2", "#61b4d6", "#ffe6ae", "#f2aa64", "#b56546"]
+    : lake
+      ? ["#342857", "#ab6082", "#ffc68a", "#ea7d71", "#713068"]
+      : ["#327490", "#78aeb5", "#ffbe91", "#ffdcac", "#ea8562"]
   ).forEach((v, i) => g.addColorStop(i * 0.22, v));
   c.fillStyle = g;
   c.fillRect(0, 0, 4, 512);
   world.background = new T.CanvasTexture(sky);
   world.background.colorSpace = T.SRGBColorSpace;
-  let seed = lake ? 1819 : 772;
+  let seed = sierra ? 4085 : lake ? 1819 : 772;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const grain = document.createElement("canvas");
   grain.width = grain.height = 128;
@@ -118,8 +124,10 @@ export function scene(canvas) {
     const t = i * 0.15708,
       r = 240 + rand() * 90;
     solid(
-      new T.ConeGeometry(100 + rand() * 90, 62 + rand() * 80, 7),
-      0xaba0ac,
+      sierra
+        ? new T.CylinderGeometry(32 + rand() * 38, 145, 65 + rand() * 85, 7)
+        : new T.ConeGeometry(100 + rand() * 90, 62 + rand() * 80, 7),
+      sierra ? (i % 2 ? 0xbf7350 : 0xc38a62) : 0xaba0ac,
       r * cos(t),
       -18,
       r * sin(t),
@@ -187,7 +195,10 @@ export function scene(canvas) {
         ...at(p, rock.d, 0.21),
         i,
       );
-    const dirt = new T.Color(0x987353).lerp(new T.Color(0xb99571), p.loose);
+    const dirt = new T.Color(sierra ? 0xb05c33 : 0x987353).lerp(
+      new T.Color(sierra ? 0xe6a160 : 0xb99571),
+      p.loose,
+    );
     if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
@@ -204,9 +215,12 @@ export function scene(canvas) {
           p.gravel ? 0xd5a276 : 0xf7dfc5,
           0.021,
         );
-      band(side * w, side * (w + 3), 0x997557);
+      band(side * w, side * (w + 3), sierra ? 0xbd8354 : 0x997557);
       const water = lake && i >= 764 && i < 1042;
-      if (water) {
+      if (sierra) {
+        band(side * (w + 3), side * 13, 0xd49a5a, 0, -0.35);
+        band(side * 13, side * 22, 0xb77344, -0.35, -16);
+      } else if (water) {
         band(side * (w + 3), side * 8, 0x56515a, 0, -1.55);
         band(
           side * 8,
@@ -228,18 +242,68 @@ export function scene(canvas) {
       const rail = side * (w + 2.96);
       solid(
         box(0.17, 0.37, 2.48),
-        lake
-          ? i % 20 === 0
-            ? 0xffb529
-            : 0x645363
-          : i % 16 < 4
-            ? 0xe64e27
-            : 0xd5cbbb,
+        sierra
+          ? i % 12
+            ? 0xe9c48e
+            : 0x282538
+          : lake
+            ? i % 20 === 0
+              ? 0xffb529
+              : 0x645363
+            : i % 16 < 4
+              ? 0xe64e27
+              : 0xd5cbbb,
         ...at(p, rail, 0.54),
         -p.a,
       );
       if (i % 6 === 0)
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
+      if (sierra) {
+        const cut = side * sin(i / 122 + 0.45);
+        if (cut > 0.1 && i % 6 === 0) {
+          const h = 2 + cut * (6 + 3 * sin(i / 16)) + rand() * 3;
+          for (let tier = 0; tier < 2; tier++) {
+            solid(
+              new T.CylinderGeometry(
+                2.3 + rand() * 1.6,
+                4.8,
+                h * 0.63,
+                6,
+              ).scale(0.62, 1, 1),
+              tier
+                ? i % 18
+                  ? 0xd98046
+                  : 0xcc7136
+                : i % 12
+                  ? 0x97472d
+                  : 0xa25233,
+              ...at(
+                p,
+                side * (10.7 + tier + rand() * 0.8),
+                h * (0.19 + tier * 0.56),
+              ),
+              -p.a + rand() * 0.26,
+            );
+          }
+        } else if (cut <= 0.1 && rand() < 0.24) {
+          const d = side * (8 + rand() * 4);
+          if (i % 8 === 0) {
+            solid(box(0.42, 2.8, 0.44), 0x573b2c, ...at(p, d, 0.8));
+            solid(
+              new T.IcosahedronGeometry(1).scale(1.95, 1.21, 1.69),
+              0x646939,
+              ...at(p, d, 2.39),
+            );
+          } else {
+            solid(
+              new T.IcosahedronGeometry(1).scale(0.87, 0.52, 0.75),
+              i % 6 ? 0x9b933c : 0x677546,
+              ...at(p, d, 0.07),
+            );
+          }
+        }
+        continue;
+      }
       if (water) continue;
       if (lake && i % 36 === 0) {
         const d = side * 10;

@@ -398,7 +398,7 @@
     }
   #cab.wheel {clip-path:polygon(0 0,10% 0,3% 95%,97% 95%,90% 0,100% 0,100% 100%,0 100%)}
     #cab.wheel:before{display:none}
-  #menu>div:has(#stage){display:flex;gap:4px;flex-wrap:wrap}
+  #menu>div:has(#stage){display:flex;gap:4px;flex-wrap:wrap;max-width:100%} #menu button:not(#start){padding:6px 9px;min-height:38px}
     @media(max-width:420px){#menu button:not(#start){font-size:12px;padding:5px}}
     @media(max-height:380px){#menu{gap:3px;padding-block:5px}h1{position:static;font-size:34px}#brand{display:none}#info{line-height:1.25}}
   </style>
@@ -440,6 +440,7 @@
     <div id="info"></div>
     <div>
       <button id="stage" title="Switch stage (T or Y / △)"></button>
+      <button id="alternate" title="Other stage (Shift+T)"></button>
       <button id="gear">Auto gears</button>
       <button id="restart" hidden>Restart</button>
     </div>

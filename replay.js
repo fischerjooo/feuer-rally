@@ -12,6 +12,8 @@ try {
     [1200, 720],
     [844, 390],
     [1280, 720],
+    [800, 360],
+    [1366, 768],
   ]) {
     const mobile = width < 1000;
     const page = await browser.newPage({
@@ -41,9 +43,22 @@ try {
       assert.doesNotMatch(info, /Best/);
       await shot("lake");
     }
+    if (width === 800 || width === 1366) {
+      await page.evaluate(() => {
+        localStorage.feuerBest = "90";
+        localStorage.feuerBestSaarijarvi = "100";
+      });
+      if (mobile) await tap("#alternate");
+      else await page.keyboard.press("Shift+t");
+      await page.waitForURL(/stage=sierra/);
+      const info = await page.locator("#info").innerText();
+      assert.match(info, /SIERRA ROJA/);
+      assert.doesNotMatch(info, /Best/);
+      await shot("sierra");
+    }
     await tap("#start");
     const cdp = await page.context().newCDPSession(page);
-    async function hold(...buttons) {
+    async function prepareTouch(...buttons) {
       const touchPoints = [];
       for (const sel of buttons) {
         let { x, y, width, height } = await page.locator(sel).boundingBox();
@@ -53,11 +68,13 @@ try {
           id: touchPoints.length,
         });
       }
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: buttons.length ? "touchStart" : "touchEnd",
-        touchPoints,
-      });
+      return () =>
+        cdp.send("Input.dispatchTouchEvent", {
+          type: buttons.length ? "touchStart" : "touchEnd",
+          touchPoints,
+        });
     }
+    const hold = async (...buttons) => (await prepareTouch(...buttons))();
     if (mobile) await hold("#gas");
     else await page.keyboard.down("w");
     await page.waitForTimeout(5700);
@@ -107,16 +124,21 @@ try {
     assert.match((await state())[0], /0:00.00/);
     // Leave the accelerator held while applying the service brake.
     if (width === 844 || width === 1200) {
+      // Resolve geometry before accelerating: layout reads on the GPU-bound
+      // test browser can otherwise delay the second finger by several seconds.
+      const brake = mobile
+        ? await prepareTouch("#gas", '[data-key="ArrowDown"]')
+        : () => page.keyboard.down("s");
       if (mobile) await hold("#gas");
       else await page.keyboard.down("w");
       await page.waitForFunction(
         () => Number(document.querySelector("#speed span").textContent) >= 35,
       );
-      if (mobile) await hold("#gas", '[data-key="ArrowDown"]');
-      else await page.keyboard.down("s");
+      await brake();
       await page.waitForFunction(
         () => Number(document.querySelector("#speed span").textContent) === 0,
       );
+      console.log("Pedal overlap stop", width, await state());
       assert.ok(parseInt((await state())[0].split("\n")[1]) < 85);
       if (mobile) await hold();
       else {

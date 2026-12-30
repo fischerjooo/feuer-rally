@@ -80,11 +80,16 @@ try {
     { at: 504, camera: 0, width: 516 },
     { at: 24, camera: 0, width: 844 },
   ];
-  for (const [i, options] of pixels
-    ? [1, 0.7, 0.7, 1, 1, 0.7].map((ratio) => [0, { ...scenarios[0], ratio }])
-    : profile
-      ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
-      : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
+  for (const [i, options] of process.argv.includes("--stages")
+    ? ["", "saarijarvi", "sierra", "sierra", "saarijarvi", ""].map((stage) => [
+        0,
+        { ...scenarios[0], stage, ratio: 1 },
+      ])
+    : pixels
+      ? [1, 0.7, 0.7, 1, 1, 0.7].map((ratio) => [0, { ...scenarios[0], ratio }])
+      : profile
+        ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
+        : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
     const p = await b.newPage({
       viewport: {
         width: options.width,
@@ -94,8 +99,14 @@ try {
       hasTouch: true,
     });
     const c = await p.context().newCDPSession(p);
-    await p.setContent(builds[i].html);
-    if (pixels) await p.evaluate((r) => (window.benchRatio = r), options.ratio);
+    if (options.stage !== undefined) {
+      await p.route("https://bench.test/**", (r) =>
+        r.fulfill({ contentType: "text/html", body: builds[i].html }),
+      );
+      await p.goto("https://bench.test/?stage=" + options.stage);
+    } else await p.setContent(builds[i].html);
+    if (options.ratio)
+      await p.evaluate((r) => (window.benchRatio = r), options.ratio);
     const start = performance.now();
     await p.addScriptTag({ content: builds[i].code });
     const init = Math.round(performance.now() - start);
