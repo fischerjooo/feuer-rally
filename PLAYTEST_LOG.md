@@ -58,3 +58,11 @@ Run `node bench.mjs HEAD --pixels` on this revision. Report-only SwiftShader rep
 | 590×273 | 29.7–164.5 | 62.5 | 120.3 | 40/48 |
 
 Gaps varied widely even at the same resolution. No claim of hardware acceleration or Android performance. Next check is human reaction time on linked bends where the second note follows close behind the first. Test on a physical phone before changing adaptive quality.
+
+## v0.3.2 · Reading linked bends
+
+At 24 m/s the previous display showed a following arrow but withheld braking advice until the current turn ended. On the 1,968 m left in Finland that left only 28 m (1.17 s). The shared pace note now previews LIFT at 52 m (2.17 s), then BRAKE at 30 m if speed stays high. The current arrow stays first. A small release margin holds advice through handoff and small pedal fluctuations. Crest and gravel warnings use the same space and yield to primary braking advice. The driver stays in control.
+
+Controlled one-metre sweeps at 86.4 km/h first advise lifting 57, 69, 61 and 52 m before the 188, 1,149, 1,429 and 1,968 m entries respectively. All four stay quiet at 32.4 km/h. Half-metre ordering checks exercise both courses at 9, 24 and 32 m/s including final straight and recovery. Same-position Chromium captures at 24 m/s covered Finnish chase and hood and Austrian wheel and dash views. The driver-view gallery test sets three approach speeds at 1,919 m and checks the actual rendered text. Controlled speeds are test inputs, not record times.
+
+No handling, road or renderer changes. A Node microbenchmark sampled each metre of Kesselpass 100 times per repeat at 24 m/s. Median of three per-call averages was 0.061 µs for the old lookup plus braking check and 0.130 µs for the new guidance calculation. This excludes DOM, rendering and device latency. No physical phone or reaction-time evidence. Next priority is a contrasting third course with stage-specific surface and hazard notes.

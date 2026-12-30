@@ -257,3 +257,42 @@ export class Run {
       this.times.push(this.time + this.penalty);
   }
 }
+
+// Surveyed crests and the start of loose running, in stage metres.
+const hazards = (
+  lake
+    ? [46, 319, 406, 657, 990, 1224, 1495, 1768, 1855, 2128]
+    : [107, 405, 765, 1262, 1762]
+).map((s) => ({ s, label: s === (lake ? 990 : 405) ? "GRAVEL" : "CREST" }));
+export function pace(s, u, previous) {
+  const i = notes.findIndex((n) => n.end > s);
+  if (i < 0) return {};
+  const current = notes[i];
+  const turning = s >= current.start;
+  const next = notes[i + 1];
+  const linked = turning && next && next.start - s <= 105 ? next : null;
+  const target = linked || current;
+  const hazard = hazards.find((h) => h.s > s && h.s - s <= 60);
+  // Allow a short lift before braking on a link. Hold advice through small
+  // speed fluctuations, but release immediately after slowing or passing entry.
+  const held =
+    previous?.target === target &&
+    u * u > target.r * 4.2 + 12 &&
+    s < target.start;
+  const soon = (seconds) =>
+    brakeAdvice(Math.min(target.start - 0.01, s + u * seconds), u, target);
+  let action = "";
+  if (s < target.start) {
+    if (
+      brakeAdvice(s, u, target) ||
+      (held && previous.action === "BRAKE" && soon(0.25))
+    )
+      action = "BRAKE";
+    else if (
+      (linked || (held && previous.action)) &&
+      soon(held && previous.action ? 1.15 : 0.9)
+    )
+      action = "LIFT";
+  }
+  return { current, linked, target, action, hazard: hazard?.label };
+}

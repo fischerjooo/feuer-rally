@@ -16,6 +16,7 @@ window.finishStage=()=>{
  while(r.s<finish-.6&&r.time<210)drive(r)
  keys.KeyW=true
 }
+window.previewSpeed=u=>{r.u=u; render(0)}
 window.captureStage=(s,cockpit)=>{
  start(true); mode="capture"; count=0
  while(r.s<s&&r.time<200)drive(r)
@@ -35,6 +36,7 @@ const dir = process.env.GALLERY || "gallery";
 mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
+    ["linked", 844, 390, 1919, 1],
     ["causeway", 844, 390, 866, 3],
     ["birch", 960, 540, 302, 0],
     ["chase", 960, 540, 146, false],
@@ -45,14 +47,19 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
-    if (process.env.ONLY_LAKE && !["birch", "causeway"].includes(name))
+    if (
+      process.env.ONLY_LAKE &&
+      !["linked", "birch", "causeway"].includes(name)
+    )
       continue;
     const p = await browser.newPage({
       viewport: { width, height },
-      hasTouch: ["mobile", "wheel", "hood", "causeway"].includes(name),
+      hasTouch: ["linked", "mobile", "wheel", "hood", "causeway"].includes(
+        name,
+      ),
       isMobile: name === "mobile",
     });
-    const lake = ["birch", "causeway"].includes(name);
+    const lake = ["linked", "birch", "causeway"].includes(name);
     await p.route("https://gallery.test/**", (route) =>
       route.fulfill({
         contentType: "text/html",
@@ -68,6 +75,19 @@ try {
     assert.ok(at >= s && impacts === 0);
     if (name === "birch")
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
+    if (name === "linked") {
+      const cue = p.locator("#note");
+      for (const [u, advice] of [
+        [9, ""],
+        [30, "BRAKE"],
+        [24, "LIFT"],
+      ]) {
+        await p.evaluate((u) => window.previewSpeed(u), u);
+        const text = await cue.innerText();
+        assert.match(text, /↱5.*› ↰5/s);
+        assert.equal(text.match(/BRAKE|LIFT/)?.[0] || "", advice);
+      }
+    }
     await p.screenshot({ path: dir + "/" + name + ".jpg", quality: 82 });
     if (name === "birch" || name === "chase") {
       await p.evaluate(() => window.finishStage());

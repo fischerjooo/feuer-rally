@@ -14,6 +14,8 @@ A two-stage browser rally prototype. Download **Feuer-Rally.html** and open it i
 | **Saarijärvi · birch woods** | **Paved causeway · 866 m** |
 | ![Gravel bend under a sunset sky](gallery/birch.jpg) | ![Hood view across the lake](gallery/causeway.jpg) |
 
+[Linked bends at 1,919 m](gallery/linked.jpg) · Driver view with a controlled 86 km/h approach.
+
 Captured in Chromium from the game renderer with a repeatable simulated drive. [How to reproduce the run](CONTRIBUTING.md) · [Test notes](QUALITY.md)
 
 ## Choose a stage
@@ -25,7 +27,7 @@ Tap the other stage name, press **T**, or use **Y / Triangle** in the menu. Whil
 
 ## Driving
 
-Clear two timed splits and the flying finish. The amber map marks the gates, red marks your position. Pace notes show the direction and metres until entry. A 5 is fast, 2 is tight and HP means hairpin. A red BRAKE note suggests when to slow for the bend based on speed, surface and slope. It does not brake for you. Full Brake overrides Gas. Ease off the brake as you turn to regain steering grip. Try entering the hairpins at about 35–40 km/h. Tap the steering buttons for smaller corrections. A barrier impact adds two seconds and kills speed. Recover realigns the car at the current distance for five seconds. Best time is local to this browser and file where storage is available.
+Clear two timed splits and the flying finish. The amber map marks the gates, red marks your position. Pace notes show the direction and metres until entry. A 5 is fast, 2 is tight and HP means hairpin. The top arrow is your current bend. A second arrow previews the next one. LIFT means ease off the gas for that arrow. CREST and GRAVEL flag the road ahead. A red BRAKE note suggests when to slow for the bend based on speed, surface and slope. It does not brake for you. Full Brake overrides Gas. Ease off the brake as you turn to regain steering grip. Try entering the hairpins at about 35–40 km/h. Tap the steering buttons for smaller corrections. A barrier impact adds two seconds and kills speed. Recover realigns the car at the current distance for five seconds. Best time is local to this browser and file where storage is available.
 
 | Action | Keyboard | Touch |
 |---|---|---|
