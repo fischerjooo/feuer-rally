@@ -121,6 +121,7 @@ $("#restart").onclick = () => start(true);
 $("#pause").onclick = pause;
 $("#view").onclick = () => {
   inside = (inside + 1) % 5;
+  $("#cab").classList.toggle("wheel", inside === 4);
   $("#view").textContent = ["CAM", "Driver", "Dash", "Hood", "Wheel"][inside];
   $("#view").setAttribute(
     "aria-label",
@@ -172,23 +173,29 @@ for (const b of document.querySelectorAll("[data-key]")) {
     b.classList.remove("down");
   };
 }
+const clock = $("#clock span"),
+  metres = $("#clock small"),
+  gear = $("#speed b"),
+  speed = $("#speed span"),
+  rev = $("#speed i"),
+  note = $("#note"),
+  msg = $("#msg");
+let lastNote;
+function label(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
 function render(dt) {
   const p = point(r.s),
     n = notes.find((v) => v.end > r.s);
   draw(r, inside, dt, keys.ArrowDown || keys.KeyS || pad.brake);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
-  $("#clock").innerHTML =
-    time(r.time + r.penalty) + "<br><small>" + Math.floor(r.s) + " m</small>";
-  $("#speed").innerHTML =
-    "<b>" +
-    r.gear +
-    "</b> " +
-    Math.round(r.u * 3.6) +
-    ' <small>km/h</small><i style="width:' +
-    Math.min(100, (r.u / limits[r.gear]) * 100) +
-    '%"></i>';
-  $("#note").innerHTML = n
+  label(clock, time(r.time + r.penalty));
+  label(metres, Math.floor(r.s) + " m");
+  label(gear, String(r.gear));
+  label(speed, String(Math.round(r.u * 3.6)));
+  rev.style.width = Math.min(100, (r.u / limits[r.gear]) * 100) + "%";
+  let cue = n
     ? (n.dir === "R" ? "↱ " : "↰ ") +
       n.grade +
       "<br><small>" +
@@ -197,20 +204,25 @@ function render(dt) {
     : "FINISH<br>" + Math.ceil(finish - r.s) + " m";
   const next = notes[notes.indexOf(n) + 1];
   if (n && next && next.start - r.s < 105 && r.s >= n.start)
-    $("#note").innerHTML +=
+    cue +=
       "<span> › " + (next.dir === "R" ? "↱" : "↰") + next.grade + "</span>";
-  $("#msg").textContent =
-    count > 0
-      ? Math.ceil(count)
-      : r.hit
-        ? "Impact +2 s"
-        : ttl > 0
-          ? message
-          : Math.abs(r.d) > p.width
-            ? "Loose shoulder"
-            : p.gravel
-              ? "Gravel"
-              : "";
+  if (cue !== lastNote) note.innerHTML = lastNote = cue;
+  label(
+    msg,
+    String(
+      count > 0
+        ? Math.ceil(count)
+        : r.hit
+          ? "Impact +2 s"
+          : ttl > 0
+            ? message
+            : Math.abs(r.d) > p.width
+              ? "Loose shoulder"
+              : p.gravel
+                ? "Gravel"
+                : "",
+    ),
+  );
 }
 function loop(now) {
   requestAnimationFrame(loop);
