@@ -90,6 +90,12 @@ try {
   await frames();
   await tap(0);
   assert.ok(await visible("#hud"));
+  await tap(9);
+  await tap(3);
+  assert.match(await p.locator("#stage").innerText(), /Quit/);
+  await p.evaluate(() => (sim.buttons[3] = { pressed: true, value: 1 }));
+  await p.waitForURL(/stage=saarijarvi/);
+  assert.match(await p.locator("#info").innerText(), /SAARIJÄRVI/);
   console.log("Controller replay passed");
 } finally {
   await browser.close();

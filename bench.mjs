@@ -32,16 +32,16 @@ function bundle(ref) {
           read("app.js") +
           `
  import {drive} from './driver.js'
- window.testDrive=async()=>{
+ window.testDrive=async({camera,at,sim})=>{
  start(true);mode='capture';count=0
- while(r.s<504&&r.time<200)drive(r)
+ inside=camera; while(r.s<at&&r.time<200)drive(r)
  const times=[],calls=[],triangles=[]
  for(let i=0;i<56;i++){
  await new Promise(requestAnimationFrame)
  if(i>=7)times.push(performance.now())
  for(let j=0;j<12;j++)drive(r)
- render(1/60)
- calls.push(stats.calls);triangles.push(stats.triangles)
+ if(!sim)render(1/60)
+ calls.push(sim?0:stats.calls);triangles.push(sim?0:stats.triangles)
  }
  await new Promise(requestAnimationFrame)
  const gaps=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
@@ -62,12 +62,25 @@ function bundle(ref) {
   }
 }
 const refs = [process.argv[2] || "HEAD", "work"];
+const profile = process.argv.includes("--profile");
 const builds = refs.map(bundle);
 const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
 try {
-  for (let i of [0, 1, 1, 0, 0, 1]) {
+  const scenarios = [
+    { at: 504, camera: 0, width: 844 },
+    { at: 504, camera: 0, width: 844, sim: true },
+    { at: 504, camera: 4, width: 844 },
+    { at: 504, camera: 0, width: 516 },
+    { at: 24, camera: 0, width: 844 },
+  ];
+  for (const [i, options] of profile
+    ? [...scenarios, ...scenarios.slice().reverse()].map((o) => [0, o])
+    : [0, 1, 1, 0, 0, 1].map((i) => [i, scenarios[0]])) {
     const p = await b.newPage({
-      viewport: { width: 844, height: 390 },
+      viewport: {
+        width: options.width,
+        height: Math.round((options.width * 390) / 844),
+      },
       isMobile: true,
       hasTouch: true,
     });
@@ -76,14 +89,15 @@ try {
     const start = performance.now();
     await p.addScriptTag({ content: builds[i].code });
     const init = Math.round(performance.now() - start);
-    const result = await p.evaluate(() => window.testDrive());
+    const result = await p.evaluate((o) => window.testDrive(o), options);
     assert.equal(result.hits, 0);
-    assert.equal(result.width, 844);
+    assert.equal(result.width, options.width);
     await c.send("HeapProfiler.collectGarbage");
     const heap = await c.send("Runtime.getHeapUsage");
     console.log(
       JSON.stringify({
         ref: refs[i],
+        options,
         init,
         ...result,
         heap: heap.usedSize,

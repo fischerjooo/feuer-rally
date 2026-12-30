@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
+  lake,
   rocks,
   rut,
   road,
@@ -28,7 +29,7 @@ export function scene(canvas) {
   }
   resize();
   addEventListener("resize", resize);
-  world.fog = new T.FogExp2(0xbec9d6, 0.0048);
+  world.fog = new T.FogExp2(lake ? 0xffc3aa : 0xbec9d6, lake ? 0.007 : 0.0048);
   world.add(new T.HemisphereLight(0xfff3ea, 0xa998ac, 1.8));
   const sun = new T.DirectionalLight(0xffdfaf, 2.1);
   sun.position.set(-80, 70, -45);
@@ -38,14 +39,15 @@ export function scene(canvas) {
   sky.height = 512;
   const c = sky.getContext("2d"),
     g = c.createLinearGradient(0, 0, 0, 512);
-  ["#327490", "#78aeb5", "#ffbe91", "#ffdcac", "#ea8562"].forEach((v, i) =>
-    g.addColorStop(i * 0.22, v),
-  );
+  (lake
+    ? ["#342857", "#ab6082", "#ffc68a", "#ea7d71", "#713068"]
+    : ["#327490", "#78aeb5", "#ffbe91", "#ffdcac", "#ea8562"]
+  ).forEach((v, i) => g.addColorStop(i * 0.22, v));
   c.fillStyle = g;
   c.fillRect(0, 0, 4, 512);
   world.background = new T.CanvasTexture(sky);
   world.background.colorSpace = T.SRGBColorSpace;
-  let seed = 772;
+  let seed = lake ? 1819 : 772;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const grain = document.createElement("canvas");
   grain.width = grain.height = 128;
@@ -125,6 +127,7 @@ export function scene(canvas) {
   }
   flush();
   const peaks = world.children.at(-1);
+  if (lake) peaks.scale.y = 0.39;
   peaks.renderOrder = 1000;
   peaks.material = staticMat.clone();
   peaks.material.fog = false;
@@ -192,20 +195,60 @@ export function scene(canvas) {
         band(side * 1.42, side * w, dirt);
       } else
         band(side * 0.66, side * 1.17, p.gravel ? 0x805f4b : 0x494958, 0.012);
-      band(side * (w - 0.16), side * w, p.gravel ? 0xd5a276 : 0xf7dfc5, 0.021);
+      if (!lake || !p.gravel)
+        band(
+          side * (w - 0.16),
+          side * w,
+          p.gravel ? 0xd5a276 : 0xf7dfc5,
+          0.021,
+        );
       band(side * w, side * (w + 3), 0x997557);
-      band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
-      band(side * 15, side * 20, 0x74603e, side === 1 ? 3 : -1, -12);
+      const water = lake && i >= 764 && i < 1042;
+      if (water) {
+        band(side * (w + 3), side * 8, 0x56515a, 0, -1.55);
+        band(
+          side * 8,
+          side * 104,
+          i % 14 === 0 ? 0x7892ac : 0x637ba1,
+          -1.55,
+          -1.55,
+        );
+        if (i % 6 === 0)
+          solid(
+            new T.ConeGeometry(4, 6 + rand() * 8, 5),
+            0x20344b,
+            ...at(p, side * 98, 1),
+          );
+      } else {
+        band(side * (w + 3), side * 15, 0x867e43, 0, side === 1 ? 3 : -1);
+        band(side * 15, side * 20, 0x74603e, side === 1 ? 3 : -1, -12);
+      }
       const rail = side * (w + 2.96);
       solid(
         box(0.17, 0.37, 2.48),
-        i % 16 < 4 ? 0xe64e27 : 0xd5cbbb,
+        lake
+          ? i % 20 === 0
+            ? 0xffb529
+            : 0x645363
+          : i % 16 < 4
+            ? 0xe64e27
+            : 0xd5cbbb,
         ...at(p, rail, 0.54),
         -p.a,
       );
       if (i % 6 === 0)
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
-      if (p.gravel) {
+      if (water) continue;
+      if (lake && i % 36 === 0) {
+        const d = side * 10;
+        solid(box(0.28, 7, 0.28), 0xddd3be, ...at(p, d, 3.5));
+        solid(
+          new T.IcosahedronGeometry(1).scale(2.1, 3.4, 1.8),
+          i % 72 ? 0xd37832 : 0xe6ae46,
+          ...at(p, d, 6.4),
+        );
+      }
+      if (p.gravel && !lake) {
         const height =
           side === 1 ? 3.4 + 1.8 * sin(i * 0.051) : 1.1 + 0.6 * sin(i * 0.065);
         if (i % 4 === 0)
@@ -222,7 +265,7 @@ export function scene(canvas) {
           ...at(p, side * (w + 0.4 + rand()), chip * 0.35),
         );
       }
-      if (rand() < (p.gravel ? 0.13 : 0.68)) {
+      if (rand() < (lake ? 0.53 : p.gravel ? 0.13 : 0.68)) {
         const d = side * (8 + rand() * 6),
           h = 4 + rand() * 7,
           base = side === 1 ? 1 : -1.5;
@@ -230,7 +273,7 @@ export function scene(canvas) {
         for (let k = 0; k < 2; k++)
           solid(
             new T.ConeGeometry(h * (0.28 - k * 0.07), h * 0.8, 6),
-            k ? 0x225047 : 0x143b39,
+            lake ? (k ? 0x344857 : 0x1e3041) : k ? 0x225047 : 0x143b39,
             ...at(p, d, base + h * (0.6 + 0.32 * k)),
           );
       }
@@ -243,7 +286,7 @@ export function scene(canvas) {
     batch.push(geo);
     if (i % 80 === 78) flush(i - 39);
   }
-  flush(2030);
+  flush(road.length - 20);
   for (const n of notes) {
     if (n.r > 60) continue;
     const side = n.dir === "R" ? -1 : 1;

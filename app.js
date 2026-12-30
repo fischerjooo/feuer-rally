@@ -1,6 +1,15 @@
 import { poll, resetPad } from "./pad.js";
 import { sound, ignition } from "./engine.js";
-import { Run, road, point, splits, notes, finish, limits } from "./stage.js";
+import {
+  lake,
+  Run,
+  road,
+  point,
+  splits,
+  notes,
+  finish,
+  limits,
+} from "./stage.js";
 import { scene } from "./view.js";
 const $ = (s) => document.querySelector(s),
   draw = scene($("canvas"));
@@ -15,14 +24,36 @@ let r = new Run(),
   message = "",
   ttl = 0,
   best = 0;
+const record = lake ? "feuerBestSaarijarvi" : "feuerBest";
+const name = lake ? "SAARIJÄRVI" : "KESSELPASS";
+document.title = "Feuer Rally • " + (lake ? "Saarijärvi" : "Kesselpass");
+$("#brand").textContent = lake ? "SS 02 ・ FINLAND" : "SS 01 ・ AUSTRIA";
+const stage = $("#stage");
+const other = lake ? "Kesselpass" : "Saarijärvi";
+let armed = false;
+stage.onclick = () => {
+  if (mode === "play") return;
+  if (mode === "paused" && !armed) {
+    armed = true;
+    stage.textContent = "Quit → " + other;
+    return;
+  }
+  const url = new URL(location.href);
+  if (lake) url.searchParams.delete("stage");
+  else url.searchParams.set("stage", "saarijarvi");
+  location.replace(url);
+};
 try {
-  best = +localStorage.feuerBest || 0;
+  best = +localStorage[record] || 0;
 } catch {}
 const time = (t) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ":" +
   ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, "0");
-$("#map").setAttribute("viewBox", "-180 -1390 710 1450");
+$("#map").setAttribute(
+  "viewBox",
+  lake ? "-205 -2220 320 2280" : "-180 -1390 710 1450",
+);
 $("path").setAttribute(
   "d",
   "M" +
@@ -55,6 +86,7 @@ function controller() {
   if (mode !== "play") {
     if (a === 0 || a === 9) $("#start").click();
     else if (a === 8 && mode === "paused") $("#restart").click();
+    else if (a === 3) stage.click();
     else if (a === 2) $("#gear").click();
   } else if (a === 9) pause();
   else if (a === 3) $("#view").click();
@@ -63,18 +95,28 @@ function controller() {
     r.gear = Math.max(1, Math.min(5, r.gear + (a === 4 ? -1 : 1)));
 }
 function menu() {
+  armed = false;
+  stage.textContent = "↔ " + other;
   clear();
   sound();
   $("#cab").hidden = true;
   $("#info").innerHTML =
     (mode === "finish"
-      ? "FINISH　" +
+      ? name +
+        " · FINISH　" +
         time(r.time + r.penalty) +
         "　+" +
         r.penalty +
         "s included<br>" +
         r.times.map((v) => time(v)).join("　")
-      : "KESSELPASS　 /　2.02 KM<br>Tarmac → Gravel → Tarmac<br>HP = hairpin · 2 tight → 5 fast") +
+      : name +
+        "　 /　" +
+        (finish / 1000).toFixed(2) +
+        " KM<br>" +
+        (lake
+          ? "Gravel → Paved causeway → Gravel"
+          : "Tarmac → Gravel → Tarmac") +
+        "<br>HP = hairpin · 2 tight → 5 fast") +
     (best ? "<br>Best　" + time(best) : "");
   $("#start").textContent =
     mode === "paused"
@@ -147,6 +189,7 @@ document.onvisibilitychange = () => {
   if (document.hidden) pause();
 };
 window.onkeydown = (e) => {
+  if (mode !== "play" && e.code === "KeyT" && !e.repeat) stage.click();
   if (mode !== "play") return;
   if (e.code === "Tab" || e.code === "Enter") return;
   e.preventDefault();
@@ -256,7 +299,7 @@ function loop(now) {
       mode = "finish";
       best = Math.min(best || Infinity, r.times[2]);
       try {
-        localStorage.feuerBest = best;
+        localStorage[record] = best;
       } catch {}
       menu();
       break;

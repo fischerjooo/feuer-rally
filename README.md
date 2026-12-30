@@ -1,8 +1,8 @@
 # Feuer Rally
 
-[Download the game](Feuer-Rally.html) · [Gallery](#gallery) · [Android installation](#installable-edition) · [Validation](../../actions/workflows/check.yml)
+[Play Kesselpass](https://fischerjooo.github.io/feuer-rally/) · [Play Saarijärvi](https://fischerjooo.github.io/feuer-rally/?stage=saarijarvi) · [Download the game](Feuer-Rally.html) · [Gallery](#gallery) · [Android installation](#installable-edition) · [Validation](../../actions/workflows/check.yml)
 
-A single-stage browser rally prototype. Download **Feuer-Rally.html** and open it in Chrome with WebGL 2 enabled. All graphics and synthesized engine and tyre effects run locally. No server, accounts or streamed assets required. Landscape recommended on phones.
+A two-stage browser rally prototype. Download **Feuer-Rally.html** and open it in Chrome with WebGL 2 enabled. All graphics and synthesized engine and tyre effects run locally. No server, accounts or streamed assets required. Landscape recommended on phones.
 
 ## Gallery
 
@@ -11,12 +11,21 @@ A single-stage browser rally prototype. Download **Feuer-Rally.html** and open i
 | ![Car turning right on tarmac](gallery/chase.jpg) | ![Driver view at the third bend](gallery/driver.jpg) |
 | **First hairpin · 580 m** | **Landscape touch controls · 983 m** |
 | ![Left turn on gravel](gallery/switchback.jpg) | ![Second hairpin with gas, brake and steering](gallery/mobile.jpg) |
+| **Saarijärvi · birch woods** | **Paved causeway · 866 m** |
+| ![Gravel bend under a sunset sky](gallery/birch.jpg) | ![Hood view across the lake](gallery/causeway.jpg) |
 
 Captured in Chromium from the game renderer with a repeatable simulated drive. [How to reproduce the run](CONTRIBUTING.md) · [Test notes](QUALITY.md)
 
-## Kesselpass · 2.023 km
+## Choose a stage
 
-Clear two timed splits and the flying finish. The amber map marks the gates, red marks your position. Pace notes show the direction and metres until entry. A 5 is fast, 2 is tight and HP means hairpin. Slow before turning, especially on gravel between 405 and 1160 m. Try entering the hairpins at about 35–40 km/h. Tap the steering buttons for smaller corrections. A barrier impact adds two seconds and kills speed. Recover realigns the car at the current distance for five seconds. Best time is local to this browser and file where storage is available.
+Tap the other stage name, press **T**, or use **Y / Triangle** in the menu. While paused, select it twice to abandon the run or resume to cancel. Switching loads the other course with default camera and gearbox. Each stage keeps its own local best.
+
+- **SS 01 · Kesselpass, Austria · 2.023 km** — brake early for the alpine hairpins. Gravel runs from 405 to 1160 m.
+- **SS 02 · Saarijärvi, Finland · 2.351 km** — link fast bends over rolling gravel. The causeway turns paved at 820 m. Settle the car before the return to gravel at 990 m and the tightening right-left beyond the lake.
+
+## Driving
+
+Clear two timed splits and the flying finish. The amber map marks the gates, red marks your position. Pace notes show the direction and metres until entry. A 5 is fast, 2 is tight and HP means hairpin. Slow before turning, especially on loose gravel. Try entering the hairpins at about 35–40 km/h. Tap the steering buttons for smaller corrections. A barrier impact adds two seconds and kills speed. Recover realigns the car at the current distance for five seconds. Best time is local to this browser and file where storage is available.
 
 | Action | Keyboard | Touch |
 |---|---|---|
@@ -42,7 +51,7 @@ Pages requires a public repository on the current plan. Until enabled, use the d
 
 The build also emits site/ for GitHub Pages. Use the GitHub Actions source for Pages. Main builds test the stage and the scoped service worker, then package only the game site. Publication runs on public main pushes or a deliberate manual main run after Pages is enabled. The original single-file edition remains independent.
 
-Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the four-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
+Run node pwa.js to exercise the manifest, Chromium installability, a waiting update during a race, and an offline restart at /feuer-rally/. Append --play for the six-size browser replay. After a successful online launch, close all game windows to activate a waiting version. An update never forces an in-stage reload.
 
 On Android, open the published HTTPS site in Chrome and choose Add to Home screen → Install. The downloaded single file does not provide PWA installation.
 

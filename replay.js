@@ -10,8 +10,10 @@ try {
     [568, 320],
     [390, 844],
     [1200, 720],
+    [844, 390],
+    [1280, 720],
   ]) {
-    const mobile = width !== 1200;
+    const mobile = width < 1000;
     const page = await browser.newPage({
       viewport: { width, height },
       hasTouch: mobile,
@@ -29,6 +31,16 @@ try {
     await shot("start");
     const tap = (sel) =>
       page.locator(sel)[mobile ? "tap" : "click"]({ timeout: 12000 });
+    if (width === 844 || width === 1280) {
+      await page.evaluate(() => (localStorage.feuerBest = "77"));
+      if (mobile) await tap("#stage");
+      else await page.keyboard.press("t");
+      await page.waitForURL(/stage=saarijarvi/);
+      const info = await page.locator("#info").innerText();
+      assert.match(info, /SAARIJÄRVI/);
+      assert.doesNotMatch(info, /Best/);
+      await shot("lake");
+    }
     await tap("#start");
     const cdp = await page.context().newCDPSession(page);
     async function hold(...buttons) {

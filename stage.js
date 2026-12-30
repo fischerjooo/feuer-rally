@@ -1,5 +1,8 @@
 export const { sin, cos, abs, min, max, atan2, PI } = Math,
   clamp = (v, l, h) => max(l, min(v, h));
+export const lake =
+  new URLSearchParams(globalThis.location?.search).get("stage") ===
+  "saarijarvi";
 export const road = [],
   notes = [];
 let x = 0,
@@ -18,9 +21,15 @@ function section(n, angle = 0, r = 0) {
   for (let i = 0; i < n; i++) {
     const s = road.length,
       k = ((angle * PI) / 180 / n) * (1 - 0.23 * cos((2 * PI * (i + 0.5)) / n));
-    const h = 0.026 * s + 5 * sin(s / 83) + 1.8 * sin(s / 39);
+    const inland = clamp(max(764 - s, s - 1042) / 130, 0, 1);
+    const h = lake
+      ? (3.3 * sin(s / 46) + 1.4 * sin(s / 21) + 5) *
+        inland *
+        inland *
+        (3 - 2 * inland)
+      : 0.026 * s + 5 * sin(s / 83) + 1.8 * sin(s / 39);
     // Fixed stage-space washboard pockets; sample the same two-metre grid as the road mesh.
-    const gravel = s >= 405 && s < 1160;
+    const gravel = lake ? s < 820 || s >= 990 : s >= 405 && s < 1160;
     const loose = gravel
       ? max(0, sin(s * 0.087 + 1) * 0.7 + 0.3 * cos(s * 0.141))
       : 0;
@@ -32,7 +41,11 @@ function section(n, angle = 0, r = 0) {
       a,
       h: h + loose * 0.085 * sin(s * 0.71),
       bank: loose * 0.022 * sin(s * 0.39) - clamp(k * 2, -0.075, 0.075),
-      width: 3.75 + 0.45 * cos(s / 98),
+      width: lake
+        ? gravel
+          ? 3.45 + 0.31 * sin(s / 71)
+          : 3.2
+        : 3.75 + 0.45 * cos(s / 98),
       gravel,
     });
     a += k / 2;
@@ -42,21 +55,39 @@ function section(n, angle = 0, r = 0) {
   }
 }
 // straight, turn degrees, nominal radius
-for (const [n, d, r] of [
-  [126, 42, 105],
-  [41, -54, 75],
-  [70, 101, 46],
-  [88, -169, 26],
-  [82, 34, 83],
-  [65, -40, 70],
-  [80, 166, 24],
-  [94, -66, 54],
-  [46, 58, 90],
-  [120, -82, 48],
-  [90, 48, 71],
-  [45, 36, 100],
-  [105, -42, 65],
-]) {
+for (const [n, d, r] of lake
+  ? [
+      [88, -28, 135],
+      [34, 52, 89],
+      [48, -61, 67],
+      [37, 46, 94],
+      [105, -31, 80],
+      [63, 25, 122],
+      [278, 69, 54],
+      [42, -113, 44],
+      [73, 56, 83],
+      [39, -65, 62],
+      [60, 101, 40],
+      [48, -73, 72],
+      [88, 40, 117],
+      [28, -41, 91],
+      [144, 26, 153],
+    ]
+  : [
+      [126, 42, 105],
+      [41, -54, 75],
+      [70, 101, 46],
+      [88, -169, 26],
+      [82, 34, 83],
+      [65, -40, 70],
+      [80, 166, 24],
+      [94, -66, 54],
+      [46, 58, 90],
+      [120, -82, 48],
+      [90, 48, 71],
+      [45, 36, 100],
+      [105, -42, 65],
+    ]) {
   section(n);
   section(Math.round((abs(d) * PI * r) / 180), d, r);
 }
@@ -70,7 +101,7 @@ road.forEach((p, i) => {
 export const finish = road.length - 35,
   splits = [Math.floor(finish / 3), Math.floor((finish * 2) / 3), finish];
 export const rocks = road
-  .filter((p) => p.s >= 430 && p.s < 1160 && p.s % 46 === 0)
+  .filter((p) => p.gravel && p.s >= 100 && p.s % 46 === 0)
   .map((p) => ({ s: p.s, d: (p.width + 1.45) * (p.s % 92 ? 1 : -1) }));
 export function rut(p, d) {
   return -0.058 * p.loose * max(0, 1 - abs(abs(d) - 0.92) / 0.5);

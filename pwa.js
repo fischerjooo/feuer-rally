@@ -94,6 +94,18 @@ try {
   assert.ok(await p.locator("#start").isVisible());
   await p.locator("#start").tap();
   assert.ok(await p.locator("#hud").isVisible());
+  await p.locator("#pause").tap();
+  await p.locator("#stage").tap();
+  assert.match(await p.locator("#stage").innerText(), /Quit/);
+  await p.locator("#start").tap();
+  assert.ok(await p.locator("#hud").isVisible());
+  await p.locator("#pause").tap();
+  await p.locator("#stage").tap();
+  await p.locator("#stage").tap();
+  await p.waitForURL(/stage=saarijarvi/);
+  assert.match(await p.locator("#info").innerText(), /SAARIJÄRVI/);
+  await p.locator("#start").tap();
+  assert.ok(await p.locator("#hud").isVisible());
   console.log("offline restart, update and scoped routing passed");
 } finally {
   await browser.close();
