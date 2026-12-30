@@ -36,6 +36,8 @@ const dir = process.env.GALLERY || "gallery";
 mkdirSync(dir, { recursive: true });
 try {
   for (const [name, width, height, s, cockpit] of [
+    ["descent", 844, 390, 2310, 1],
+    ["apex", 1280, 720, 2348, 0],
     ["switch", 844, 390, 1105, 1],
     ["canyon", 960, 540, 843, 0],
     ["ridge", 844, 390, 1352, 3],
@@ -50,7 +52,9 @@ try {
     ["hood", 960, 540, 531, 3],
     ["wheel", 844, 390, 743, 4],
   ]) {
-    const sierra = ["switch", "canyon", "ridge"].includes(name);
+    const sierra = ["descent", "apex", "switch", "canyon", "ridge"].includes(
+      name,
+    );
     if (process.env.ONLY_SIERRA && !sierra) continue;
     if (
       process.env.ONLY_LAKE &&
@@ -87,6 +91,11 @@ try {
       [s, cockpit],
     );
     assert.ok(at >= s && impacts === 0);
+    if (name === "descent") {
+      assert.ok((await p.locator("#speed").boundingBox()).height < 100);
+      await p.evaluate(() => window.previewSpeed(20));
+      assert.match(await p.locator("#note").innerText(), /BRAKE/);
+    }
     if (name === "birch")
       assert.match(await p.locator("#note").innerText(), /BRAKE/);
     if (name === "switch") {

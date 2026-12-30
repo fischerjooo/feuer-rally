@@ -29,7 +29,7 @@ Tap either destination. **T** and **Shift+T** select the next and previous stage
 - **SS 01 · Kesselpass, Austria · 2.023 km** — brake early for the alpine hairpins. Gravel runs from 405 to 1160 m.
 - **SS 02 · Saarijärvi, Finland · 2.351 km** — link fast bends over rolling gravel. The causeway turns paved at 820 m. Settle the car before the return to gravel at 990 m and the tightening right-left beyond the lake.
 
-- **SS 03 · Sierra Roja, Spain · 2.818 km** — climb through red rock cuttings on gravel from 430 to 1,810 m. Brake before the 853 m left hairpin. Watch the linked right 3 into left 2 before the summit and the paved descent.
+- **SS 03 · Sierra Roja, Spain · 2.818 km** — climb through red rock cuttings on gravel from 430 to 1,810 m. Brake before the 853 m left hairpin. Watch the linked right 3 into left 2 before the summit and the paved descent. Red and white edges trace the inside of strongly banked paved bends. Ease off the brake as the warning clears.
 
 ## Driving
 

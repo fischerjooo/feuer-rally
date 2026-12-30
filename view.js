@@ -184,6 +184,18 @@ export function scene(canvas) {
           const depth = Math.max(0, 1 - abs(track - 0.92) * 2);
           const shade = (1 - depth * strength * 0.58) * (1 + 0.09 * fleck);
           colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
+        } else if (
+          sierra &&
+          !p.gravel &&
+          h === 0 &&
+          abs(a) <= w &&
+          abs(b) <= w
+        ) {
+          const d = [a, b, a, a, b, b][corner++];
+          // Sunlit high edge, shaded low edge.
+          const light = 1 + 1.55 * d * p.bank + 1.2 * (q.h - p.h);
+          const shade = Math.max(0.56, Math.min(1.45, light));
+          colors.push(rgb.r * shade, rgb.g * shade, rgb.b * shade);
         } else colors.push(rgb.r, rgb.g, rgb.b);
       }
     }
@@ -202,6 +214,7 @@ export function scene(canvas) {
     if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
+      const apex = sierra && !p.gravel && side * p.bank < -0.029;
       if (p.gravel || q.gravel) {
         band(side * 0.42, side * 0.92, dirt, 0, 0, true);
         band(side * 0.92, side * 1.42, dirt, 0, 0, true);
@@ -210,9 +223,9 @@ export function scene(canvas) {
         band(side * 0.66, side * 1.17, p.gravel ? 0x805f4b : 0x494958, 0.012);
       if (!lake || !p.gravel)
         band(
-          side * (w - 0.16),
+          side * (w - (apex ? 0.38 : 0.16)),
           side * w,
-          p.gravel ? 0xd5a276 : 0xf7dfc5,
+          apex && i % 8 < 4 ? 0xee4524 : p.gravel ? 0xd5a276 : 0xf7dfc5,
           0.021,
         );
       band(side * w, side * (w + 3), sierra ? 0xbd8354 : 0x997557);

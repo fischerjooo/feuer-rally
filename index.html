@@ -392,7 +392,7 @@
     }
     @media(max-height:480px){
       #tools{top:8px}
-      body:not([data-controller]) #speed{top:58px}
+      @media(pointer:coarse),(max-width:700px){body:not([data-controller]) #speed{top:58px}}
       #msg{top:30%}
       body[data-controller] #brand{display:none}
     }
