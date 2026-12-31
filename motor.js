@@ -1,4 +1,4 @@
-import {inertia} from './tyre.js'
+import {inertia,radius} from './tyre.js'
 export const spec={gears:[-3.15,3.1,2.18,1.61,1.26,1],final:4.32,I:.22,eff:.91,shift:.1,capacity:395,curve:[[0,0],[850,155],[2200,266],[3900,335],[5500,310],[6900,240],[7450,0]]}
 const rad=Math.PI/30, unit=x=>Math.max(0,Math.min(1,x))
 export function motor(rpm=1100){return {rpm,w:rpm*rad,gear:1,cut:0,hold:0,reverse:false,stalled:rpm<450,heat:0,work:0}}
@@ -28,7 +28,9 @@ export function transmit(c,dt,gas,brake,manual,hand=false){
  if(manual)g+=Math.sign(c.gear-g)
  else if(shiftReady(e.rpm,g,axle))g++
  else if(e.rpm<3400&&g>1)g--
- if(g<e.gear&&axle*final*gears[g]>7100*rad)g=e.gear
+ // A locked axle understates the RPM at grip recovery. Check both the
+ // spinning shaft and the rolling speed before committing a lower ratio.
+ if(g<e.gear&&Math.max(axle,c.u/radius)*final*gears[g]>7100*rad)g=e.gear
  }
  if(g!==e.gear){e.cut=spec.shift;e.gear=g}
  c.gear=g||1
