@@ -9,7 +9,7 @@ import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
-import {limestone,bedrock,bedding} from './fracture.js'
+import {limestone,bedrock,bedding,packBeds} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
 import {renderScale} from './resolution.js'
 import {CameraRig} from './camera.js'
@@ -164,8 +164,8 @@ export function scene(canvas) {
   const fractured=falke && new URLSearchParams(location.search).has("fracture")
   if(falke){
     const tile=limestone(ink)
-    bedrock(staticMat,tile)
-    if(baked)bedrock(baked,tile)
+    if(lean)packBeds(staticMat,baked,tile)
+    else bedrock(staticMat,tile)
   }
   const roadDetail=falke&&!lean
   if(roadDetail){

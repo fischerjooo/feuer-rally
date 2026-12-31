@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {bedrock,limestone,bedding} from './fracture.js'
+import {bedrock,limestone,bedding,packBeds} from './fracture.js'
 import {aggregate} from './finishes.js'
 import {mobile39} from './mobile39.js'
 const ctx={getImageData:()=>({data:new Uint8ClampedArray(128*128*4).fill(195)})}
@@ -37,4 +37,16 @@ test('surveyed beds follow height and keep aggregate and lane tags separate',()=
   assert.ok(Math.abs(bedding(t,side,y+4.9,8,4)[1]-v-1)<1e-10)
   assert.deepEqual(bedding(t,side,y,8,5).slice(0,2),[u,v])
  }
+})
+test('low and baked terrain share a single packed lookup without changing aggregate RGB',()=>{
+ const m=aggregate(ctx,'low'),b=mobile39(m.map,new T.FogExp2(0xffffff,.01))
+ const before=m.map.image.data.slice()
+ packBeds(m,b,tile)
+ const s={fragmentShader:T.ShaderLib.lambert.fragmentShader,uniforms:{}}
+ m.onBeforeCompile(s)
+ for(const shader of [s,b]){
+  assert.equal(shader.fragmentShader.match(/texture2D\((map|tile),/g).length,1)
+  assert.match(shader.fragmentShader,/mineral.aaa,step\(8192\./)
+ }
+ for(let i=0;i<before.length;i++)assert.equal(m.map.image.data[i],i%4===3?tile.image.data[i-3]:before[i])
 })
