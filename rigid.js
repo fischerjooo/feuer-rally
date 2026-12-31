@@ -10,7 +10,7 @@ import {brakes,cool} from "./brake.js"
 import {split} from "./diff.js"
 import {motor,transmit} from "./motor.js";
 import {rack} from "./rack.js";
-import {support,droop} from "./spring.js";
+import {support,droop,rebound} from "./spring.js";
 import { gravel, tyre, radius } from "./tyre.js";
 import R from "@dimforge/rapier3d-compat";
 import { Vector3 as V, Quaternion as Q, Euler } from "three";
@@ -248,7 +248,13 @@ export class Rigid {
       sample.hit=hit
       if(hit)sample.local.copy(hit.normal).applyQuaternion(q.invert()).normalize()
     }
-    return hit?.timeOfImpact??droop
+    const ground=hit?.timeOfImpact??droop
+    const next=this.rig&&w.elapsed?rebound(w.travel,this.wheels[this.wheels.indexOf(w)^2].travel,ground,w.elapsed):ground
+    if(next<ground){
+      if(sample)sample.hit=null
+      return next
+    }
+    return ground
   }
   step(dt, input = {}) {
     if (dt !== 1 / 120) throw new RangeError("120 Hz input required");
@@ -310,14 +316,23 @@ export class Rigid {
         undefined,
         (c) => c.handle === floor.handle,
       );
+      wheel.elapsed=dt;wheel.prior=wheel.travel;wheel.free=false;
       wheel.travel = hit?.timeOfImpact ?? (this.rig?droop:0.93);
 
       wheel.at=at;wheel.hit=hit?{timeOfImpact:hit.timeOfImpact,normal:hit.normal}:null;
     }
+    if(this.rig)for(const [i,w] of this.wheels.entries()){
+      // Both sides use the prior axle state, independent of iteration order.
+      const next=rebound(w.prior,this.wheels[i^2].prior,w.travel,dt)
+      if(next<w.travel){
+        w.travel=next
+        w.hit=null;w.free=true
+      }
+    }
     for (const [index,wheel] of this.wheels.entries()){
       const {at,hit}=wheel,front=wheel.forward>0
       wheel.jounce=droop-wheel.travel;
-      wheel.rate=0;
+      wheel.rate=wheel.free?(wheel.prior-wheel.travel)/dt:0;
       wheel.impulse = null;
       wheel.yawImpulse=0;
       wheel.fx = wheel.fy = wheel.load = 0;
