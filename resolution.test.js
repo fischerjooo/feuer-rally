@@ -11,7 +11,7 @@ test('device estimates are provisional and independent of previous runs',()=>{
   for(const hints of [{cores:4},{memory:2},{coarse:true}]){
     const g=graphics({...hints,dpr:2})
     assert.equal(g.observe(0).scale,.72)
-    assert.equal(run(g,1200,1/60).scale,1.2)
+    assert.equal(run(g,1200,1/60).scale,1.3)
     assert.equal(graphics(hints).observe(0).scale,.72)
   }
   assert.equal(graphics().observe(0).scale,.92)
@@ -29,7 +29,7 @@ test('transient frame misses, pauses and unstable headroom do not resize',()=>{
   assert.equal(run(g,60,.5).scale,.48)
 })
 test('automatic and explicit modes reduce effects and recover after sustained pressure',()=>{
-  for(const [preset,min,max] of [[undefined,.48,1.2],['low',.48,.72],['mobile',.48,.72],['balanced',.6,1],['detail',.6,1.2]]){
+  for(const [preset,min,max] of [[undefined,.48,1.3],['low',.48,.72],['mobile',.48,.72],['balanced',.6,1],['detail',.6,1.2]]){
     const g=graphics({preset,coarse:true,dpr:2})
     const initial=g.observe(0)
     assert.equal(run(g,29,1/30),initial)
@@ -39,7 +39,9 @@ test('automatic and explicit modes reduce effects and recover after sustained pr
     const bottom=run(g,600,i=>i%2?1/30:1/60)
     assert.equal(bottom.scale,min)
     assert.equal(run(g,170,1/60),bottom)
-    const top=run(g,1800,i=>i%2?1/60:1/90)
+    const previous=run(g,1800,i=>i%2?1/60:1/90)
+    assert.ok(previous.scale>=Math.min(max,1.2))
+    const top=run(g,360,i=>i%2?1/60:1/90)
     assert.equal(top.scale,max)
     assert.ok(top.detail>bottom.detail&&top.particles>bottom.particles)
     assert.equal(run(g,2000,1/120),top)
@@ -58,7 +60,7 @@ test('failed quality probes back off and never lock out recovery',()=>{
 })
 test('viewport, rotation and high density respect the pixel cap',()=>{
   for(const [w,h] of [[390,844],[844,390],[1280,720],[3840,2160]]){
-    for(const k of [.48,.6,.72,.92,1,1.2]){
+    for(const k of [.48,.6,.72,.92,1,1.2,1.3]){
       const r=ratio(w,h,k)
       assert.ok(Math.floor(r*w)*Math.floor(r*h)<=950000)
       assert.equal(r,ratio(h,w,k))
@@ -95,4 +97,42 @@ test('adaptive trail density leaves fixed-step chassis and wheels unchanged',asy
     }finally{c.dispose()}
   }
   assert.deepEqual(trace(true),trace(false))
+})
+
+test('Auto probes distant detail after a longer stable window and backs out without growing the effect pool',()=>{
+ for(const hz of [30,50,60]){
+  const g=graphics({coarse:true,dpr:2})
+  for(let i=0;i<=25;i++)g.idle(i*1000/hz)
+  let b=g.observe(0)
+  for(let i=0;b.level<6&&i<25*hz;i++)b=g.observe(1/hz)
+  assert.equal(b.scale,1.2)
+  assert.equal(run(g,5*hz,1/hz),b)
+  const high=run(g,hz,1/hz)
+  assert.deepEqual(high,{level:7,scale:1.3,detail:198,particles:b.particles})
+  assert.equal(g.capacity,76)
+  assert.equal(g.observe(.25),high)
+  assert.equal(run(g,Math.ceil(hz*1.28),1.4/hz),b)
+  assert.equal(run(g,4*hz,1/hz),b)
+  assert.equal(run(g,20*hz,1/hz),high)
+ }
+})
+test('Auto respects density thresholds and the global framebuffer ceiling',()=>{
+ for(const [dpr,max] of [[1,1],[1.19,1],[1.2,1.2],[1.29,1.2],[1.3,1.3],[3,1.3]]){
+  const b=run(graphics({dpr}),2400,1/60)
+  assert.equal(b.scale,max)
+  for(const [w,h] of [[844,390],[1920,1080],[960,640]]){
+   const r=ratio(w,h,b.scale)
+   assert.ok(r<=dpr&&Math.floor(w*r)*Math.floor(h*r)<=950000)
+  }
+ }
+})
+
+test('severe pressure at level seven sheds two rungs and a single stall cannot trigger it',()=>{
+ const g=graphics({coarse:true,dpr:2})
+ const top=run(g,1800,1/60)
+ assert.equal(top.level,7)
+ assert.equal(g.observe(.4),top)
+ assert.equal(run(g,120,1/60),top)
+ assert.equal(run(g,36,1/30).level,5)
+ assert.equal(run(g,1800,1/60),top)
 })
