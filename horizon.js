@@ -9,10 +9,42 @@ export function valley(cloud,lean){
  return new T.FogExp2(mist,(cloud?1.84:1.64)/range)
 }
 
+// Bake fluted rock faces and drifted snow channels into a repeating strip.
+// Derive lighting from adjacent heights so both sides of a spur agree.
+function reliefMap(cloud){
+ const w=256,h=128,rgba=new Uint8Array(w*h*4)
+ const {sin,cos,PI}=Math
+ const row=new Float32Array(w)
+ for(let j=0;j<h;j++){
+  const t=j/(h-1)
+  for(let i=0;i<w;i++){
+   const a=2*PI*i/w
+   const u=a+.18*t*sin(4*a)+.046*sin(7*a+6*t)+.021*sin(19*a-8*t)+.012*sin(31*a+39*t)
+   row[i]=Math.abs(sin(5*u+2*sin(2*u)))+.28*cos(17*u+sin(8*t+3*u))
+      +.13*sin(31*u+5*t)+.065*cos(63*u-8*t)+.04*sin(87*a+23*t)+.034*cos(81*u+59*t)
+  }
+  for(let i=0;i<w;i++){
+   const slope=row[(i+1)%w]-row[(i+w-1)%w]
+   const ice=Math.max(0,1-3*Math.abs(row[i]) - 2*t)
+   const v=Math.max(0,Math.min(255,177+Math.min(1,(1-t)*2)*((cloud?23:34)*slope+56*ice+9*(row[i]-.65))))
+   const k=4*(j*w+i)
+   rgba[k]=rgba[k+1]=rgba[k+2]=v
+   rgba[k+3]=255
+  }
+ }
+ const map=new T.DataTexture(rgba,w,h)
+ map.wrapS=T.RepeatWrapping
+ map.magFilter=T.LinearFilter
+ map.minFilter=T.LinearMipmapLinearFilter
+ map.generateMipmaps=true
+ map.needsUpdate=true
+ return map
+}
+
 // Distant relief follows the camera. Bake the sunlit spurs and shaded
 // gullies once, sharing every slope ring including the wraparound seam.
 export function horizon(cloud){
- const positions=[],colors=[],indices=[]
+ const positions=[],uv=[],colors=[],indices=[]
  const {sin,cos,PI,abs}=Math
  const haze=new T.Color(cloud?0xbccad1:0xe3cbb3)
  const mist=valley(cloud,false).color
@@ -26,10 +58,14 @@ export function horizon(cloud){
   const heights=[]
   for(let i=0;i<n;i++){
    const a=i*2*PI/n+layer*1.93
-   const massif=.064*sin(4*a)+.047*cos(7*a)+.022*sin(13*a)
+   const massif=.077*sin(4*a)+.054*cos(7*a)+.026*sin(13*a)
    const ridge=1-abs(sin(10*a+.7*sin(5*a)))
    const teeth=.012*sin(39*a)+.009*cos(73*a)+.005*sin(99*a)
-   heights.push(.275-layer*.116+massif+.074*ridge+teeth)
+   // Glacial bowls cut into the back range. The lower foothills have
+   // broader, less jagged saddles than the exposed alpine skyline.
+   const bowl=Math.max(0,cos(6*a+sin(3*a)))**4
+   heights.push(.285-layer*.115+massif*(1-.22*layer)
+     +(.092-.024*layer)*ridge+teeth*(1-.31*layer)-.042*bowl)
   }
   const rings=[0,.18,.47,.92,2.7]
   for(const [j,t] of rings.entries()){
@@ -47,16 +83,19 @@ export function horizon(cloud){
     const face=unit(.25+.23*cos(a-.52)+.38*slope*sin(a-.52)+.16*relief+.24*(facet-.5))
     const color=dark.clone().lerp(sun,face*(cloud?.18:.58)*(1-unit(t)))
     // Broken frost caps follow the high headwalls only.
-    const frost=layer===0?unit((h-.305-.046*relief+.027*stone)*46):0
+    const frost=layer===0?unit((h-.265-.071*relief+.05*stone+.064*(face-.5))*36):0
     color.lerp(snow,frost*.94)
-    color.lerp(haze,unit(.42-.17*layer+.29*t))
+    color.lerp(haze,unit(.32-.13*layer+.38*t))
     if(layer===2){
      // Cooler forested gullies and warmer exposed shoulders lose contrast
      // where the lower slopes disappear into valley mist.
      const shade=unit(.44-.32*relief+.16*cos(31*b))
      color.lerp(forest,shade*.45)
-     color.lerp(mist,unit(.5+.38*t-h*.85))
+     color.lerp(mist,unit(.48+.38*t-h*.85))
     }
+    // Fold the wrap at two spurs without splitting the ring or its indices.
+    // The lower skirt samples neutral haze at the base of the relief.
+    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?.75+.25*Math.min(1,t):Math.min(1,.38+t*.75-1.26*(h-.24+layer*.1)+.052*relief))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){
@@ -70,5 +109,6 @@ export function horizon(cloud){
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  g.setAttribute('color',new T.Uint8BufferAttribute(colors.map(c=>Math.round(c*255)),3,true))
  g.setIndex(indices)
- return new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(cloud),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
 }

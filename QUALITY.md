@@ -111,3 +111,7 @@ The paint shader receives four exposure values in wheel order. The visual model 
 ## Wet spray · 0.12.23
 
 Replay wet Falkengrat in Chase at speed, then brake to a stop. Loaded moving wheels eject water in proportion to local film, speed, load and slip. Large drops descend first and fine mist spreads in the wake. The spray uses the existing particle batch and radial texture. Its lower edge follows the emission height as each plume expands, so the ground cuts through fewer sprites. This is an optical approximation with no effect on grip. Check Driver and Hood for unobstructed views and repeat in dry conditions. The trail tests cover emission, lateral spread, expiry and pool limits.
+
+## Falkengrat skyline · 0.12.24
+
+Inspect the descent around 3,710 m in Chase, Driver and Hood. Three layers of distant relief now separate high headwalls, glacial bowls and foothills. A generated 256 × 128 grayscale pattern modulates the rock faces and fades into valley haze. It uses 128 KiB of RGBA texels before mipmaps and 22.5 KiB of UV coordinates. The existing single distant mesh keeps its triangle count. These camera-relative peaks are scenery only. The terrain probe suite checks the separate drivable surface. Horizon tests check ring continuity, profile winding, weather consistency and neutral texture at the lower skirt.
