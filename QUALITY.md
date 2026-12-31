@@ -218,3 +218,11 @@ Chromium SwiftShader, 844×390 CSS, three 120 Hz ticks per submitted frame, two 
 Default stands share the existing flared trunks and habitat-dependent crowns. Tree positions, grass seeds, terrain visibility and physics stay unchanged. Fir triangles fall from 46 to 42 and broadleaf from 76 to 69. All 72 indexed versus flat image pairs matched across 40, 520 and 3470 m, three cameras, two detail states, wet and dry at 844×390 and 1280×720. Changed packing occasionally exposes one extra batch in static views.
 
 SwiftShader moving Auto trials used two serial runs per build per size, with reversed order across sizes and 90 measured frames per run. Wet phone median/p95/p99 frame gaps in ms were 148/408/646 → 104/319/593. Dry desktop was 300/524/653 → 253/474/679. Both peaked at 14 draws. Submitted triangle peaks fell from 33,983 to 33,321 and 42,113 to 41,243. Frame tails vary and physical phone performance remains unverified.
+
+## 0.12.40 · One-wheel rebound
+
+The 120 Hz chassis now limits free extension by balancing the spring and anti-roll force against rebound damping. A separating wheel keeps spinning without tyre forces. Rendering uses the same calculation at the post-step pose. This remains a massless suspension approximation.
+
+A local straight rig started at 12 m/s and coasted over mirrored cosine profiles sampled every 50 mm. At 120/240/480 Hz a 75 mm high, 1.6 m long bump gave 3.8–4.0 mm peak separation. A 160 mm deep, 1.2 m long rut gave 65.7–67.4 mm. Left and right landing impulses matched to 0.1 N·s. The first 50 ms after recontact measured 155–163 and 439–457 N·s respectively. Individual samples remain step-sensitive and the deep rut reaches the existing 11 kN ceiling. Changing the initial station by up to 75 mm at 120 Hz widened the rut impulse range to 439–470 N·s. The opposite wheel stays coupled through the bar, whose prior load is approximated during separation.
+
+Run `node --test rebound.test.js` for free return, stored energy, detachment, visual timing, recontact and reset. Full-stage checks use the default driver. These synthetic checks do not establish real spring calibration or wheel-hop fidelity.
