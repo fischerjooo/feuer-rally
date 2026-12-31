@@ -65,8 +65,12 @@ export function pavement(material,tile){
  }
 }
 
-export function wear(t,k){
- if(k===5||k===9)return .83+.14*Math.sin(t*.39+k)+.08*Math.cos(t*.76)
- if(k===3||k===11)return .79+.17*Math.cos(t*1.21+k)
- return 1
+// Shared transition row. Dust migrates onto the sealed approach,
+// with the wheels sweeping it away first. Surface IDs stay exact.
+export function roadMaterial(road,t,k,d,gravel){
+ if(Math.abs(d)>road[t].width)return 0x705941
+ const worn=k===5||k===9
+ if(t>0&&road[t-1].gravel!==road[t].gravel)
+  return worn?0x605958:Math.abs(d)>1.42?0xb39876:0x917d69
+ return gravel?(worn?0xa98660:0xc6a579):(worn?0x474955:0x565963)
 }

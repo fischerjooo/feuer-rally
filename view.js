@@ -1,4 +1,4 @@
-import {pavement,roadU,surfaceTile,wear} from './road87.js'
+import {pavement,roadU,surfaceTile,roadMaterial} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
@@ -501,11 +501,6 @@ export function scene(canvas) {
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
-          if(lanes&&lean){
-            // The mobile path keeps the original single mineral sampler.
-            // Vary exposed fines and worn paths along the survey instead.
-            rgb.multiplyScalar(wear(i+2*j,k))
-          }
           if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
             rgb.multiplyScalar(undergrowth(i+2*j,side,d))
           if(falke&&rain&&!strata){
@@ -580,15 +575,13 @@ export function scene(canvas) {
     const dirt = new T.Color(
       sierra ? 0xc38a61 : lake ? 0xb58d6e : 0xb2987a,
     ).lerp(new T.Color(sierra ? 0xf6c691 : 0xdabf98), p.loose);
-    if(falke)slope(1,t=>strip(road[t]).map((d,k)=>{
-      const edge=Math.abs(d)>road[t].width
+    if(roadDetail)slope(1,t=>strip(road[t]).map((d,k)=>
+      [d,0,roadMaterial(road,t,k,d,p.gravel)]),false,true)
+    else if(falke)slope(1,t=>strip(road[t]).map((d,k)=>{
+      const edge=Math.abs(d)>=road[t].width
       const worn=k===5||k===9
-      // Shared transition row. Dust migrates onto the sealed approach,
-      // with the wheels sweeping it away first. The surface ID stays exact.
-      if(!edge&&t>0&&road[t-1].gravel!==road[t].gravel)
-        return [d,0,worn?0x605958:abs(d)>1.42?0xb39876:0x917d69]
-      return [d,0,edge?0x705941:p.gravel?(worn?0xa98660:0xc6a579):(worn?0x474955:0x565963)]
-    }),false,true)
+      return [d,0,edge?(k===3||k===11?0xb59a77:0x705941):p.gravel?(worn?0x917052:0xc6a579):(worn?0x474955:0x565963)]
+    }))
     else if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {

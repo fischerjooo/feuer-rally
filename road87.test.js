@@ -38,12 +38,14 @@ test('Balanced and Detail preserve the mineral path outside the road',async()=>{
  }
 })
 
-test('Low vertex wear stays bounded on the same four strip lines across chunk joins',async()=>{
- const {wear}=await import('./road87.js')
- for(let t=0;t<=5444;t+=2)for(let k=0;k<15;k++){
-  const shade=wear(t,k)
-  assert.ok(shade>=.60&&shade<=1.06)
-  if(![3,5,9,11].includes(k))assert.equal(shade,1)
-  else assert.notEqual(shade,wear(t+2,k))
+test('The two approach triangles agree at both surface changes',async()=>{
+ const {roadMaterial}=await import('./road87.js')
+ for(const gravel of [true,false]){
+  const road=[{width:4,gravel},{width:4,gravel:!gravel}]
+  strip(road[1]).forEach((d,k)=>{
+   const at=onGravel=>roadMaterial(road,1,k,d,onGravel)
+   assert.equal(at(true),at(false))
+   if(Math.abs(d)>4)assert.equal(at(gravel),0x705941)
+  })
  }
 })
