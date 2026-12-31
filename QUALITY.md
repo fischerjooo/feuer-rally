@@ -254,3 +254,30 @@ The local report includes actual drawing-buffer pixels, relative Auto scale, det
 15–21. Check depth, vegetation, roadside details, shadows, body materials, suspension and camera.
 22–28. Check dust, gravel, marks, antialiasing, streaming, Auto and wet materials.
 29–30. Measure optional effects separately, then repeat the full qualification. Existing features need evidence before sign-off.
+
+### Graphics steps 1–2 · FALKE-01 developer reference
+
+After the README setup run `node profile.mjs fixed`, then `node profile.mjs auto` separately. Each arm runs three fresh pages serially, each with four seconds of warm-up and 60 seconds measured. Keep the same browser, viewport, device scale, machine load and flags across revisions. Repeat in reverse order before attributing a performance change. Check the JSON under `reports/profile-<version>-<mode>/` before rerunning, as files are overwritten. Archive the Git SHA alongside the replay hash because the driver, physics and rendering live outside replay.js. Use clean checkouts. No profiler code or switches ship in the game.
+
+The harness bundles the game locally with probes, runs its benchmark clock and verifies the endpoint across trials. Fixed holds 607×280, scale 0.72, 96 m detail and 0.55 particle budget. Auto uses the shipping controller. For draw isolation run `node profile.mjs no-submit` or `node profile.mjs no-trails` at the fixed settings. The first skips WebGL scene submission. The second hides only the particle batch. Both retain simulation and scene preparation. For image comparisons append `--stills` to fixed or no-trails in separate runs. These use 100 ms clock increments and assert the capture tick at 2.5, 7.5 and 12.5 seconds in each section (Chase, Driver, Hood). Compare those PNGs only against the same capture clock.
+
+#### v0.12.44 baseline
+
+Game revision `8a69f4d9710094d306527da6e7e008a58719cc6c`, Chromium 141.0.7390.37 with software WebGL, 844×390 CSS pixels, touch emulation and DPR 2. Each row reports callback intervals in ms and the 95th percentile of CPU spans in ms. Counts over 25 ms exceed 1.5 times the 60 Hz budget.
+
+|Arm|Samples|Hz|Median|p95|p99|>25 ms|Physics + policy|Scene prep|Submit|Draws p95|Triangles p95|Active particles p95|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|fixed|806|13.4|66.6|166.6|233.4|799|11.5|5.5|3.4|15|32262|5|
+|fixed|745|12.4|66.7|166.6|283.4|741|14.6|5.2|2.9|15|33026|4|
+|fixed|599|10.0|83.3|233.3|350.1|596|19.8|6.4|3|15|32262|4|
+|auto|868|14.5|50|166.7|266.6|816|15.9|4.7|3.3|15|32545|3|
+|auto|1128|18.8|33.4|133.3|333.3|909|11.8|4.7|2.6|15|31366|4|
+|auto|1104|18.4|50|116.7|233.3|980|9.1|4|2.2|15|32166|4|
+|no-submit|3396|56.6|16.7|16.8|50|58|4.2|2.8|0|0|0|4|
+|no-submit|3328|55.5|16.7|16.8|50|58|4.9|2.6|0|0|0|4|
+|no-submit|3322|55.4|16.7|16.8|50|56|4.8|3|0|0|0|4|
+
+Replay SHA-256 `9051b15aaf7d55203c9fe48a090aa6d4b1bcce0ee403f25956b6813392e79904`. All nine runs ended at tick 7,200 and station 2496.447 m.
+Auto ended at 405×187. Fixed reached 21 geometries and six textures in trial one. Sampled JS heap readings across the trials were coarse (188–199 MB). This excludes a reliable accounting of GPU memory. Optional WebGL2 elapsed queries poll up to eight outstanding samples and discard disjoint or unresolved results. GPU timing was unavailable here.
+
+Each gap precedes the work on its row. Compare it with the **previous** row. Skipping submission brought p95 to 16.8 ms, yet one 417 ms gap followed 397 ms in the physics and policy span. Auto's longest interval was 1,017 ms. Investigate long main-thread tasks and section changes separately from sustained rendering load. Submission CPU time cannot establish GPU cost or presentation latency. These results miss the frame budget and do not establish phone performance or thermal behavior.
