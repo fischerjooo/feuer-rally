@@ -48,7 +48,7 @@ export function scene(canvas) {
     cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
   const growth=new URLSearchParams(location.search).has("canopy")?canopy:legacyGrowth
   const requested=new URLSearchParams(location.search).get("quality")
-  const {small:lean,observe,capacity}=graphics({preset:requested,coarse:matchMedia("(pointer: coarse)").matches,
+  const {small:lean,observe,idle,capacity}=graphics({preset:requested,coarse:matchMedia("(pointer: coarse)").matches,
     cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,dpr:devicePixelRatio})
   const mobile=requested==="mobile"
   const quality=lean?"low":requested==="detail"?"detail":"balanced"
@@ -942,12 +942,15 @@ export function scene(canvas) {
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
-  const draw=(r, inside, dt, braking, countdown=false) => {
+  const draw=(r, inside, dt, braking, countdown=false,timestamp) => {
     if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
     // Keep prefetch running and ignore idle RAFs in the driving resolution budget.
     if(falke)stream(r.s)
     if(countdown && stationary?.run===r && stationary.view===inside &&
-       stationary.brake===!!braking && stationary.manual===r.manual) return
+       stationary.brake===!!braking && stationary.manual===r.manual){
+      if(timestamp!==undefined&&!document.hidden)idle(timestamp)
+      return
+    }
     const next=observe(countdown?0:dt)
     if(next!==budget){budget=next;resize()}
     for (const { mesh, atS, fine } of chunks) {
@@ -1043,6 +1046,7 @@ export function scene(canvas) {
     if(r.audit14)r.audit14(renderer,world,budget)
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
+  draw.idle=idle
   draw.resetCamera=()=>{rig.owner=null;observe(0)}
   draw.cleanBody=()=>car.userData.roadFilm.fill(0)
   draw.observe=(r,dt,blocked)=>{

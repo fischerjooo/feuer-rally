@@ -396,6 +396,7 @@ window.onblur = pause;
 window.addEventListener('pointerdown',wake)
 window.addEventListener('keydown',wake)
 document.onvisibilitychange = (event) => {
+  draw.idle()
   if (document.hidden) pause(event);
   else controller();
 };
@@ -481,7 +482,7 @@ const arrow = (n) => (n.dir === "R" ? "↱" : "↰") + n.grade;
 function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
-function render(dt) {
+function render(dt,timestamp) {
   const brake = +!!(held("ArrowDown") || held("KeyS")) || pad.brake || 0;
   const p = point(r.s),
     {
@@ -496,7 +497,7 @@ function render(dt) {
       time: r.time,
     }));
   r.manual=manual
-  draw(r, inside, dt, brake, count > 0);
+  draw(r, inside, dt, brake, count > 0,timestamp);
   note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
@@ -621,12 +622,12 @@ function pump(){
 }
 // Keep physics and pad edges responsive when the browser throttles WebGL.
 setInterval(()=>{if(mode==="play"||pad.connected)pump()},8)
-function loop(){
+function loop(timestamp){
   requestAnimationFrame(loop)
   pump()
-  if(mode!=="play")return
+  if(mode!=="play"){if(!document.hidden)draw.idle(timestamp);return}
   const now=performance.now()
-  render(Math.min(.5,(now-rendered)/1000))
+  render(Math.min(.5,(now-rendered)/1000),timestamp)
   rendered=now
 }
 if(falke){
