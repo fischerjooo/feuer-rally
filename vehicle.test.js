@@ -42,3 +42,134 @@ test("both car mounts share chassis motion and a clear forward sightline", () =>
     }
   }
 });
+
+import { geometry } from "./rack.js";
+import { droop } from "./spring.js";
+
+test("front wing and bonnet clear the rotating tyre at lock, bump and droop", () => {
+  const { chassis, tyres } = vehicle();
+  const shell = chassis.children.find(
+    (m) => m.geometry?.attributes.position.count > 5000,
+  );
+  const origin = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0);
+  const ray = new T.Raycaster(origin, up);
+  // Include long underbody faces spanning the entire wheel opening.
+  const mesh = shell.geometry.attributes.position;
+  const triangles = [];
+  for (let i = 0; i < mesh.count; i += 3) {
+    if (
+      [i, i + 1, i + 2].some((j) => mesh.getZ(j) < -0.7) &&
+      [i, i + 1, i + 2].some((j) => mesh.getZ(j) > -1.62)
+    )
+      triangles.push(i, i + 1, i + 2);
+  }
+  const skin = new T.BufferGeometry();
+  skin.setAttribute("position", mesh);
+  skin.setIndex(triangles);
+  const roof = new T.Mesh(
+    skin,
+    new T.MeshBasicMaterial({ side: T.DoubleSide }),
+  );
+  const tyre = tyres.geometry.attributes.position;
+  let radius = 0;
+  for (let j = 0; j < tyre.count; j++)
+    radius = Math.max(radius, Math.hypot(tyre.getY(j), tyre.getZ(j)));
+  assert.ok(radius >= 0.375 && radius < 0.38);
+  // Clip each upper body triangle into a conservative full-width tyre cylinder.
+  // In the wheel frame, distance from the axle is the radius in the YZ plane.
+  function clip(poly, sign) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i],
+        b = poly[(i + 1) % poly.length];
+      const u = sign * a.x - 0.16,
+        v = sign * b.x - 0.16;
+      if (u <= 0) out.push(a);
+      if ((u <= 0) !== (v <= 0)) out.push(a.clone().lerp(b, u / (u - v)));
+    }
+    return out;
+  }
+  const centre = new T.Vector3(),
+    closest = new T.Vector3();
+  function clearance(inv, hub) {
+    let gap = Infinity;
+    for (let j = 0; j < triangles.length; j += 3) {
+      const face = [0, 1, 2].map((k) =>
+        new T.Vector3()
+          .fromBufferAttribute(mesh, triangles[j + k])
+          .sub(hub)
+          .applyQuaternion(inv),
+      );
+      const polygon = clip(clip(face, 1), -1);
+      for (const p of polygon) p.x = 0;
+      for (let k = 2; k < polygon.length; k++) {
+        const triangle = new T.Triangle(polygon[0], polygon[k-1], polygon[k]);
+        // End-on projection can collapse a face to a segment or a point.
+        if (triangle.getArea() < 1e-12) {
+          const points = [triangle.a,triangle.b,triangle.c];
+          for (let j=0;j<3;j++){
+            const line = new T.Line3(points[j],points[(j+1)%3]);
+            if (line.distanceSq()===0) closest.copy(line.start);
+            else line.closestPointToPoint(centre,true,closest);
+            gap=Math.min(gap,closest.length()-radius);
+          }
+          continue;
+        }
+        triangle.closestPointToPoint(centre, closest);
+        gap = Math.min(gap, closest.length() - radius);
+      }
+    }
+    return gap;
+  }
+  for (const damage of [false, true]) {
+    chassis.userData.deform(
+      damage ? [{ x: 0.82, y: 0.04, z: -1.91, severity: 1 }] : [],
+    );
+    for (const side of [-0.8, 0.8])
+      for (const rack of [-0.55, -0.3, 0, 0.3, 0.55]) {
+        const w = { side, forward: 1.16 };
+        geometry(rack, w);
+        const rotation = new T.Euler(
+          0,
+          -w.delta - (damage ? 0.045 * Math.sign(side) : 0),
+          w.incline,
+          "YZX",
+        );
+        for (const travel of [droop, 0.64, 0.5, 0.45, 0.4]) {
+          const gap = clearance(
+            new T.Quaternion().setFromEuler(rotation).invert(),
+            new T.Vector3(side, 1.015 - travel, -1.16),
+          );
+          assert.ok(
+            gap > 0.003,
+            JSON.stringify({ gap, travel, side, rack, damage }),
+          );
+        }
+        for (const travel of [droop, 0.64, 0.5, 0.45, 0.4])
+          for (const x of [-0.12, 0, 0.12]) {
+            for (const angle of [-0.45, 0, 0.45]) {
+              origin
+                .set(x, radius * Math.cos(angle), radius * Math.sin(angle))
+                .applyEuler(rotation);
+              origin.add(new T.Vector3(side, 1.015 - travel, -1.16));
+              if (Math.abs(origin.x) > 0.94) continue;
+              const hit = ray.intersectObject(roof)[0];
+              assert.ok(
+                hit && hit.distance > 0.003,
+                JSON.stringify({
+                  side,
+                  rack,
+                  x,
+                  angle,
+                  travel,
+                  damage,
+                  origin,
+                  gap: hit?.distance,
+                }),
+              );
+            }
+          }
+      }
+  }
+});

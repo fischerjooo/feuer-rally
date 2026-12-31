@@ -32,3 +32,7 @@ During driving, the handbrake remains a continuous input and a simultaneous shif
 ## v0.12.4 · Roadside grounding
 
 Kesselpass and Saarijärvi use the bank cross-section for roadside trees and bake shade into existing slope vertex colors. The trees are scenery beyond the rail. No trunk colliders were added. Run `node --test footing.test.js` to compare seven offsets on both sides at every eligible station with the terrain collision strip. The lake causeway has no stands. Falkengrat retains its separate slope model.
+
+## v0.12.5 · Front bodywork
+
+The bonnet uses the front wing stations. Driver and Hood mounts, axle centres, tyre size and physics are unchanged. Run `node --test vehicle.test.js` to check forward sightlines and the front tyre envelope against body triangles, including the dashboard and belly pan. The fixture uses five rack settings, five suspension ray distances (0.40–0.73 m), and intact and damaged bodywork. The 0.40 m sample is a test case, not a hard suspension limit. More extreme impacts remain unqualified.
