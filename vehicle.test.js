@@ -122,9 +122,13 @@ test("front wing and bonnet clear the rotating tyre at lock, bump and droop", ()
     }
     return gap;
   }
-  for (const damage of [false, true]) {
+  for (const damage of [false, true, "combined"]) {
     chassis.userData.deform(
-      damage ? [{ x: 0.82, y: 0.04, z: -1.91, severity: 1 }] : [],
+      damage==="combined" ? [
+        {x:.89,y:.09,z:-1.16,nx:-1,nz:0,severity:1},
+        {x:.89,y:0,z:-.42,nx:-1,nz:0,severity:1},
+        {x:.45,y:0,z:-1.94,nx:0,nz:1,severity:1},
+      ] : damage ? [{ x: 0.82, y: 0.04, z: -1.91, severity: 1 }] : [],
     );
     for (const side of [-0.8, 0.8])
       for (const rack of [-0.55, -0.3, 0, 0.3, 0.55]) {
@@ -173,3 +177,28 @@ test("front wing and bonnet clear the rotating tyre at lock, bump and droop", ()
       }
   }
 });
+
+test("crushed bumper trim follows its backing face and restart restores the shell",()=>{
+  const {chassis}=vehicle()
+  const mesh=chassis.children.find(m=>m.geometry?.attributes.position.count>5000).geometry.attributes.position
+  const rest=mesh.array.slice()
+  for(const sign of [-1,1]){
+    chassis.userData.deform([{x:.42,y:0,z:sign*1.94,nx:0,nz:-sign,severity:1}])
+    let count=0,left,right
+    for(let i=0;i<rest.length;i+=3){
+      const x=rest[i],y=rest[i+1],z=rest[i+2]
+      if(sign*z<2||y>.96)continue
+      const displacement=sign*(z-mesh.array[i+2])
+      if(!left)left={x,displacement}
+      else if(!right && Math.abs(x-left.x)>.5)right={x,displacement}
+      if(right){
+        const t=(x-left.x)/(right.x-left.x)
+        assert.ok(Math.abs(displacement-left.displacement-t*(right.displacement-left.displacement))<1e-5)
+        count++
+      }
+    }
+    assert.ok(count>20 && Math.max(left.displacement,right.displacement)>.05)
+    chassis.userData.deform([])
+    assert.deepEqual(mesh.array,rest)
+  }
+})

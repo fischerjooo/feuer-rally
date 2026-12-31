@@ -123,3 +123,9 @@ Compare the parked view around 2,720 m and the descent at 3,710 m. Rock beds fol
 ### 0.12.26 · Falkengrat verges
 
 Soil cover now blends into exposed limestone using the gradient on both sides of each bank vertex. Altitude and drainage vary the grass and soil together. The wet preset darkens both according to the shoulder film at the selected drying time. This is visual habitat shading. It adds no collision surfaces, plants, textures or draw passes. The joint texture still switches by triangle on steep cuts. Run `node --test woodland.test.js` to check the former one-metre boundary, grass roots and sampling budget. Inspect the right bank from 1,646 m and the shallow banks around 2,986 m in both weather settings.
+
+### 0.12.27 · Directional collision damage
+
+The chassis contact force in vehicle coordinates drives ten body zones. Separate hits add crush up to each zone’s limit. The front cooling penalty now depends on the inward longitudinal component. Existing suspension alignment damage still follows distance from each corner. A wheel-area strike uses the chassis proxy, with no separate tyre impact collider or puncture simulation.
+
+Run `node --test scrape69.test.js vehicle.test.js` for the 1,120 kg guided rig at 8 m/s. A rebound at 10% speed implies 9,856 N·s and 35,482 J lost. Compare front, rear, door and wheel-area strikes at 120, 240 and 480 Hz. The rig constrains rotation to isolate contact response. Tests also cover sliding, separated impacts, bumper trim, combined front wheel clearance and restoring the shell. Body deformation is visual and leaves the rigid collision shape unchanged.

@@ -15,7 +15,7 @@ export function fresh(){return {live:new Map(),corners:[0,0,0,0],cooling:0,panel
 export function account(c,hits){
  const state=c.crash
  for(const [id,episode] of state.live)if(!hits.has(id)&&!c.sim.shape.contactCollider(c.sim.world.getCollider(id),.002))state.live.delete(id)
- for(const [id,{energy,point}] of hits){
+ for(const [id,{energy,point,normal}] of hits){
  let e=state.live.get(id)
  if(!e){e={work:0,paid:0};state.live.set(id,e)}
  e.work+=energy
@@ -31,10 +31,18 @@ export function account(c,hits){
  const distance=(x-w.side)**2+(z+w.forward)**2+(y+.25)**2
  state.corners[i]=Math.min(1,state.corners[i]+delta*Math.exp(-distance/1.1))
  }
- state.cooling=Math.min(1,state.cooling+delta*Math.max(0,-z-1)*Math.exp(-x*x))
+ state.cooling=Math.min(1,state.cooling+delta*(normal?Math.max(0,normal.z):1)*Math.max(0,-z-1)*Math.exp(-x*x))
  c.damage=Math.max(c.damage,severity)
- const slot=(x>0?1:0)+(z>0?2:0)
+ // Two bumper halves, two arches and one door per side. Store the
+ // work-weighted centre and inward force direction of each crush zone.
+ const slot=(x>0?1:0)+(z<-1.72?0:z<-.65?2:z<.75?4:z<1.8?6:8)
+ const old=state.panels[slot],prior=old?.severity??0
+ if(prior>=1)continue
+ const severityNext=Math.min(1,prior+delta)
+ const share=(severityNext-prior)/severityNext
+ const blend=(key,v)=>v*share+(old?.[key]??0)*(1-share)
  state.panels=state.panels.slice()
- if(!state.panels[slot]||state.panels[slot].severity<severity)state.panels[slot]={...point,severity}
+ state.panels[slot]={x:blend('x',x),y:blend('y',y),z:blend('z',z),
+   nx:blend('nx',normal?.x??-x),nz:blend('nz',normal?.z??-.5*z),severity:severityNext}
  }
 }

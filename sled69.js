@@ -45,3 +45,23 @@ export function trial(kind,hz,speed,duration){
  events.free();world.free()
  return out
 }
+
+// Guided chassis into a narrow upright. Gravity is balanced by the rig.
+// Use production contact accounting, with no tyres or suspension in the rig.
+export function postStrike(face,offset,hz=240,speed=8){
+ const world=new R.World({x:0,y:0,z:0}),D=R.ColliderDesc
+ world.timestep=1/hz
+ const floor=world.createCollider(D.cuboid(10,.5,10).setTranslation(0,-10,0))
+ const side=face==='side',sign=face==='front'?-1:1
+ world.createCollider(D.cylinder(.5,.12).setTranslation(side?1.3:offset,0,side?offset:sign*2.4).setRestitution(.12))
+ const body=world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true)
+  .setLinvel(side?speed:0,0,side?0:sign*speed))
+ const shape=world.createCollider(D.roundCuboid(.81,.36,1.86,.08).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setMass(1120).setFriction(.35).setRestitution(.08),body)
+ const events=new R.EventQueue(true)
+ const c={sim:{world,body,shape,events,floor},crash:fresh(),time:0,hit:0,penalty:0,damage:0,impacts:0,peakImpulse:0,floorNs:0,wheels:[-.8,.8].flatMap(side=>[1.16,-1.39].map(forward=>({side,forward})))}
+ try{
+  for(let i=0;i<hz/4;i++)step.call(c,1/hz)
+  const {work,corners,panels,cooling}=c.crash
+  return {face,offset,hz,work,corners,panels,cooling,impulse:c.peakImpulse,penalty:c.penalty}
+ }finally{events.free();world.free()}
+}
