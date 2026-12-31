@@ -24,3 +24,7 @@ The countdown reuses the presented scene while the car is stationary. Terrain pr
 ## Collider construction
 
 On Falkengrat with internal edge correction enabled, consecutive hillside strips share a row on each side. Rows are local to one world build. Rail beams, posts and triangle order are unchanged. The boundary test walks every triangle in both representations, checks every coordinate and compares the rail and post buffers. The terrain ray test independently checks the cooked Rapier collider.
+
+## Simultaneous controller input
+
+During driving, the handbrake remains a continuous input and a simultaneous shift or camera press can still take effect. Pause retains priority. Menus keep their own Confirm and Back order. The controller replay tests a simultaneous handbrake and upshift under throttle. The pad tests cover combined steering, throttle, handbrake and an action, including release and menu transitions. A press and release entirely between Gamepad API samples cannot be reconstructed.

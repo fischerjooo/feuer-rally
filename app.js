@@ -183,13 +183,13 @@ function clear() {
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
-  pad = poll();
+  pad = poll(false, mode === "play");
   if (
     pad.changed ||
     document.body.hasAttribute("data-controller") !== pad.connected
   ) {
     clear();
-    if(pad.connected)pad=poll();
+    if(pad.connected)pad=poll(false, mode === "play");
     document.body.toggleAttribute("data-controller", pad.connected);
     gearMode()
   }

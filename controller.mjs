@@ -185,7 +185,14 @@ try {
   assert.match(await p.locator("#speed").innerText(), /^1 /);
   await press(7,.72);
   await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>4);
-  await tap(5);
+  // Both edges can arrive in one poll after a long frame.
+  await p.evaluate(() => {
+    for (const i of [1, 5]) sim.buttons[i] = { pressed: true, value: 1 };
+  });
+  await frames();
+  await p.evaluate(() => {
+    for (const i of [1, 5]) sim.buttons[i] = { pressed: false, value: 0 };
+  });
   await p.waitForFunction(()=>/^2 /.test(document.querySelector('#speed').innerText));
   assert.match(await p.locator("#speed").innerText(), /^2 /);
   await press(3);
