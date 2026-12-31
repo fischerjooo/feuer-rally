@@ -43,3 +43,35 @@ export function bedrock(material,tile){
   }
  }
 }
+
+// Project dipping beds in metres. Evaluate by survey endpoint so the same
+// ledge has identical mineral colour and coordinates on both adjoining faces.
+export function bedding(station,side,y,d,k){
+ const {sin,cos}=Math
+ const fold=sin(station*.036+side)
+ const level=y+.26*d+1.7*fold
+ const joint=station+.29*y+.64*cos(.21*station+side)
+ const deposit=.5+.5*sin(level*1.7+.32*cos(.53*joint))
+ const fissure=.5+.5*cos(.88*joint+.35*level)
+ const oxide=deposit*fissure
+ const shade=(.79+.24*deposit+.21*fissure)*(k===2?.72:k===5?.84:1)
+ return [16384+joint/7.2,level/4.9,shade,oxide]
+}
+
+// Low has no microfacet relief. Reuse that channel for limestone so all
+// fragments sample one tile, including the baked mobile terrain shader.
+export function packBeds(material,baked,tile){
+ const data=material.map.image.data
+ for(let i=0;i<data.length;i+=4)data[i+3]=tile.image.data[i]
+ material.map.needsUpdate=true
+ const compile=material.onBeforeCompile,key=material.customProgramCacheKey()
+ material.customProgramCacheKey=()=>key+'-packed-beds'
+ material.onBeforeCompile=s=>{
+  compile(s)
+  s.fragmentShader=s.fragmentShader.replace('vec4 mineral=texture2D(map,vMapUv);',
+    'vec4 mineral=texture2D(map,vMapUv); mineral.rgb=mix(mineral.rgb,mineral.aaa,step(8192.,vMapUv.x));')
+ }
+ if(baked)baked.fragmentShader=baked.fragmentShader.replace(
+  'rgb*=1.+(texture2D(tile,coord).rgb-.78)*(.65*shade.a);',
+  '{ vec4 mineral=texture2D(tile,coord); rgb*=1.+(mix(mineral.rgb,mineral.aaa,step(8192.,coord.x))-.78)*(.65*shade.a); }')
+}
