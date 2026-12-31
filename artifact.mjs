@@ -11,9 +11,13 @@ try {
  p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(()=>{
    const gaps=window.gaps=[]
+   // Count actual scene submissions separately from idle countdown callbacks.
+   const gl=WebGL2RenderingContext.prototype,clear=gl.clear
+   window.sceneClears=0
+   gl.clear=function(...args){window.sceneClears++;return clear.apply(this,args)}
    let last
    requestAnimationFrame(function frame(t){
-     if(last && !document.querySelector('#hud')?.hidden)gaps.push(t-last)
+     if(last && !document.querySelector('#hud')?.hidden && !/^[123]$/.test(document.querySelector('#msg')?.textContent))gaps.push(t-last)
      last=t;requestAnimationFrame(frame)
    })
    const original=WebAssembly.instantiate
@@ -55,6 +59,23 @@ try {
  await p.screenshot({path:'reports/drive.jpg'})
  await p.locator('#pause').tap()
  await p.locator('#restart').tap()
+ // Check stable countdown, then force a real camera switch inside it.
+ const atRest=await p.evaluate(async()=>{
+   const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+   await frame()
+   const initial=sceneClears
+   for(let i=0;i<4;i++)await frame()
+   const idle=sceneClears-initial
+   document.querySelector('#view').click()
+   await frame()
+   return {idle,changed:sceneClears>initial,view:document.querySelector('#view').textContent,
+     count:document.querySelector('#msg').textContent}
+ })
+ assert.match(atRest.count,/^[123]$/)
+ assert.equal(atRest.idle,0)
+ assert.equal(atRest.view,'Driver')
+ assert.ok(atRest.changed)
+ console.log('Countdown reuse and camera invalidation passed',atRest)
  await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)===0)
  assert.deepEqual(errors,[])
  console.log('Falkengrat touch, speed and restart passed',version)
