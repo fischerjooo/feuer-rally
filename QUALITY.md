@@ -129,3 +129,9 @@ Soil cover now blends into exposed limestone using the gradient on both sides of
 The chassis contact force in vehicle coordinates drives ten body zones. Separate hits add crush up to each zone’s limit. The front cooling penalty now depends on the inward longitudinal component. Existing suspension alignment damage still follows distance from each corner. A wheel-area strike uses the chassis proxy, with no separate tyre impact collider or puncture simulation.
 
 Run `node --test scrape69.test.js vehicle.test.js` for the 1,120 kg guided rig at 8 m/s. A rebound at 10% speed implies 9,856 N·s and 35,482 J lost. Compare front, rear, door and wheel-area strikes at 120, 240 and 480 Hz. The rig constrains rotation to isolate contact response. Tests also cover sliding, separated impacts, bumper trim, combined front wheel clearance and restoring the shell. Body deformation is visual and leaves the rigid collision shape unchanged.
+
+### 0.12.28 · Oblique contacts and rear wheel clearance
+
+Run `node --test oblique.test.js vehicle.test.js`. Free Kesselpass strikes use the production rock, rail and terrain at 120, 240 and 480 Hz. At 30 m, a 0.75 rad approach at 10 m/s hits the front right. Rotating the starting chassis by π and reversing its velocity relative to the body puts the rear left into the rail. A second fixture hits a rock then a rail. The solver can retire a contact manifold before the force event. In that case the nearest point on the chassis for that collider pair approximates the strike. Unlocated events retain their energy and penalty without inventing a central dent.
+
+The rear quarter frame follows the wheel tub. The tyre cylinder cleared the shell by 18.97 mm at minimum in 30 sampled rear poses including combined damage. This is a geometry check. Wheels still use suspension rays. At 20 m/s secondary contacts can vary with timestep, including the number of separate penalties.

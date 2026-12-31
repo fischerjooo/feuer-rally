@@ -46,7 +46,8 @@ test("both car mounts share chassis motion and a clear forward sightline", () =>
 import { geometry } from "./rack.js";
 import { droop } from "./spring.js";
 
-test("front wing and bonnet clear the rotating tyre at lock, bump and droop", () => {
+for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" clears tyre through travel and damaged alignment", () => {
+  const axle=rear?1.39:-1.16;
   const { chassis, tyres } = vehicle();
   const shell = chassis.children.find(
     (m) => m.geometry?.attributes.position.count > 5000,
@@ -59,8 +60,8 @@ test("front wing and bonnet clear the rotating tyre at lock, bump and droop", ()
   const triangles = [];
   for (let i = 0; i < mesh.count; i += 3) {
     if (
-      [i, i + 1, i + 2].some((j) => mesh.getZ(j) < -0.7) &&
-      [i, i + 1, i + 2].some((j) => mesh.getZ(j) > -1.62)
+      [i, i + 1, i + 2].some((j) => mesh.getZ(j) < axle+.8) &&
+      [i, i + 1, i + 2].some((j) => mesh.getZ(j) > axle-.8)
     )
       triangles.push(i, i + 1, i + 2);
   }
@@ -125,14 +126,14 @@ test("front wing and bonnet clear the rotating tyre at lock, bump and droop", ()
   for (const damage of [false, true, "combined"]) {
     chassis.userData.deform(
       damage==="combined" ? [
-        {x:.89,y:.09,z:-1.16,nx:-1,nz:0,severity:1},
-        {x:.89,y:0,z:-.42,nx:-1,nz:0,severity:1},
-        {x:.45,y:0,z:-1.94,nx:0,nz:1,severity:1},
-      ] : damage ? [{ x: 0.82, y: 0.04, z: -1.91, severity: 1 }] : [],
+        {x:.89,y:.09,z:axle,nx:-1,nz:0,severity:1},
+        {x:.89,y:0,z:rear?.62:-.42,nx:-1,nz:0,severity:1},
+        {x:.45,y:0,z:rear?1.94:-1.94,nx:0,nz:rear?-1:1,severity:1},
+      ] : damage ? [{ x: 0.82, y: 0.04, z: rear?1.91:-1.91, severity: 1 }] : [],
     );
     for (const side of [-0.8, 0.8])
-      for (const rack of [-0.55, -0.3, 0, 0.3, 0.55]) {
-        const w = { side, forward: 1.16 };
+      for (const rack of rear?[0]:[-0.55, -0.3, 0, 0.3, 0.55]) {
+        const w = { side, forward: -axle };
         geometry(rack, w);
         const rotation = new T.Euler(
           0,
@@ -143,20 +144,21 @@ test("front wing and bonnet clear the rotating tyre at lock, bump and droop", ()
         for (const travel of [droop, 0.64, 0.5, 0.45, 0.4]) {
           const gap = clearance(
             new T.Quaternion().setFromEuler(rotation).invert(),
-            new T.Vector3(side, 1.015 - travel, -1.16),
+            new T.Vector3(side, 1.015 - travel, axle),
           );
           assert.ok(
             gap > 0.003,
             JSON.stringify({ gap, travel, side, rack, damage }),
           );
         }
+        if(rear)continue // Bonnet coverage rays apply to the front only.
         for (const travel of [droop, 0.64, 0.5, 0.45, 0.4])
           for (const x of [-0.12, 0, 0.12]) {
             for (const angle of [-0.45, 0, 0.45]) {
               origin
                 .set(x, radius * Math.cos(angle), radius * Math.sin(angle))
                 .applyEuler(rotation);
-              origin.add(new T.Vector3(side, 1.015 - travel, -1.16));
+              origin.add(new T.Vector3(side, 1.015 - travel, axle));
               if (Math.abs(origin.x) > 0.94) continue;
               const hit = ray.intersectObject(roof)[0];
               assert.ok(

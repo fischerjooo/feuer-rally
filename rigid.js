@@ -493,15 +493,25 @@ export class Rigid {
           const w=(impulse||1e-6)/n
           for(let k=0;k<n;k++){at.addScaledVector(m.solverContactPoint(k),w);weight+=w}
         })
+        let located=true
         if(weight)at.divideScalar(weight)
-        else at.copy(origin)
+        else {
+          // CCD can retire a manifold before force events are drained.
+          // Query this pair at its new pose, then carry the chassis witness
+          // back to the pre-step frame used for the approach velocity.
+          const reach=.01+dt*(new V().copy(velocity).length()+2.2*new V().copy(spin).length())
+          const witness=shape.contactCollider(world.getCollider(id),reach)
+          if(witness)at.copy(witness.point1).sub(body.translation())
+            .applyQuaternion(new Q().copy(body.rotation()).invert()).applyQuaternion(q).add(origin)
+          else {located=false;at.copy(origin)}
+        }
         const lever=at.sub(origin)
         const normal=new V().copy(e.totalForce()).normalize()
         if(normal.dot(lever)>0)normal.negate()
         const approach=Math.max(0,-normal.dot(new V().copy(spin).cross(lever).add(velocity)))
         const work=approach>.5?j*approach:0
         const inverse=q.clone().invert()
-        hits.set(id,{point:lever.applyQuaternion(inverse),normal:normal.applyQuaternion(inverse),work})
+        hits.set(id,{point:lever.applyQuaternion(inverse),normal:normal.applyQuaternion(inverse),located,work})
       }
       if (j > impulse) {
         impulse = j;
@@ -531,7 +541,7 @@ export class Rigid {
       if(this.effects&&this.impacts>prev){
         let strongest
         for(const h of hits.values())if(!strongest||h.energy>strongest.energy)strongest=h
-        if(strongest)this.effects.impact(strongest.point.clone().applyQuaternion(q).add(origin),strongest.energy)
+        if(strongest?.located)this.effects.impact(strongest.point.clone().applyQuaternion(q).add(origin),strongest.energy)
       }
     }else if (impulse > 550 && !this.hit) {
       this.impacts++;
