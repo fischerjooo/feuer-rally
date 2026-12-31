@@ -141,3 +141,9 @@ The rear quarter frame follows the wheel tub. The tyre cylinder cleared the shel
 Cycle the brake button before a stage. Front share is 70%, the original (1.39 + 0.64 × 0.8) / 2.55, or 78%. All share the same 4,650 N·m nominal service torque before ABS and fade. The rear handbrake is independent. Run `node --test balance.test.js interlock61.test.js` for torque, ABS, yaw and reverse checks. Controller replay cycles all splits and verifies pause lockout.
 
 A 120 Hz coast then brake sample on Falkengrat started at 25 m and 20 m/s, coasting for 19 ticks before 66% pedal without ABS. From pedal application to 0.3 m/s, integrated horizontal speed gave 20.40 / 19.98 / 19.76 m dry and 23.57 / 23.61 / 24.17 m wet in ascending front share order. Entry speeds were equal across setups within each surface (18.69 m/s dry and 18.96 wet). These are simulation comparisons, not measured vehicle data or universal setup advice.
+
+### 0.12.30 · Rear differential
+
+The synthetic rear clutch packs vary preload (5, 24 or 52 Nm) and drive/coast locking ramps. Stock retains the original calibration. Run `node --test diff*.test.js` for torque conservation, dissipation, reversal, wet split grip and lift-off at 120/240/480 Hz. At 120 Hz on the wet shoulder launch, Loose increased mean rear wheel speed difference from 1.98 to 6.80 rad/s. Mean lift-off yaw magnitude was 0.279, 0.273 and 0.264 rad/s for Loose, Stock and Tight. The ordering held across rates but the wheel speeds depend on timestep. Below clutch limits the settings can behave alike. These are simulation checks, not measured vehicle data.
+
+Run `node route.mjs 'falke&weather=wet' Tight` or `node route.mjs falke Loose` for alternate stage checks. Omit the last argument for Stock.

@@ -6,6 +6,12 @@ const {point,finish}=await import('./stage.js')
 const {policy}=await import('./driver.js')
 await ready
 const c=createCar()
+if(process.argv[3]){
+ const {rearPacks}=await import("./diff.js")
+ assert.ok(Object.hasOwn(rearPacks,process.argv[3]))
+ c.rearPack=rearPacks[process.argv[3]]
+ console.log("Rear differential",process.argv[3])
+}
 
  let stopped=0,back=0,attempts=0,minU=0,first=null,turn=0
  for(let i=0;i<120*600&&c.s<finish;i++){

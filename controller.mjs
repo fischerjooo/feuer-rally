@@ -87,6 +87,13 @@ try {
     assert.ok((await p.locator("#balance").innerText()).includes(label))
     assert.equal(await focused(),"balance")
   }
+  await tap(15)
+  assert.equal(await focused(),"rearDiff")
+  for(const setting of ["Loose","Tight","Stock"]){
+    await tap(0)
+    assert.equal(await p.locator("#rearDiff").innerText(),"Rear diff · "+setting)
+    assert.equal(await focused(),"rearDiff")
+  }
   await tap(1);
   assert.equal(await focused(), "start");
   await tap(15);
@@ -121,6 +128,7 @@ try {
   await tap(9);
   assert.ok(await visible("#restart"));
   assert.ok(!await visible("#balance"));
+  assert.ok(!await visible("#rearDiff"));
   await tap(13);
   await tap(0);
   assert.match(await p.locator("#stage").innerText(), /Quit/);

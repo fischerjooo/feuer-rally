@@ -1,12 +1,13 @@
 import { inertia } from './tyre.js'
 // Synthetic clutch capacities in wheel-side Nm, followed by drive and coast ramps.
 export const packs = [[36,.17,.07],[12,.10,.04],[24,.18,.08]]
-export function split(w,base,dt,reverse=false){
+export const rearPacks={Stock:packs[2],Loose:[5,.075,.015],Tight:[52,.26,.15]}
+export function split(w,base,dt,reverse=false,rearPack=packs[2]){
  const [lf,lr,rf,rr]=w.map(x=>x.omega)
  const drive=reverse?base<0:base>0
  let loss=0
  function pack(i,slip,input,J){
-  const p=packs[i],cap=p[0]+Math.abs(input)*p[drive?1:2]
+  const p=i===2?rearPack:packs[i],cap=p[0]+Math.abs(input)*p[drive?1:2]
   const transfer=Math.sign(slip)*Math.min(cap,Math.abs(slip)*J/dt)
   loss+=dt*transfer*(slip-.5*dt*transfer/J)
   return transfer
