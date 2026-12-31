@@ -316,14 +316,16 @@ export class Rigid {
         undefined,
         (c) => c.handle === floor.handle,
       );
-      wheel.elapsed=dt;wheel.prior=wheel.travel;wheel.free=false;
+      // Rays sample the pose reached over the previous interval. Handbrake
+      // refinement can change the duration of the upcoming solver step.
+      wheel.travelDt=wheel.elapsed??dt;wheel.elapsed=dt;wheel.prior=wheel.travel;wheel.free=false;
       wheel.travel = hit?.timeOfImpact ?? (this.rig?droop:0.93);
 
       wheel.at=at;wheel.hit=hit?{timeOfImpact:hit.timeOfImpact,normal:hit.normal}:null;
     }
     if(this.rig)for(const [i,w] of this.wheels.entries()){
       // Both sides use the prior axle state, independent of iteration order.
-      const next=rebound(w.prior,this.wheels[i^2].prior,w.travel,dt)
+      const next=rebound(w.prior,this.wheels[i^2].prior,w.travel,w.travelDt)
       if(next<w.travel){
         w.travel=next
         w.hit=null;w.free=true
@@ -332,7 +334,7 @@ export class Rigid {
     for (const [index,wheel] of this.wheels.entries()){
       const {at,hit}=wheel,front=wheel.forward>0
       wheel.jounce=droop-wheel.travel;
-      wheel.rate=wheel.free?(wheel.prior-wheel.travel)/dt:0;
+      wheel.rate=wheel.free?(wheel.prior-wheel.travel)/wheel.travelDt:0;
       wheel.impulse = null;
       wheel.yawImpulse=0;
       wheel.fx = wheel.fy = wheel.load = 0;

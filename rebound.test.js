@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {droop,rebound,potential,spring} from './spring.js'
+import {droop,rebound,potential,spring,support} from './spring.js'
 import {Rigid,ready} from './rigid.js'
 
 test('Free extension balances rebound damping and dissipates stored spring energy',()=>{
@@ -43,4 +43,43 @@ test('One compressed corner extends freely without tyre impulses and reconnects 
   car.reset(25)
   assert.equal(car.wheels[2].travel,undefined)
  }finally{car.dispose()}
+})
+
+test('Handbrake rate transitions use elapsed travel time in both directions',async()=>{
+ await ready
+ const car=new Rigid({rig:true,brushModel:true,finite:true,power:true,lsd:true,steering:true,discs:true})
+ try{
+  car.reset(25)
+  assert.ok(car.recover())
+  const run=car.integrate.bind(car),transitions=[]
+  car.integrate=(dt,input)=>{
+   const w=car.wheels[2],elapsed=w.elapsed
+   if(!elapsed||elapsed===dt)return run(dt,input)
+   // A stored compression just as the road drops away at a rate change.
+   w.travel=.58
+   const expected=car.hubTravel(w)
+   run(dt,input)
+   assert.equal(w.travel,expected)
+   assert.equal(w.rate,(.58-w.travel)/elapsed)
+   assert.ok(w.free&&!w.hit&&w.load===0&&w.fx===0&&w.fy===0)
+   transitions.push([elapsed,dt])
+  }
+  car.step(1/120,{})
+  car.step(1/120,{slide:1})
+  for(let i=0;i<30;i++)car.step(1/120,{})
+  assert.deepEqual(transitions,[[1/120,1/240],[1/240,1/120]])
+ }finally{car.dispose()}
+})
+
+test('Static anti-roll transfer is limited by the lighter spring at all rates',()=>{
+ for(const hz of [120,240,480])for(const low of [.001,.005,.012]){
+  const high=.155
+  assert.ok(5200*(high-low)>spring(low))
+  const load=(x,y)=>support(x,0,y,1/hz,1120*1.39/5.1)
+  const gain=load(high,low)-load(high,high)
+  const loss=load(low,low)-load(low,high)
+  assert.ok(Math.abs(gain-loss)<1e-9&&Math.abs(gain-spring(low))<1e-9)
+  assert.ok(load(low,high)>=0&&load(high,low)<=11000)
+  assert.equal(load(0,high),0)
+ }
 })
