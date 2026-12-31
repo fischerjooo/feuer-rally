@@ -42,3 +42,7 @@ At Falkengrat 3,251 m the next right starts only 16 m beyond the summit. Give cl
 
 ### v0.12.7 · Brake release
 The existing EASE cue read the stopped reverse timer. Track forward service-pedal time on physics ticks and keep the 90 ms tap filter. At 3,490 m on wet Falkengrat (7.61% descent), a 23 m/s approach with 58 reaction ticks and sustained full braking locked all four wheels. A simulated driver releasing 24 ticks after EASE at 3,473.54 m reached turn-in with absolute wheel slip ratios 0.035–0.430. This is one controlled 120 Hz case with ABS off. No pedal input or tyre forces are overridden.
+
+### v0.12.8 · Chassis air resistance
+Apply horizontal quadratic drag once through the centre of mass, including in flight. The synthetic 0.84 kg/m coefficient corresponds to CdA 1.4 m² at 1.2 kg/m³. Previously each of four grounded wheels paid this term as brake torque. Rolling, soil and water resistance remain at the wheels. Expect different coast speeds and stage times. Existing personal records are retained.
+On Falkengrat at 3,451 m, 23 m/s, 120 Hz, full braking on ticks 58–149 with ABS off, first rear slip magnitude below 0.15 after release moved from 1,008 to 725 ms wet and 592 to 458 ms dry. Times are sampled from the release tick. Synthetic tests cover the combined force envelope, release into steering and airborne drag in both directions. No automatic torque or pedal intervention.
