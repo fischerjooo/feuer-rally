@@ -88,3 +88,27 @@ export function bankHeight(i,side,d){
     const [u,a]=points[k-1],[v,b]=points[k]
     return a+(d-u)*(b-a)/(v-u)
   }
+
+// One tile per two metres. Follow each beam independently around bends,
+// with a continuous fold up the face and over its 16 cm cap.
+export function railDistances(at){
+ const sides={}
+ for(const side of [-1,1]){
+  const lengths=sides[side]=new Float32Array(Math.ceil(road.length/2))
+  let previous,total=0
+  for(let t=0;t<road.length;t+=2){
+   const p=road[t],point=at(p,side*(p.width+railFace),.71)
+   if(previous)total+=Math.hypot(point[0]-previous[0],point[1]-previous[1],point[2]-previous[2])
+   lengths[t/2]=total
+   previous=point
+  }
+ }
+ return sides
+}
+export function railUV(uv,distances,side,t,k){
+ uv.push(distances[side][t/2]*.5,k===0?0:k===1?.175:.255)
+}
+export function postUV({position:p,normal:n,uv}){
+ for(let i=0;i<p.count;i++)
+  uv.setXY(i,(n.getX(i)?p.getZ(i):p.getX(i))*.5,(n.getY(i)?p.getZ(i):p.getY(i))*.5)
+}

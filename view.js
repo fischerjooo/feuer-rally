@@ -24,7 +24,7 @@ import {growth as legacyGrowth,habitat,verge,exposed} from "./woodland.js"
 import {section,footing} from "./geology.js"
 import {strip} from "./falke.js"
 import {falke} from "./stage.js"
-import {cutting,bank,bankHeight,beam} from "./verge.js"
+import {cutting,bank,bankHeight,beam,railDistances,railUV,postUV} from "./verge.js"
 import {stone,lift,railFace} from "./obstacle.js"
 import {ratio as rackRatio} from "./rack.js";
 import { vehicle } from "./vehicle.js";
@@ -260,10 +260,11 @@ export function scene(canvas) {
       tri(a[2], a[3], a[0]);
     }
   }
-  function solid(shape, color, x, y, z, angle = 0) {
+  function solid(shape, color, x, y, z, angle = 0, post = false) {
+    if(post)postUV(shape.attributes)
     shape.deleteAttribute("normal");
     const geo = shape.index ? shape.toNonIndexed() : shape;
-    if (geo.attributes.uv) {
+    if (!post && geo.attributes.uv) {
       const uv = geo.attributes.uv;
       for (let j = 0; j < uv.count; j++)
         uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * 2);
@@ -298,6 +299,7 @@ export function scene(canvas) {
       -p.y + d * sin(p.a),
     ];
   }
+  const distances=railDistances(at)
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
   let peaks
   if(falke){
@@ -492,7 +494,7 @@ export function scene(canvas) {
       else if(roadDetail)uv.push(roadU(k,p.gravel),(i+2*j)/9)
       else uv.push(d/3.4,(i+2*j)/6)
     }
-    function slope(side, section, strata=false, lanes=false) {
+    function slope(side, section, strata=false, lanes=false, guard=false) {
       const near = section(i),
         far = section(i + 2);
       for (let n = 1; n < near.length; n++) {
@@ -516,7 +518,8 @@ export function scene(canvas) {
           const [d, h, color] = row;
           const v = at(j ? q : p, side * d, h);
           verts.push(...v);
-          if(lanes)laneUV(n,k,j,d,v[0],v[2]);
+          if(guard)railUV(uv,distances,side,i+2*j,k)
+          else if(lanes)laneUV(n,k,j,d,v[0],v[2]);
           else if(strata)uv.push((i+2*j)/4.8,(v[1]*.66+d*.17)/1.24);
           else uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
@@ -734,9 +737,9 @@ export function scene(canvas) {
             ? 0xe64e27
             : 0xd5cbbb;
       slope(side, (t) => {
-        return beam(t,side,paint)});
+        return beam(t,side,paint)},false,false,true);
       if (i % 6 === 0)
-        solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
+        solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45),0,true);
       if (sierra) {
         const cut = side * sin(i / 122 + 0.45);
         if (cut > 0.15 && i % 4 === 0 && sin(i * 4.1) > -0.67) {
