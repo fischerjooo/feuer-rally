@@ -21,6 +21,9 @@ for(const coarse of [true,false]){
 }
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
 const n=Number(process.env.FRAMES||90)
+// Hold the same mobile budget on both builds. Timestamps and FPS still
+// come from real RAF. Synthetic headroom is only a material cost probe.
+const headroom=process.env.HEADROOM==='1'
 try{
 for(const root of process.argv.slice(2).length?process.argv.slice(2):['.']){
  const code=(await build({stdin:{resolveDir:resolve('.'),contents:`
@@ -72,11 +75,24 @@ for(const root of process.argv.slice(2).length?process.argv.slice(2):['.']){
  }`},bundle:true,write:false,plugins:[{name:'comparison',setup(b){
    b.onLoad({filter:/[.]js$/},a=>{
      const file=resolve(root,a.path.split('/').pop())
+     if(headroom&&a.path===resolve('view.js')){
+       const source=readFileSync(file,'utf8')
+       let contents=source.replace('let budget=observe(0)',
+         'for(let i=0;i<1600;i++)observe(1/60);let budget=observe(0)')
+         .replace('const next=observe(countdown?0:dt)','const next=budget')
+       if(!contents.includes('const next=budget')||!contents.includes('i<1600'))throw Error('Unknown budget hook')
+       if(source.includes('const relief=')){
+         contents=contents.replace('const roadDetail=', 'for(let j=0;j<32;j++)relief?.(budget.level);const roadDetail=')
+         if(!contents.includes('j<32'))throw Error('Unknown relief hook')
+       }
+       return {contents,resolveDir:resolve('.')}
+     }
      if(root!=='.'&&a.path.startsWith(resolve('.')+'/')&&!a.path.includes('/node_modules/')&&existsSync(file))
        return {contents:readFileSync(file,'utf8'),resolveDir:resolve('.')}
    })
  }}]})).outputFiles[0].text
- for(const [width,height,weather] of [[844,390,'wet'],[1280,720,'dry']]){
+ const cases=headroom?[[844,390,'wet'],[844,390,'dry']]:[[844,390,'wet'],[1280,720,'dry']]
+ for(const [width,height,weather] of cases){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width===844,deviceScaleFactor:width===844?2:1})
    page.on('pageerror',e=>{throw e})
    page.on('console',m=>{if(m.type()==='error')throw Error(m.text())})
@@ -84,8 +100,8 @@ for(const root of process.argv.slice(2).length?process.argv.slice(2):['.']){
    await page.goto('https://stage.test/?stage=falke&weather='+weather)
    await page.addScriptTag({content:code})
    const metrics=await page.evaluate(([n,v])=>window.measure(n,v),[n,Number(process.env.CAMERA||0)])
-   console.log(JSON.stringify({root,width,height,weather,...metrics}))
-   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'-'+(root==='.'?'auto':'baseline')+'-'+width+'-'+metrics.view+'.png'})
+   console.log(JSON.stringify({root,headroom,width,height,weather,...metrics}))
+   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'-'+(root==='.'?'auto':'baseline')+'-'+width+'-'+weather+'-'+metrics.view+'.png'})
    await page.close()
  }
 }
