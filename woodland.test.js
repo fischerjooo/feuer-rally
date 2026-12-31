@@ -21,3 +21,31 @@ test('grounded stems keep stand axis, scenery seed and triangle budgets',()=>{
   }
  }
 })
+
+import {verge,exposed,growth as grass} from './woodland.js'
+
+test('bank exposure follows local gradient across the one metre cut threshold',()=>{
+ const bank=h=>[[4,0],[5,h/2],[6,h]]
+ const value=h=>exposed(bank(h),1,.5)
+ assert.equal(value(0),0)
+ assert.equal(value(4),1)
+ assert.ok(value(1.001)>value(.999) && value(1.001)-value(.999)<.002)
+ assert.ok(exposed(bank(1),1,.1)>exposed(bank(1),1,.8))
+})
+
+test('verge drainage darkens existing clumps without moving roots or changing seed',()=>{
+ const sample=damp=>{
+  const [v,c,u]=[[],[],[]],detail=[[],[],[]]
+  let seed=0
+  grass(v,c,u,(_,d,y)=>[d,y,0],{s:1646,h:100,width:4},1,null,
+   {wet:.5,grove:.2,exposure:.4,damp},()=>++seed/80,detail)
+  return {detail,seed}
+ }
+ const dry=sample(0),wet=sample(1)
+ assert.equal(dry.seed,42)
+ assert.equal(wet.seed,dry.seed)
+ assert.equal(dry.detail[0].length,81)
+ assert.deepEqual(dry.detail[0],wet.detail[0])
+ assert.ok(wet.detail[1].every((v,i)=>v>0 && v<dry.detail[1][i]))
+ assert.ok(verge(1646,1,0,3).cover>verge(1646,1,160,3).cover)
+})

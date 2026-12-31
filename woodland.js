@@ -60,19 +60,40 @@ export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
   // Three splayed blades instead of a closed pyramid. Bases intersect
   // the shoulder, with dark roots grading into sunlit tips.
   const width=.09+rand()*.17,phase=rand()*6.28,lean=(rand()-.5)*.18
-  const [x,y,z]=v,tone=wet>.38?[.28,.33,.089]:[.58,.39,.15]
+  const field=verge(p.s,side,p.h,abs(d)-p.width,env.damp)
+  const green=field.green
+  const [x,y,z]=v,tone=[.48-.32*green,.32+.048*green,.104-.044*green]
   for(let k=0;k<3;k++){
    const a=phase+k*2.094,r=width*(.55+rand()*.45)
    const dx=r*cos(a),dz=r*sin(a)
-   const tip=[x+dx*1.19+lean,y+h*(.62+rand()*.59),z+dz*1.19]
+   const tip=[x+dx*1.19+lean,y+h*(.6+.8*field.cover)*(.62+rand()*.59),z+dz*1.19]
    verts.push(x,y-.055,z,x+dx,y-.045,z+dz,...tip)
    uv.push(0,0,.14,0,.07,.12)
    const sun=.84+rand()*.42
-   for(const shade of [.22,.37,sun])for(const channel of tone)colors.push(channel*shade)
+   for(const shade of [.22,.37,sun])for(const channel of tone)colors.push(channel*shade*field.light)
   }
  }
  if(grove>.47&&rand()<.58){
   const d=p.width+4.13
   tuft(at(p,side*d,footing(p.s,side,d)),.87,.44+wet*.86,[.21,.29,.078],6)
  }
+}
+
+// Relative soil moisture and plant cover for the surveyed verge. The
+// broad drainage pattern follows the grove habitat. Smaller patches run
+// across survey rows, so exposed soil does not form a parallel stripe.
+export function verge(t,side,height,d,damp=0){
+ const high=unit(height/163)
+ const patch=sin(.18*t+side*2+d*.83+.8*cos(.36*t-d))
+ const water=unit(.57+.22*cos(t*.032+side)+.18*sin(t*.095)-high*.4+.17*patch)
+ const cover=unit(.39+.5*water-.21*high+.27*patch+.16*cos(.54*t+d))
+ const green=unit(.12+water*.89+.11*patch)
+ return {cover,green,light:1+.14*patch-damp*(.17+.16*water)}
+}
+
+export function exposed(row,k,cover){
+ const a=row[k-1],b=row[k],c=row[k+1]
+ const slope=(max(0,b[1]-a[1])+max(0,c[1]-b[1]))/(c[0]-a[0])
+ const x=unit((slope-.09-.34*cover)/1.12)
+ return x*x*(3-2*x)
 }
