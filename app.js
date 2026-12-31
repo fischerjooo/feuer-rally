@@ -5,7 +5,7 @@ import {bestTime,finishTime} from './records.js'
 import { version } from "./package.json";
 import { updates } from "./update.js";
 import { poll, resetPad, forgetPad } from "./pad.js";
-import { wake, recover, silence, ignition, sample, flush, toggle, isMuted } from "./engine.js";
+import { detent, wake, recover, silence, ignition, sample, flush, toggle, isMuted } from "./engine.js";
 import {
   falke,
   lake,
@@ -167,14 +167,25 @@ function gearMode(){
   button.textContent=manual?(pad?.connected?"Manual · LB / RB":matchMedia("(pointer:coarse)").matches?"Manual ±":"Manual · Q / E"):"Auto gears"
   $("#paddles").hidden=!manual
 }
+const shiftStatus=$("#shiftStatus")
+let shiftTimer
+function feedback(reason=""){
+  clearTimeout(shiftTimer)
+  shiftStatus.textContent=reason
+  if(!reason)return
+  if(reason!=="Shifting")detent()
+  shiftTimer=setTimeout(()=>feedback(),reason==="Shifting"?350:900)
+}
 function selectGear(delta){
   if(mode!=="play"||!manual)return
-  // Simplified stages have no clutch and support countdown gear selection.
-  if(!r.motor){requestGear(r,delta);return}
-  if(!count&&!shift&&!r.motor.cut&&!r.motor.reverse)shift=delta
+  if(count)return
+  if(r.motor.reverse)return feedback("Reverse")
+  if(shift||r.motor.cut)return feedback("Shifting")
+  shift=delta
 }
 const touches=new Map()
 function clear() {
+  feedback()
   shift=0
   touches.clear()
   padChoice = undefined;
@@ -552,12 +563,15 @@ function advance(now){
       count--;
       continue;
     }
-    if(shift){
-      if(manual)requestGear(r,shift)
-      shift=0
-    }
+    const asked=manual&&shift&&requestGear(r,shift)
+    const requested=r.gear
     const len = r.times.length;
     r.step(1 / 120, input);
+    if(shift){
+      // Only the transmission can confirm that the requested ratio engaged.
+      feedback(r.motor.reverse?"Reverse":!asked?"Gear limit":r.motor.gear!==requested?"High RPM":"")
+      shift=0
+    }
     blocked=escapeCue(r,input,1/120)
     draw.observe(r,1/120,blocked)
     backing=draw.backing()
