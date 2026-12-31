@@ -467,7 +467,7 @@ function render(dt) {
     } = backing ? {} : (call = pace(r.s, r.u, call, {
       brake,
       ax: r.ax,
-      held: r.brakeTime,
+      held: r.pedalTime,
       time: r.time,
     }));
   r.manual=manual

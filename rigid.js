@@ -198,6 +198,7 @@ export class Rigid {
       motor:this.power?motor():null,
       gear: 1,
       brakeTime: 0,
+      pedalTime: 0,
       stuck: 0,
       wheels: [-1, 1].flatMap((side) =>
         [1.16, -1.39].map((forward) => ({
@@ -250,6 +251,8 @@ export class Rigid {
     const torque=this.motor?transmit(this,dt,gas*(1-.18*(this.crash?.cooling||0)),brake,manual,slide):null;
     if(this.lsd&&this.motor){this.diff=split(this.wheels,torque,dt,this.motor.reverse);this.diffHeat+=this.diff.loss}
     if(this.motor)brake=this.motor.service;
+    // Forward service braking is independent of the stopped reverse latch.
+    this.pedalTime = brake > .08 && u > 3 ? this.pedalTime + dt : 0;
     const reverse = this.motor?this.motor.reverse:this.brakeTime > 0.5;
     if(this.discs)brakes(this.wheels,reverse?0:brake,slide,dt,this.absEnabled)
     for (const wheel of this.wheels) {
