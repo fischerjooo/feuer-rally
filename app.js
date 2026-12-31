@@ -569,7 +569,7 @@ function advance(now){
     r.step(1 / 120, input);
     if(shift){
       // Only the transmission can confirm that the requested ratio engaged.
-      feedback(r.motor.reverse?"Reverse":!asked?"Gear limit":r.motor.gear!==requested?"High RPM":"")
+      feedback(r.motor.reverse?"Reverse":!asked?"Gear limit":r.motor.gear!==requested?"Overrev risk":"")
       shift=0
     }
     blocked=escapeCue(r,input,1/120)

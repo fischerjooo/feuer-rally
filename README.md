@@ -22,7 +22,7 @@ An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.
 | Recovery menu | R | X / Square |
 | Fullscreen if available | F | On-screen button |
 
-Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message by the gear explains a blocked paddle request. High RPM means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Touch pedals return on disconnect.
+Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message by the gear explains a blocked paddle request. Overrev risk means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Touch pedals return on disconnect.
 
 On Android Chrome open the play link, then choose **Install app** or **Add to Home screen**. Allow one successful online load before playing offline. The update button can queue an update until the finish. For a single-file download, open Feuer-Rally.html in a WebAssembly and WebGL 2 capable browser. Installation and automatic updates require the hosted game.
 

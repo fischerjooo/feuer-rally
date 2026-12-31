@@ -52,13 +52,13 @@ try{
  await p.evaluate(()=>seed(39,3))
  await p.keyboard.down('s')
  await p.keyboard.press('q')
- assert.deepEqual(await tick(),[3,'High RPM'])
+ assert.deepEqual(await tick(),[3,'Overrev risk'])
  await p.keyboard.up('s')
  for(const id of ['Razer Junglecat R (Vendor: 1532 Product: 070a)','XInput']){
   await p.evaluate(id=>{window.sim={id,index:2,mapping:'',connected:true,axes:Array(6).fill(0),buttons:Array.from({length:17},()=>({value:0,pressed:false}))};seed(39,3)},id)
   await tick()
   await p.evaluate(()=>{for(const i of [4,6])sim.buttons[i]={value:1,pressed:true}})
-  assert.deepEqual(await tick(),[3,'High RPM'])
+  assert.deepEqual(await tick(),[3,'Overrev risk'])
   await p.evaluate(()=>{window.sim=null})
   await tick()
  }
