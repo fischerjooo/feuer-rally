@@ -43,3 +43,17 @@ export function bedrock(material,tile){
   }
  }
 }
+
+// Project dipping beds in metres. Evaluate by survey endpoint so the same
+// ledge has identical mineral colour and coordinates on both adjoining faces.
+export function bedding(station,side,y,d,k){
+ const {sin,cos}=Math
+ const fold=sin(station*.036+side)
+ const level=y+.26*d+1.7*fold
+ const joint=station+.29*y+.64*cos(.21*station+side)
+ const deposit=.5+.5*sin(level*1.7+.32*cos(.53*joint))
+ const fissure=.5+.5*cos(.88*joint+.35*level)
+ const oxide=deposit*fissure
+ const shade=(.79+.24*deposit+.21*fissure)*(k===2?.72:k===5?.84:1)
+ return [16384+joint/7.2,level/4.9,shade,oxide]
+}

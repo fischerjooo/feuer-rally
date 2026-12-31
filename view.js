@@ -9,7 +9,7 @@ import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
-import {limestone,bedrock} from './fracture.js'
+import {limestone,bedrock,bedding} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
 import {renderScale} from './resolution.js'
 import {CameraRig} from './camera.js'
@@ -162,7 +162,7 @@ export function scene(canvas) {
   }
   const baked=mobile&&mobile39(staticMat.map,world.fog)
   const fractured=falke && new URLSearchParams(location.search).has("fracture")
-  if(fractured){
+  if(falke){
     const tile=limestone(ink)
     bedrock(staticMat,tile)
     if(baked)bedrock(baked,tile)
@@ -542,28 +542,14 @@ export function scene(canvas) {
               rgb.b+=sky
             }
           }
-          if(fractured && strata && n>=3 && n<=7 && near[7][1]>1){
-            // World-height beds dip across the cut instead of following every row.
-            const station=i+2*j
-            const run=station+.28*h, level=v[1]+.27*d
-            const split=Math.floor((i+.34*h+1.4*sin(i*.14))/4)
-            const ledge=(near[n][1]-near[n-1][1])/(near[n][0]-near[n-1][0])
-            const shelf=ledge<.9 && n>3
-            const tone=.88+.16*sin(i*1.91+n*2.8+(verts.length%18<9?0:2.5))+.17*sin(split*17.2+n*.84)+.11*cos(station*3.4+k*2.1)
-            rgb.setHex(shelf&&sin(i*.43+n+side)>.66?0x8c805c:n===3?0x877562:0xac9987)
-            rgb.multiplyScalar(tone*(n===5?.8:1))
-            uv[uv.length-2]=16384+run/4.9
-            uv[uv.length-1]=(level+17*cos(station*.011+side))/(n===3?1.35:4.7)
-          }
-          else if(strata && n>=3 && n<=7 && near[7][1]>1){
-            // Split bedding planes at erosional joints. Keep all faces on the collision strip.
-            const slice=[1,1,1,.78,1.12,.48,1.03,1.24][n]
-            const block=Math.floor((i+2*sin(i*.18)+n*.8)/6)
-            const fracture=.92+.17*sin(block*43.8+n*.7)+.075*cos(i*4.17+n)
-            rgb.multiplyScalar(slice*fracture)
-            if(n===5||n===6)rgb.lerp(new T.Color(n===5?0x292427:0x857967),n===5?.57:.19)
-            uv[uv.length-2]=(v[0]+v[2])*0.53
-            uv[uv.length-1]=(v[1]-.12*v[2])*1.3
+          if(strata && n>=3 && n<=7 && Math.max(near[7][1],far[7][1])>1){
+            const [u,bed,shade,oxide]=bedding(i+2*j,side,v[1],d,k)
+            uv[uv.length-2]=u
+            uv[uv.length-1]=bed
+            // Exposed grey limestone, rusty fractures and damp drainage below.
+            const damp=rain?1-.24*(1-k/8):1
+            rgb.setRGB(.43+.11*oxide,.39-.056*oxide,.36-.14*oxide)
+              .multiplyScalar(shade*damp)
           }
           if(falke){
             // Direct sunlight disappears behind the rim or tree canopy.

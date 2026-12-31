@@ -115,3 +115,7 @@ Replay wet Falkengrat in Chase at speed, then brake to a stop. Loaded moving whe
 ## Falkengrat skyline · 0.12.24
 
 Inspect the descent around 3,710 m in Chase, Driver and Hood. Three layers of distant relief now separate high headwalls, glacial bowls and foothills. A generated 256 × 128 grayscale pattern modulates the rock faces and fades into valley haze. It uses 128 KiB of RGBA texels before mipmaps and 22.5 KiB of UV coordinates. The existing single distant mesh keeps its triangle count. These camera-relative peaks are scenery only. The terrain probe suite checks the separate drivable surface. Horizon tests check ring continuity, profile winding, weather consistency and neutral texture at the lower skirt.
+
+## Falkengrat limestone · 0.12.25
+
+Compare the parked view around 2,720 m and the descent at 3,710 m. Rock beds follow world elevation and fold along the survey. Rust tint varies around joints, and damp rock darkens more toward the drainage channel. The existing shoulder and cliff triangles share the terrain batch. The joint pattern uses a 128 × 128 RGBA texture (64 KiB before mipmaps). Distant ridges retain their existing texture size and use broken ledges to interrupt long vertical shading. These effects leave collision geometry and road grip unchanged. Run the fracture, horizon and road tests to check material selection and coordinate continuity.

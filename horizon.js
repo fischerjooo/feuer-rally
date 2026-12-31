@@ -25,8 +25,12 @@ function reliefMap(cloud){
   }
   for(let i=0;i<w;i++){
    const slope=row[(i+1)%w]-row[(i+w-1)%w]
-   const ice=Math.max(0,1-3*Math.abs(row[i]) - 2*t)
-   const v=Math.max(0,Math.min(255,177+Math.min(1,(1-t)*2)*((cloud?23:34)*slope+56*ice+9*(row[i]-.65))))
+   const ice=Math.max(0,1-3*Math.abs(row[i])-2*t)
+   // Broken ledges traverse the fall lines. Keep their frequency below
+   // the texel limit and let the mip chain filter distant ridges.
+   const a=i*2*PI/w
+   const seam=sin(t*47+2*sin(6*a)+row[i]*2.7+sin(13*a+t*19))
+   const v=Math.max(0,Math.min(255,177+Math.min(1,(1-t)*2)*((cloud?17:25)*slope+31*ice+11*(row[i]-.65)+seam*(cloud?9:14))))
    const k=4*(j*w+i)
    rgba[k]=rgba[k+1]=rgba[k+2]=v
    rgba[k+3]=255
@@ -95,7 +99,7 @@ export function horizon(cloud){
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
-    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?.75+.25*Math.min(1,t):Math.min(1,.38+t*.75-1.26*(h-.24+layer*.1)+.052*relief))
+    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?.75+.25*Math.min(1,t):Math.min(1,.11+.93*t-.42*(heights[i]-.24+layer*.1)+.025*relief))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){
