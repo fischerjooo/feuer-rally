@@ -933,7 +933,7 @@ export function scene(canvas) {
   }
   }
   if(!falke){signs(0,Infinity);flush()}
-  const { needles, chassis: car, tyres, lamps, wheel, mounts } = vehicle();
+  const { needles, chassis: car, tyres, wheel, mounts } = vehicle(cloud);
   const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
   const hub = new T.Object3D();
   world.add(car, cam);
@@ -1014,8 +1014,7 @@ export function scene(canvas) {
       wheel.material.color.setRGB(1-loss,1-.82*loss,1-.51*loss)
     }
     contactShade.update(car,r.rig?patches:r.wheels,inside)
-    for (const lamp of lamps)
-      lamp.material.color.set(braking ? 0xff3512 : 0xa72012);
+    car.userData.brakes(braking)
     const parent = mounts[inside] || world;
     if (cam.parent !== parent) parent.add(cam);
     const fov=cam.aspect<1?(inside===1?74:77):inside===1?67:60

@@ -5,7 +5,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // Rally & Chill, dist/celica.js Club shell and mirror loft, adapted to
 // Feuer's axle offsets. Metres, front towards -Z. No external paint atlas.
-export function vehicle() {
+export function vehicle(cloud=false) {
   const chassis = new T.Group(),
     lamps = [],
     rigid = [],
@@ -275,13 +275,6 @@ export function vehicle() {
       );
     box(s * 0.207, 0.903, 1.947, 0.065, 0.035, 0.042, alloy);
     box(s * 0.76, 1.505, 1.93, 0.066, 0.012, 0.092, black);
-    const lamp = new T.Mesh(
-      new T.BoxGeometry(0.301, 0.033, 0.018),
-      new T.MeshBasicMaterial(),
-    );
-    lamp.position.set(s * 0.61, 0.77, 2.132);
-    lamps.push(lamp);
-    chassis.add(lamp);
     box(0.475 * s, 1.388, 0.91, 0.097, 0.009, 1.696, red);
     box(0.38 * s, 1.388, 0.91, 0.038, 0.01, 1.696, black);
     box(s * 0.52, 0.607, -2.062, 0.412, 0.105, 0.036, 0xffdf9e);
@@ -374,11 +367,71 @@ export function vehicle() {
       ),
       black,
     );
-  // Fine heated glass traces and a rear wiper on the hatch.
-  for (let j = 0; j < 5; j++)
-    box(0, 0.94 + j * 0.071, 1.955 - j * 0.032, 1.05, 0.004, 0.004, 0x4d4750);
-  rod([-0.39, 0.905, 1.994], [0.22, 0.968, 1.966], 0.013, black);
-  box(0, 1.337, 1.788, 0.51, 0.032, 0.042, red);
+  // Formed hatch glass. The side edges follow the D-C pillar rake.
+  function pane(u,t) {
+    return [u*mix(.727,.572,t),mix(.879,roof,t),
+      mix(tail,roofEnd,t)+.038*(1-u*u)+.038*t*(1-t)]
+  }
+  const sheet=new T.PlaneGeometry(2,1,10,5)
+  const points=sheet.attributes.position
+  for(let i=0;i<points.count;i++)
+    points.setXYZ(i,...pane(points.getX(i),points.getY(i)+.5))
+  sheet.computeVertexNormals()
+  const glass=new T.Mesh(sheet,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{sky:{value:new T.Color(cloud?0xaebdc7:0x87b3ce)}},
+    vertexShader:`
+      varying vec2 st;
+      varying vec3 n,v;
+      void main(){
+        st=uv;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        n=normalMatrix*normal;
+        v=-p.xyz;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      varying vec3 n,v;
+      uniform vec3 sky;
+      void main(){
+        vec3 N=normalize(n),V=normalize(v);
+        vec3 R=reflect(-V,N)*mat3(viewMatrix);
+        float f=.04+.96*pow(1.-clamp(dot(N,V),0.,1.),5.);
+        vec3 env=mix(vec3(.044,.038,.03),sky,smoothstep(.02,.48,R.y));
+        vec2 d=abs(st-.5)-vec2(.43,.365);
+        float seal=smoothstep(.052,.066,length(max(d,0.)));
+        vec3 tint=mix(vec3(.008,.022,.03)+env*(.13+f),vec3(.009,.012,.015),seal);
+        gl_FragColor=vec4(tint,mix(.73+.27*f,1.,seal));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }))
+  glass.name='Hatch'
+  chassis.add(glass)
+  const lifted=(u,t,h)=>{const p=pane(u,t);p[2]+=h;return p}
+  for(let i=-3;i<3;i++)
+    rod(lifted(.16*i,.095+.013*i,.014),lifted(.16*(i+1),.108+.013*i,.014),.009,black)
+  rod([-.21,.89,2.015],lifted(.03,.095,.022),.014,black)
+  box(0,1.35,1.765,1.146,.043,.099,black)
+  box(0,.87,1.974,1.427,.041,.096,black)
+  box(0,1.315,1.814,.55,.068,.054,black)
+  // Recessed stop bar and twin hooked lenses share one emissive draw.
+  const lenses=[]
+  function lens(x,y,z,w,h){
+    lenses.push(new T.BoxGeometry(w,h,.018).translate(x,y,z))
+  }
+  lens(0,1.315,1.845,.505,.039)
+  for(const side of [-1,1]){
+    lens(side*.61,.762,2.137,.306,.049)
+    lens(side*.741,.693,2.137,.044,.089)
+    lens(side*.696,.634,2.137,.134,.029)
+  }
+  const lamp=new T.Mesh(mergeGeometries(lenses),new T.MeshBasicMaterial())
+  lamps.push(lamp)
+  chassis.add(lamp)
+  const fittings=[glass,lamp].map(o=>[o.geometry,o.geometry.attributes.position.array.slice()])
+  chassis.userData.brakes=on=>lamp.material.color.set(on?0xff5529:0x761215)
   exterior=false // Keep harnesses, instruments and rear badge legible.
   for(const side of [-1,1]){
     const x=side*.39
@@ -492,7 +545,7 @@ export function vehicle() {
     shell.geometry.setDrawRange(0,limits[view]??limits[0])
     column.visible=view!==2
     for(const n of needles)n.visible=view!==2
-    for(const lamp of lamps)lamp.visible=!view
+    glass.visible=lamp.visible=!view
   }
   chassis.add(shell);
   const positions = shell.geometry.attributes.position,
@@ -551,9 +604,14 @@ export function vehicle() {
     if (dent)
       for (let i = 0; i < rest.length; i += 3)
         positions.array.set(bend(rest[i], rest[i + 1], rest[i + 2]), i);
-    lamps.forEach((l) =>
-      l.position.set(...bend(Math.sign(l.position.x) * 0.61, 0.77, 2.132)),
-    );
+    for(const [g,original] of fittings){
+      const p=g.attributes.position
+      p.array.set(original)
+      if(dent)for(let i=0;i<original.length;i+=3)
+        p.array.set(bend(original[i],original[i+1],original[i+2]),i)
+      p.needsUpdate=true
+      if(g===sheet)g.computeVertexNormals()
+    }
     positions.needsUpdate = true;
   };
   // Revolve the radial profile around the axle. Draw both faces in one wheel instance.
