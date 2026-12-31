@@ -74,3 +74,11 @@ export function roadMaterial(road,t,k,d,gravel){
   return worn?0x605958:Math.abs(d)>1.42?0xb39876:0x917d69
  return gravel?(worn?0xa98660:0xc6a579):(worn?0x474955:0x565963)
 }
+
+// Low reuses the mineral sampler. Bake variation into the two wheel
+// paths and crumbly margins once per surveyed vertex, including joins.
+export function wear(t,k){
+ if(k===5||k===9)return .84+.13*Math.sin(t*.39+k)+.07*Math.cos(t*.76)
+ if(k===3||k===11)return .81+.15*Math.cos(t*1.21+k)
+ return 1
+}
