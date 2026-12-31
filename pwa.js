@@ -120,6 +120,7 @@ try {
     .locator('meta[name="version"][content="9.9.9"]')
     .waitFor({ state: "attached" });
   await menu.locator("#start").waitFor();
+  await menu.waitForFunction(()=>document.querySelector("#info")?.textContent.includes("SIERRA ROJA"));
   assert.match(await menu.locator("#info").innerText(), /SIERRA/);
   assert.equal(await menu.evaluate(() => localStorage.feuerBest), "145");
   assert.equal(reloads, 1);

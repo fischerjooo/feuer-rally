@@ -17,6 +17,7 @@ try{
    Object.defineProperty(navigator,'getGamepads',{value:()=>[null,null,device]})
  })
  await p.goto('https://lab.test/?stage=falke')
+ await p.waitForFunction(()=>document.querySelector("#info")?.textContent.includes("FALKENGRAT"))
  await p.locator('#weather').tap();await p.waitForURL('**/*weather=wet');await p.waitForFunction(()=>document.querySelector('#info').innerText.includes('4:45'))
  await p.locator('#start').tap()
  await p.keyboard.down('w')

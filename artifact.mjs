@@ -59,3 +59,11 @@ try {
  assert.deepEqual(errors,[])
  console.log('Falkengrat touch, speed and restart passed',version)
 }finally{await browser.close()}
+
+// The standalone artifact is CI-generated. Reject any drift on a second build.
+if(!process.env.GAME_URL){
+ const before=['Feuer-Rally.html','site/index.html','site/sw.js'].map(f=>[f,read(f)])
+ const {execFileSync}=await import('node:child_process')
+ execFileSync(process.execPath,['build.js'])
+ for(const [path,expected] of before)assert.ok(read(path).equals(expected),path+' build drift')
+}
