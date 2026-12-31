@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {surfaceTile,roadU,pavement} from './road87.js'
+import {poolReturn,surfaceTile,roadU,pavement} from './road87.js'
 import {strip} from './falke.js'
 import {bedrock} from './fracture.js'
 
@@ -65,4 +65,24 @@ test('Phone wear varies only at surveyed wheel paths and edge vertices',async()=
   })
  }
  assert.deepEqual(samples.flatMap((set,k)=>set.size>1?[k]:[]),[3,5,9,11])
+})
+
+test('Pooled highlights stay bounded and keep both shoulder endpoints unchanged',()=>{
+ for(const width of [3.2,4]){
+  for(let i=46;i<=100;i++){
+   const pool=i/100
+   const original=(pool-.46)**2*.29
+   for(const d of strip({width})){
+    const pavement=poolReturn(pool,{width,gravel:false},d)
+    const gravel=poolReturn(pool,{width,gravel:true},d)
+    if(Math.abs(d)>=width){
+     assert.equal(pavement,original)
+     assert.equal(gravel,original)
+    }else{
+     assert.ok(pavement>=gravel&&gravel>=original&&pavement<.158)
+     if(i>46)assert.ok(pavement>gravel&&gravel>original)
+    }
+   }
+  }
+ }
 })
