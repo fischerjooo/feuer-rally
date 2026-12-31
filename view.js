@@ -11,7 +11,7 @@ import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
 import {limestone,bedrock,bedding,packBeds} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
-import {renderScale} from './resolution.js'
+import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
 import {crew} from './crew.js'
 import {trails} from './particles.js'
@@ -48,22 +48,21 @@ export function scene(canvas) {
     cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
   const growth=new URLSearchParams(location.search).has("canopy")?canopy:legacyGrowth
   const requested=new URLSearchParams(location.search).get("quality")
-  const quality=requested==="mobile"?"low":["low","detail","balanced"].includes(requested)?requested:(matchMedia("(pointer: coarse)").matches?"low":"balanced")
+  const {small:lean,observe,capacity}=graphics({preset:requested,coarse:matchMedia("(pointer: coarse)").matches,
+    cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,dpr:devicePixelRatio})
   const mobile=requested==="mobile"
-  const lean=mobile||quality==="low"
-  const adapt=renderScale(lean)
-  let scale=adapt(0);
+  const quality=lean?"low":requested==="detail"?"detail":"balanced"
+  let budget=observe(0)
   // The browser retains the last presented canvas until it is redrawn or resized.
   let stationary = null;
-  const invalidate = () => { stationary = null; };
+  const invalidate = () => { stationary = null; observe(0); };
   canvas.addEventListener("webglcontextrestored", invalidate);
   document.addEventListener("visibilitychange", invalidate);
   function resize() {
     invalidate();
-    renderer.setPixelRatio(
-      scale * Math.min(1, Math.sqrt(950000 / (innerWidth * innerHeight))),
-    );
-    renderer.setSize(innerWidth, innerHeight, false);
+    const pixel=ratio(innerWidth,innerHeight,budget.scale)
+    if(canvas.width!==Math.floor(innerWidth*pixel)||canvas.height!==Math.floor(innerHeight*pixel))
+      renderer.setDrawingBufferSize(innerWidth,innerHeight,pixel)
     cam.aspect = innerWidth / innerHeight;
     cam.fov = cam.aspect < 1 ? 77 : 60;
     cam.updateProjectionMatrix();
@@ -940,7 +939,7 @@ export function scene(canvas) {
   const glass=falke&&rain&&!minutes&&!matchMedia('(prefers-reduced-motion: reduce)').matches?windshield(car,lean):null
   const gauges=cluster(car)
   const animate=crew(car,wheel)
-  const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0)
+  const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
   const draw=(r, inside, dt, braking, countdown=false) => {
@@ -949,10 +948,10 @@ export function scene(canvas) {
     if(falke)stream(r.s)
     if(countdown && stationary?.run===r && stationary.view===inside &&
        stationary.brake===!!braking && stationary.manual===r.manual) return
-    const nextScale=adapt(countdown?0:dt)
-    if(nextScale!==scale){scale=nextScale;resize()}
+    const next=observe(countdown?0:dt)
+    if(next!==budget){budget=next;resize()}
     for (const { mesh, atS, fine } of chunks) {
-      if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>(lean?93:158)?fine:0))
+      if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>budget.detail?fine:0))
       mesh.renderOrder = abs(atS - r.s);
       mesh.visible = mesh.renderOrder < (lean&&falke?200:265);
     }
@@ -1034,17 +1033,17 @@ export function scene(canvas) {
     }
     car.userData.cutaway(inside)
     cam.getWorldPosition(peaks.position);
-    drawTrail(r,cam,inside)
+    drawTrail(r,cam,inside,budget.particles)
     basin.position.x = r.x;
     basin.position.z = -r.y;
     car.userData.range(cam.position.distanceTo(car.position),lean);
     if(falke)trimTerrain(cam)
     renderer.render(world, cam);
     stationary=countdown ? {run:r,view:inside,brake:!!braking,manual:r.manual} : null;
-    if(r.audit14)r.audit14(renderer,world)
+    if(r.audit14)r.audit14(renderer,world,budget)
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
-  draw.resetCamera=()=>{rig.owner=null}
+  draw.resetCamera=()=>{rig.owner=null;observe(0)}
   draw.cleanBody=()=>car.userData.roadFilm.fill(0)
   draw.observe=(r,dt,blocked)=>{
     rig.tick(r,dt,blocked)
