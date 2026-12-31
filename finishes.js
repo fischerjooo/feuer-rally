@@ -55,8 +55,15 @@ export function paint(){
  const film=m.userData.roadFilm=new Float32Array(4)
  m.onBeforeCompile=s=>{
   s.uniforms.roadFilm={value:film}
-  s.vertexShader='attribute vec4 finish; varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoat=finish; localP=position; upward=normal.y;')
-  s.fragmentShader='uniform vec4 roadFilm; varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.fragmentShader
+  s.vertexShader='uniform vec4 roadFilm; attribute vec4 finish; varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoat=finish; localP=position; upward=normal.y;'+
+   `if(finish.a>0.){
+        // Rear wake spreads inward. Keep the flanks biased toward the nearest wheel.
+        vec2 side=mix(roadFilm.xy,roadFilm.zw,smoothstep(-.54,.54,localP.x));
+        float pickup=mix(side.x,side.y,smoothstep(-1.16,1.39,localP.z));
+        float plume=.34+.55*abs(localP.x)+.19*smoothstep(1.4,1.9,localP.z);
+        coat.a=clamp(coat.a*(.16+pickup*2.6*plume),0.,1.);
+   }`)
+  s.fragmentShader='varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
       // Bonnet surfaces are double-sided and mirrored. Darken the exposed underside.
       bool liner=localP.z<-.72 && localP.y>.62 && abs(localP.x)<.712 && coat.r>.28 && (gl_FrontFacing?upward:-upward)<-.12;
@@ -65,12 +72,7 @@ export function paint(){
       else if(coat.a>0.0){
         vec3 cell=floor(localP*104.);
         float fleck=fract(dot(fract(cell*.1031),fract(cell.yzx*.0973))*47.);
-        // Rear wake spreads inward. Keep the flanks biased toward the nearest wheel.
-        vec2 side=mix(roadFilm.xy,roadFilm.zw,smoothstep(-.54,.54,localP.x));
-        float pickup=mix(side.x,side.y,smoothstep(-1.16,1.39,localP.z));
-        float plume=.34+.55*abs(localP.x)+.19*smoothstep(1.4,1.9,localP.z);
-        float wash=clamp(coat.a*(.16+pickup*2.6*plume),0.,1.);
-        mud=wash*(.30+.68*smoothstep(.42,.86,fleck));
+        mud=coat.a*(.33+.63*step(.59,fleck));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.085,.038),mud);
       }`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=liner?.96:mix(coat.g,.94,mud);')
