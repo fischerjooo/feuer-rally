@@ -147,3 +147,9 @@ A 120 Hz coast then brake sample on Falkengrat started at 25 m and 20 m/s, coast
 The synthetic rear clutch packs vary preload (5, 24 or 52 Nm) and drive/coast locking ramps. Stock retains the original calibration. Run `node --test diff*.test.js` for torque conservation, dissipation, reversal, wet split grip and lift-off at 120/240/480 Hz. At 120 Hz on the wet shoulder launch, Loose increased mean rear wheel speed difference from 1.98 to 6.80 rad/s. Mean lift-off yaw magnitude was 0.279, 0.273 and 0.264 rad/s for Loose, Stock and Tight. The ordering held across rates but the wheel speeds depend on timestep. Below clutch limits the settings can behave alike. These are simulation checks, not measured vehicle data.
 
 Run `node route.mjs 'falke&weather=wet' Tight` or `node route.mjs falke Loose` for alternate stage checks. Omit the last argument for Stock.
+
+### 0.12.31 · AWD handbrake
+
+Run `node --test handDrive.test.js` for mirrored wet and dry entries at 120, 240 and 480 Hz. A simulated rear disconnect routes torque through the front axle, reflecting the same weights into clutch speed, inertia and work. A linear 150 ms return approximates hydraulic engagement. There is no direct yaw input.
+
+At 12 m/s and 35% throttle in the wet, both rear wheels locked for 36–37 of 48 samples during a 400 ms pull, previously zero. Dry lock onset varies with timestep. A 550 ms dry pull produced 26, 19 and 16 locked samples at the three respective rates, sampled at 120 Hz. All recovered with countersteer. This is synthetic calibration without hardware or real-car validation.

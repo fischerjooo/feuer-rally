@@ -14,7 +14,12 @@ export function shiftReady(rpm,g,axle){
 }
 export function transmit(c,dt,gas,brake,manual,hand=false){
  const e=c.motor,{I,eff,gears,final}=spec
- const axle=c.wheels.reduce((s,w)=>s+w.omega,0)/4
+ // Hydraulic rear disconnect. Restore pressure over 150 ms after release.
+ const bias=e.disconnect=c.lsd?(hand?1:Math.max(0,(e.disconnect||0)-dt/.15)):0
+ const axle=c.wheels.reduce((s,w)=>s+w.omega,0)/4+
+   bias*(c.wheels[0].omega+c.wheels[2].omega-c.wheels[1].omega-c.wheels[3].omega)/4
+ // Reflect the same axle weights into clutch inertia and kinetic work.
+ const reflected=1+bias*bias
  e.hold=!hand&&brake>.5&&gas<.05&&Math.abs(c.u)<.35?e.hold+dt:0
  if(e.hold>=.5-1e-9)e.reverse=true
  if(hand||gas>.05||brake<=.05)e.reverse=false
@@ -42,11 +47,11 @@ export function transmit(c,dt,gas,brake,manual,hand=false){
  const slip=free-axle*ratio
  const efficiency=slip*ratio*axle>=0?eff:1/eff
  const cap=e.cut||e.stalled||(throttle===0&&axle*ratio<free)?0:spec.capacity*unit((e.rpm-900)/900)*unit((spec.shift-e.cut)/spec.shift)
- const j=Math.max(-cap*dt,Math.min(cap*dt,slip/(1/I+ratio**2*efficiency/(4*inertia))))
+ const j=Math.max(-cap*dt,Math.min(cap*dt,slip/(1/I+ratio**2*efficiency*reflected/(4*inertia))))
  const out=j*ratio*efficiency/4
  e.work+=(free**2-e.w**2)*I/2
  e.w=free-j/I
- e.heat+=I*(free**2-e.w**2)/2-4*out*(axle+out/(2*inertia))
+ e.heat+=I*(free**2-e.w**2)/2-4*out*(axle+out*reflected/(2*inertia))
  e.rpm=e.w/rad
  if(e.rpm<450)e.stalled=true
  if(e.rpm>850)e.stalled=false
