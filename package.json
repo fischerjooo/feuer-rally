@@ -19,5 +19,5 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2"
   },
-  "version": "0.12.20"
+  "version": "0.12.21"
 }

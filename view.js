@@ -1,3 +1,4 @@
+import {mineralBase,packRGB} from './terrainBuffers.js'
 import {windshield} from './windshield.js'
 import {cluster,speedAngle,tachAngle} from './cluster.js'
 import {skyline} from './sunlight.js'
@@ -97,11 +98,7 @@ export function scene(canvas) {
   const grain = document.createElement("canvas");
   grain.width = grain.height = 128;
   const ink = grain.getContext("2d");
-  for (let i = 0; i < 16384; i++) {
-    const tone = 145 + Math.floor(110 * rand());
-    ink.fillStyle = "rgb(" + tone + "," + tone + "," + tone + ")";
-    ink.fillRect(i % 128, i >> 7, 1, 1);
-  }
+  mineralBase(ink,rand)
   for (let i = 0; i < 330; i++) {
     ink.fillStyle = i % 3 ? "#625c53" : "#fff9db";
     ink.fillRect(rand() * 128, rand() * 128, rand() * 2 + 0.6, 1.4);
@@ -190,16 +187,7 @@ export function scene(canvas) {
     geo.deleteAttribute("normal");
     if(baked&&atS)bake39(geo,sun,skyLight)
     const colors = geo.attributes.color.array;
-    geo.setAttribute(
-      "color",
-      new T.Uint8BufferAttribute(
-        Uint8Array.from(colors, (c) =>
-          Math.round(255 * Math.max(0, Math.min(1, c))),
-        ),
-        3,
-        true,
-      ),
-    );
+    geo.setAttribute("color",new T.BufferAttribute(packRGB(colors),3,true))
     let blocks
     if(pack&&atS){
       blocks=blocksFor(geo.attributes.position)
