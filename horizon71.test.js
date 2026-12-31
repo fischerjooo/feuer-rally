@@ -22,3 +22,27 @@ test('Falkengrat relief is stable across lighting and wraps without cracks or fo
  }
  assert.equal(face,ix.length)
 })
+test('ridge texture stays continuous around each ring and fades into neutral valley haze',()=>{
+ const clear=horizon(false),overcast=horizon(true)
+ const map=clear.material.map,uv=clear.geometry.attributes.uv
+ assert.ok(map.generateMipmaps)
+ assert.equal(map.image.data.byteLength,131072)
+ assert.equal(uv.array.byteLength,23040)
+ assert.deepEqual(uv.array,overcast.geometry.attributes.uv.array)
+ assert.notDeepEqual(map.image.data,overcast.material.map.image.data)
+ for(const mesh of [clear,overcast]){
+  const {data,width}=mesh.material.map.image
+  for(let i=data.length-width*4;i<data.length;i+=4){
+   assert.ok(Math.abs(data[i]*mesh.material.color.r/255-1)<1e-6)
+  }
+ }
+ let offset=0
+ for(const n of [240,192,144]){
+  for(let j=0;j<5;j++,offset+=n)for(let i=0;i<n;i++){
+   const k=offset+i
+   assert.ok(Math.abs(uv.getX(k)-uv.getX(offset+(i+1)%n))<.06)
+   if(j===4)assert.equal(uv.getY(k),1)
+   else assert.ok(uv.getY(k)<=uv.getY(k+n))
+  }
+ }
+})
