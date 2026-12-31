@@ -1,6 +1,6 @@
-# Feuer Rally · 0.12.41
+# Feuer Rally · 0.12.42
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.41) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.42) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 
@@ -34,7 +34,7 @@ Pull the handbrake to disconnect rear drive while keeping power at the front. Re
 
 Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message by the gear explains a blocked paddle request. Overrev risk means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Touch pedals return on disconnect.
 
-On Android Chrome open the play link, then choose **Install app** or **Add to Home screen**. Allow one successful online load before playing offline. The update button can queue an update until the finish. For a single-file download, open Feuer-Rally.html in a WebAssembly and WebGL 2 capable browser. Installation and automatic updates require the hosted game.
+On Android Chrome open the play link, then choose **Install app** or **Add to Home screen**. Allow one successful online load before playing offline. Choose **Update now** (U on keyboard or D-pad Up while driving) to reload immediately, even during a run. An unfinished time is discarded. Completed records, settings and stage selection stay intact. For a single-file download, open Feuer-Rally.html in a WebAssembly and WebGL 2 capable browser. Installation and automatic updates require the hosted game.
 
 ## Build
 

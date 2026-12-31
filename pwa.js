@@ -95,16 +95,8 @@ try {
     await p.locator("#clock .version").innerText(),
     "v" + JSON.parse(read("version.json")).version,
   );
-  assert.match(await button.innerText(), /after finish.*9.9.9/i);
+  assert.match(await button.innerText(), /Update now.*9.9.9/i);
   await p.screenshot({ path: "/tmp/frUpdate.jpg" });
-  await button.tap();
-  assert.match(await button.innerText(), /Cancel/);
-  await p.locator("#pause").tap();
-  await p.screenshot({ path: "/tmp/frPause.jpg" });
-  await p.keyboard.press("u");
-  assert.match(await button.innerText(), /after finish/i);
-  await p.locator("#start").tap();
-  assert.ok(await p.locator("#hud").isVisible());
   const menu = await ctx.newPage();
   const cdp = await ctx.newCDPSession(menu);
   await cdp.send("Emulation.setEmulatedMedia", {
@@ -113,10 +105,49 @@ try {
   await menu.goto(url + "?stage=sierra");
   await menu.locator("#update").waitFor();
   await menu.screenshot({ path: "/tmp/frMenu.jpg" });
-  let reloads = 0;
-  menu.on("framenavigated", (frame) => {
-    if (frame === menu.mainFrame()) reloads++;
+  const counts = new Map();
+  for (const page of [menu,p]) {
+    counts.set(page,0);
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) counts.set(page,counts.get(page)+1);
+    });
+  }
+  await p.bringToFront();
+  await p.evaluate(()=>{
+    localStorage['fr-rigid-v1-falke14']='365';
+    localStorage.feuerRigidSequential='1';
   });
+  if (await p.locator('#hud').isHidden()) await p.locator('#start').tap();
+  await p.keyboard.down('w');
+  await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>3);
+  await p.keyboard.up('w');
+  await ctx.setOffline(true);
+  // Delay delivery to verify that a second input cannot recover or navigate
+  // during activation. Forward the original message to the real waiting worker.
+  await p.evaluate(()=>{
+    const post=ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage=function(msg,...args){
+      if(msg!=="apply")return post.call(this,msg,...args);
+      window.requests=(window.requests||0)+1;
+      window.deliver=()=>post.call(this,msg,...args);
+    };
+  });
+  await button.tap();
+  assert.ok(await button.isDisabled());
+  assert.ok(await p.locator('#menu').evaluate(el=>el.inert));
+  await p.keyboard.press('u');
+  await p.keyboard.press('t');
+  await p.keyboard.press('t');
+  assert.equal(await p.evaluate(()=>window.requests),1);
+  assert.equal(p.url(),url);
+  await p.evaluate(()=>window.deliver());
+  await p.locator('meta[name="version"][content="9.9.9"]').waitFor({state:'attached'});
+  await p.waitForFunction(()=>document.querySelector('#info')?.innerText.includes('FALKENGRAT'));
+  assert.equal(counts.get(p),1);
+  assert.equal(counts.get(menu),0);
+  assert.deepEqual(await p.evaluate(()=>[localStorage['fr-rigid-v1-falke14'],localStorage.feuerRigidSequential]),['365','1']);
+  assert.ok(await button.isHidden());
+  await menu.bringToFront();
   await menu.locator("#update").tap();
   await menu
     .locator('meta[name="version"][content="9.9.9"]')
@@ -125,10 +156,10 @@ try {
   await menu.waitForFunction(()=>document.querySelector("#info")?.textContent.includes("SIERRA ROJA"));
   assert.match(await menu.locator("#info").innerText(), /SIERRA/);
   assert.equal(await menu.evaluate(() => localStorage.feuerBest), "145");
-  assert.equal(reloads, 1);
+  assert.equal(counts.get(menu), 1);
   assert.ok(await menu.locator("#update").isHidden());
   assert.ok(await p.locator("#update").isHidden());
-  assert.ok((await p.locator('meta[content="9.9.9"]').count()) === 0);
+  assert.equal(counts.get(p),1);
   assert.equal(await menu.evaluate(()=>document.activeElement.id),"start");
   await menu.keyboard.press('Enter');
   await menu.locator('#hud').waitFor();

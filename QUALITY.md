@@ -8,7 +8,7 @@ Run `npm run verify` from a clean checkout after installing dependencies as desc
 
 - `npm test` exercises the shipping car's load transfer and per-wheel contact forces, brush tire saturation, wet contact, brake interlocks, steering, impacts, camera and inputs. The terrain check samples 87,104 triangles against the Rapier floor. Test output includes four-wheel launch and braking telemetry.
 - `node artifact.mjs` checks the unmodified release HTML in Chromium. It observes native WASM exports for the physics pipeline and rigid bodies, drives with touch, checks speed and distance and restarts. Frame gaps are report-only RAF observations on software Chromium, not measured presentation latency.
-- `node pwa.js` checks scope, installability, update deferral, activation, offline startup and stage routing. Controller tests use simulated Gamepad API devices. The finish fixture seeds only the final six metres in a separate test bundle and checks the finish screen, best time and reload.
+- `node pwa.js` checks scope, installability, immediate updates while driving and in the menu, single reload, offline startup and stage routing. Controller tests use simulated Gamepad API devices. The finish fixture seeds only the final six metres in a separate test bundle and checks the finish screen, best time and reload.
 - `npm run routes` drives all four complete courses plus wet Falkengrat with controlled inputs at 120 Hz. The route driver is test-only. These are simulator finishes, not human lap times. `node --expose-gc reset.mjs` compares repeated resets at 120, 240 and 480 Hz on the same host and build. Cross-device bit-identical results are not assumed.
 
 ## Source map

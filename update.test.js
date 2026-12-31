@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { updates } from "./update.js";
 
-test("queue only applies after finish, and cannot reload a new race", async (t) => {
+test("Immediate update handles failed messages, timeout, repeat taps and duplicate activation", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   const sw = new EventTarget(),
     reg = new EventTarget(),
@@ -14,8 +14,7 @@ test("queue only applies after finish, and cannot reload a new race", async (t) 
   globalThis.document = doc;
   globalThis.window = new EventTarget();
   let applies = 0,
-    reloads = 0,
-    mode = "play";
+    reloads = 0;
   globalThis.location = { reload: () => reloads++ };
   Object.defineProperty(navigator, "serviceWorker", {
     value: sw,
@@ -26,7 +25,7 @@ test("queue only applies after finish, and cannot reload a new race", async (t) 
   reg.waiting = {
     postMessage(msg, ports) {
       if (msg === "version") ports[0].postMessage("2");
-      if (msg === "apply") applies++;
+      if (msg === "apply" && ++applies === 1) throw new Error("Unavailable");
     },
   };
   const shown = new Promise((resolve) => {
@@ -41,25 +40,27 @@ test("queue only applies after finish, and cannot reload a new race", async (t) 
     });
   });
   let lost=true;
-  const refresh = updates(() => mode, () => lost);
+  const refresh = updates(() => lost);
   await shown;
-  assert.match(button.textContent, /after finish/);
+  assert.match(button.textContent, /Update now/);
   assert.equal(start.disabled,true);
   button.onclick();
-  assert.equal(start.disabled,true);
-  mode = "paused";
-  refresh();
-  assert.equal(applies, 0);
+  assert.match(button.textContent, /Retry update/);
   lost=false;
   refresh();
   assert.equal(start.disabled,false);
-  mode = "finish";
-  refresh();
-  refresh();
-  assert.equal(applies, 1);
-  assert.equal(start.disabled, true);
-  mode = "play";
+  button.onclick();
+  button.onclick();
+  assert.equal(applies,2);
+  assert.equal(start.disabled,true);
+  t.mock.timers.tick(15000);
+  assert.equal(start.disabled,false);
+  assert.equal(reloads,0);
+  button.onclick();
+  assert.equal(applies,3);
   sw.dispatchEvent(new Event("controllerchange"));
-  assert.equal(reloads, 0);
-  assert.equal(start.disabled, false);
+  sw.dispatchEvent(new Event("controllerchange"));
+  button.onclick();
+  assert.equal(reloads,1);
+  assert.equal(applies,3);
 });

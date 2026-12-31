@@ -56,7 +56,16 @@ let keys = {},
   message = "",
   ttl = 0,
   best = 0;
-const refreshUpdate = updates(() => mode, () => graphicsLost);
+let updating = false;
+const refreshUpdate = updates(() => graphicsLost, (busy) => {
+  updating = busy;
+  // Stop immediately without advancing a partial run over the finish line.
+  if (busy && mode === "play") {
+    mode = "paused";
+    menu();
+  }
+  $("#menu").inert = busy;
+});
 for (const label of document.querySelectorAll(".version"))
   label.textContent = "v" + version;
 const full = $("#fullscreen");
@@ -196,6 +205,7 @@ function clear() {
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
+  if (updating) return;
   pad = poll(false, mode === "play");
   if (
     pad.changed ||
@@ -408,6 +418,7 @@ function audioLabel(){
 mute.onclick=()=>{toggle();audioLabel()}
 audioLabel()
 window.onkeydown = (e) => {
+  if (updating) return;
   if(e.code==="KeyM"&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey)mute.click()
   if (
     e.code === "KeyF" &&
