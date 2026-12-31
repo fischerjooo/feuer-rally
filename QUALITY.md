@@ -212,3 +212,9 @@ Software Chromium at 844×390 CSS with three simulation ticks per draw, two runs
 Falkengrat uses the existing pooled-water mask at terrain preparation. Sealed paths return more skylight than porous gravel. This is a baked approximation. No new shader, texture, draw or physics change. The explicit Mobile path stays unchanged. All 18 dry Auto images matched across Chase, Driver and Hood at 40 and 3470 m through low, intermediate and high detail.
 
 Chromium SwiftShader, 844×390 CSS, three 120 Hz ticks per submitted frame, two trials per arm with eight warmup frames omitted. Wet p95 frame gaps in ms for 0.12.37 → candidate were 283 → 193 during forced adaptive transitions, 170 → 114 on gravel and 132 → 160 on asphalt. Repeating asphalt with the candidate first and last yielded 298 → 178. The ordering sensitivity precludes a speed claim. Peak moving gravel counts stayed at 16 draws, 32,353 triangles, four textures and nine programs. Physical phone performance remains unverified.
+
+### 0.12.39 · Falkengrat forest
+
+Default stands share the existing flared trunks and habitat-dependent crowns. Tree positions, grass seeds, terrain visibility and physics stay unchanged. Fir triangles fall from 46 to 42 and broadleaf from 76 to 69. All 72 indexed versus flat image pairs matched across 40, 520 and 3470 m, three cameras, two detail states, wet and dry at 844×390 and 1280×720. Changed packing occasionally exposes one extra batch in static views.
+
+SwiftShader moving Auto trials used two serial runs per build per size, with reversed order across sizes and 90 measured frames per run. Wet phone median/p95/p99 frame gaps in ms were 148/408/646 → 104/319/593. Dry desktop was 300/524/653 → 253/474/679. Both peaked at 14 draws. Submitted triangle peaks fell from 33,983 to 33,321 and 42,113 to 41,243. Frame tails vary and physical phone performance remains unverified.

@@ -1,3 +1,4 @@
+import {tree} from './canopy.js'
 import {road} from './stage.js'
 import {footing} from './geology.js'
 const {sin,cos,abs,max,min}=Math
@@ -27,29 +28,7 @@ export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
   const tip=[x+lean,y+h,z+.14*r]
   for(let j=0;j<n;j++)tri(ring[j],ring[(j+1)%n],tip,tone,.56+.33*cos(start+j*6.28/n)+.22*rand())
  }
- if(stand){
-  const {d,base,h}=stand
-  const [x,y,z]=at(p,d,base)
-  const deciduous=wet>.46&&exposure<.69
-  const stem=[.14,.073,.035]
-  tuft([x,y-.45,z],.24,h*.89,stem,4)
-  if(deciduous){
-   const leaf=rand()<.25?[.38,.32,.062]:[.19,.34,.066]
-   for(let j=0;j<6;j++){
-    const a=j*2.4,b=j===5?0:.17*h
-    const branch=[x+b*cos(a),y+h*(.5+.049*j),z+b*sin(a)]
-    tri([x-.085,y+h*.3,z],[x+.085,y+h*.31,z],branch,stem,.75)
-    tuft(branch,h*(.19+.07*rand()),h*(.22+.11*rand()),leaf,6)
-    tuft(branch,h*.17,-h*.15,leaf,5)
-   }
-  }else{
-   const tone=exposure>.68?[.055,.137,.107]:[.044,.16,.078]
-   for(let j=0;j<6;j++){
-    const r=h*(.21-j*.022)*(.76+.4*rand())
-    tuft([x+j*.04,y+h*(.22+j*.116),z],r,h*.29,tone,7)
-   }
-  }
- }
+ if(stand)tree(tri,at,p,stand,env,rand)
  ;[verts,colors,uv]=detail
  const grasses=1+Math.floor(4*wet+grove*3)
  for(let j=0;j<grasses;j++){
