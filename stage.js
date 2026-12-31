@@ -203,7 +203,10 @@ export function pace(s, u, previous, pedal) {
   const next = notes[i + 1];
   const linked = turning && next && next.start - s <= 105 ? next : null;
   const target = linked || current;
-  const hazard = hazards.find((h) => h.s > s && h.s - s <= 60);
+  const hazard = hazards.find((h) => h.s > s && h.s <= s + (
+    h.label === "CREST" && target.start > h.s && target.start - h.s < 1.8*u
+      ? clamp(4.1*u,60,180) : 60
+  ));
   // Allow a short lift before braking on a link. Hold advice through small
   // speed fluctuations, but release immediately after slowing or passing entry.
   const held =
