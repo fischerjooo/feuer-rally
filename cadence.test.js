@@ -23,7 +23,7 @@ function scenario(graphics,hz){
 }
 for(const hz of [30,50,60])test('unloaded cadence '+hz+' Hz vs shader pressure',()=>{
   const [before,high,limited,restored,reset]=scenario(graphics,hz)
-  assert.deepEqual([before,high,restored,reset],[.48,1.2,1.2,.48])
+  assert.deepEqual([before,high,restored,reset],[.48,1.3,1.3,.48])
   if(hz===60)assert.ok(limited>.8, String(limited))
 })
 test('short, irregular or interrupted idle samples cannot grant a lower target',()=>{

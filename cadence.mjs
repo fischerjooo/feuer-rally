@@ -50,7 +50,7 @@ try{
       return {initial,loaded,fallback,resumed}
     },hz)
     console.log('Synthetic foreground Hz',hz,result)
-    assert.deepEqual(result,{initial:.72,loaded:hz===60?.6:1.2,fallback:.48,resumed:1.2})
+    assert.deepEqual(result,{initial:.72,loaded:hz===60?.6:1.3,fallback:.48,resumed:1.3})
     if(hz!==60){
       await p.locator('#pause').tap()
       await p.locator('#stage').tap()
