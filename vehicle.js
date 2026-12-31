@@ -219,7 +219,12 @@ export function vehicle() {
     rod(F, E, 0.047, black);
     quad(F,C,interp(C,D,.45),interp(F,E,.45),0x1c303d);
     rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
-    rod(A, D, 0.037, black);
+    // Follow the rear tub instead of passing the waist rail through the tyre.
+    const leading=[s*.716,1.063,1.16],trailing=[s*.716,1.063,1.62];
+    rod(A,E,.037,black);
+    rod(E,leading,.023,black);
+    rod(leading,trailing,.023,black);
+    rod(trailing,D,.023,black);
     rod([s * 0.58, 1.29, 1.69], [-s * 0.288, 0.78, 1.66], 0.024, alloy);
     box(s * 0.39, 0.69, 0.61, 0.45, 0.69, 0.14, black, -0.12);
     box(s * 0.39, 1.09, 0.67, 0.29, 0.24, 0.16, black);

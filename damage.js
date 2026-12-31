@@ -15,7 +15,7 @@ export function fresh(){return {live:new Map(),corners:[0,0,0,0],cooling:0,panel
 export function account(c,hits){
  const state=c.crash
  for(const [id,episode] of state.live)if(!hits.has(id)&&!c.sim.shape.contactCollider(c.sim.world.getCollider(id),.002))state.live.delete(id)
- for(const [id,{energy,point,normal}] of hits){
+ for(const [id,{energy,point,normal,located=true}] of hits){
  let e=state.live.get(id)
  if(!e){e={work:0,paid:0};state.live.set(id,e)}
  e.work+=energy
@@ -26,13 +26,14 @@ export function account(c,hits){
  if(severity<=e.paid)continue
  const delta=severity-e.paid
  e.paid=severity
+ c.damage=Math.max(c.damage,severity)
+ if(!located)continue // retain the penalty without inventing a contact at the centre
  const {x,y,z}=point
  for(const [i,w] of c.wheels.entries()){
  const distance=(x-w.side)**2+(z+w.forward)**2+(y+.25)**2
  state.corners[i]=Math.min(1,state.corners[i]+delta*Math.exp(-distance/1.1))
  }
  state.cooling=Math.min(1,state.cooling+delta*(normal?Math.max(0,normal.z):1)*Math.max(0,-z-1)*Math.exp(-x*x))
- c.damage=Math.max(c.damage,severity)
  // Two bumper halves, two arches and one door per side. Store the
  // work-weighted centre and inward force direction of each crush zone.
  const slot=(x>0?1:0)+(z<-1.72?0:z<-.65?2:z<.75?4:z<1.8?6:8)
