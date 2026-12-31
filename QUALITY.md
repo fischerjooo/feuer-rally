@@ -28,3 +28,7 @@ On Falkengrat with internal edge correction enabled, consecutive hillside strips
 ## Simultaneous controller input
 
 During driving, the handbrake remains a continuous input and a simultaneous shift or camera press can still take effect. Pause retains priority. Menus keep their own Confirm and Back order. The controller replay tests a simultaneous handbrake and upshift under throttle. The pad tests cover combined steering, throttle, handbrake and an action, including release and menu transitions. A press and release entirely between Gamepad API samples cannot be reconstructed.
+
+## v0.12.4 · Roadside grounding
+
+Kesselpass and Saarijärvi use the bank cross-section for roadside trees and bake shade into existing slope vertex colors. The trees are scenery beyond the rail. No trunk colliders were added. Run `node --test footing.test.js` to compare seven offsets on both sides at every eligible station with the terrain collision strip. The lake causeway has no stands. Falkengrat retains its separate slope model.

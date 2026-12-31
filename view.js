@@ -15,7 +15,7 @@ import {growth as legacyGrowth,habitat} from "./woodland.js"
 import {section,footing} from "./geology.js"
 import {strip} from "./falke.js"
 import {falke} from "./stage.js"
-import {cutting,bank,beam} from "./verge.js"
+import {cutting,bank,bankHeight,beam} from "./verge.js"
 import {stone,lift,railFace} from "./obstacle.js"
 import {ratio as rackRatio} from "./rack.js";
 import { vehicle } from "./vehicle.js";
@@ -360,8 +360,7 @@ export function scene(canvas) {
         const d = side * (8.6 + rand() * 5.5),
           h = falke?(5+rand()*8)*(1-.35*habitat(i,side).exposure):4 + rand() * 7,
           base = falke?footing(i,side,abs(d)):
-            ((side === 1 ? 3 : -1) * (abs(d) - p.width - 3)) /
-            (15 - p.width - 3);
+            bankHeight(i,side,abs(d));
         if(falke&&base>1.35) continue;
         stands.set(i + side * 0.5, { d, h, base });
         const [x, , z] = at(p, d);
@@ -379,6 +378,17 @@ export function scene(canvas) {
           shade[j].push(crown);
       }
     }
+  function undergrowth(t,side,d){
+    let shade=0
+    for(const delta of [-2,0,2]){
+      const stand=stands.get(t+delta+side*.5)
+      if(!stand)continue
+      const spread=3.7+.1*stand.h
+      const x=(abs(stand.d)-d)/spread
+      shade=Math.max(shade,(1-x*x-delta*delta*.18)*.48)
+    }
+    return 1-shade
+  }
   function light(x, z, t) {
     let occlusion = 0;
     for (const tree of shade[t]) {
@@ -484,6 +494,8 @@ export function scene(canvas) {
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
+          if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
+            rgb.multiplyScalar(undergrowth(i+2*j,side,d))
           if(falke&&rain&&!strata){
             const t=i+2*j,bed=road[t]
             const {film}=water(bed,t,d,abs(d)>bed.width)
