@@ -79,3 +79,7 @@ The four-stage survey found support at each of 12,635 whole-metre positions befo
 In Chromium with WebGL deliberately lost and throttle held, the 0.12.15 public build advanced from 15 m to 43 m in 1.62 s with no usable picture. The browser regression now interrupts a moving car, verifies that the clock stays frozen, blocks driving and recovery until redraw, and requires explicit resume. The update test covers a pending installation while graphics are unavailable. Permanent GPU failure still requires reloading the site.
 
 For the 0.12.15 review, five seconds of driving on Chromium SwiftShader at 844 × 390 produced 87 sampled frame gaps with median 50 ms and p95 117 ms. The 1920 × 1080 dry run provided only 14 samples with median 300 ms. These different workloads cannot establish a hardware comparison. Physical Android performance, steering feel and speaker intelligibility remain unverified.
+
+## 0.12.17 · Falkengrat light and shade
+
+The renderer projects surveyed cutting rims into sun space as each terrain block is prepared. Nearby receivers use the highest occlusion, preserving cool ambient fill and a softer overcast response. One chassis sample modulates the vehicle finish. This is an approximation with a 48 m light path limit, not per-panel ray tracing. No physics or road geometry changes. Run `node --test sunlight.test.js` for projected light direction, penumbra, stream order and join coverage. For visual checks compare both sides of the cut at 2720 m and 3470 m in dry and wet conditions.
