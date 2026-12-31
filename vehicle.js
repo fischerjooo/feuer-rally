@@ -113,6 +113,9 @@ export function vehicle() {
       [1.9, 0.17, 0.785],
       [2.1, 0.208, 0.72],
     ];
+    // Loft the bonnet and both front wings on the same stations. Keep
+    // the tub below the skin even at the crest of the wheel opening.
+    const nose = [];
     let lastRow;
     for (const [z, y, x] of contour) {
       const inarch = y > 0.19;
@@ -123,14 +126,17 @@ export function vehicle() {
       // Centre the Club flares on the simulation wheelbase.
       const shoulder =
         clamp((0.59 - Math.abs(Math.abs(z - 0.115) - 1.275)) / 0.19) * flare;
-      const lip=Math.max(top(z),y+.052);
+      const front = z <= -.71;
+      const lip = front ? Math.max(top(z), y + .016,
+        1.066 - .80 * (z + 1.16) ** 2) : Math.max(top(z), y + .052);
       const points = [
         [s * (x + shoulder * 0.56), y, z],
         [s * (x + 0.004 + shoulder), mix(y, lip, 0.16), z],
         [s * (waist + 0.015 + shoulder), mix(y, lip, 0.73), z],
         [s * waist, lip, z],
-        [s * 0.696, lip + 0.014, z],
+        [s * 0.696, lip + (front ? 0 : .014), z],
       ];
+      if (front && nose.at(-1)?.[2] !== z) nose.push(points[4]);
       if (lastRow) {
         for (let l = 0; l < 4; l++){
           if(l===1 && z===.62 && lastRow[0][2]===-.7){
@@ -272,34 +278,40 @@ export function vehicle() {
     box(0.475 * s, 1.388, 0.91, 0.097, 0.009, 1.696, red);
     box(0.38 * s, 1.388, 0.91, 0.038, 0.01, 1.696, black);
     box(s * 0.52, 0.607, -2.062, 0.412, 0.105, 0.036, 0xffdf9e);
-    // Bonnet and painted flash in a single shared coordinate system.
-    const h = (x,z) => {
-      const u=(z+1.16)/.45;
-      const raised=.602+.50*Math.sqrt(Math.max(0,1-u*u));
-      return [s*x,Math.max(top(z),raised-.29*clamp((.63-x)/.31))+.019,z];
-    };
-    for (const [a, b, c] of [
-      [0,.15,white],[.15,.332,white],[.332,.369,white],
-      [0.369, 0.409, black],
-      [0.409, 0.475, red],
-      [0.475, 0.55, white], [0.55, 0.71, white],
-    ])
-      for(let j=0;j<20;j++){
-        const z=-.72-j*.067;
-        quad(h(a,z),h(b,z),h(b,z-.067),h(a,z-.067),c)
+    // The pressed centre rises from the grille to a shallow scuttle.
+    // Follow the tub at the shoulder, then roll into the shared wing edge.
+    function skin(x, edge) {
+      const [, rim, z] = edge;
+      const t = (z + 2.06) / 1.35;
+      const crown = .688 + .246 * t + .105 * sin(Math.PI * t);
+      const fold = clamp((x - .33) / .285);
+      const y = mix(crown, rim, fold * fold * (3 - 2 * fold));
+      return [s * x, y, z];
+    }
+    for (const [a,b,color] of [
+      [0,.19,white],[.19,.33,white],[.33,.369,white],
+      [.369,.409,black],[.409,.475,red],[.475,.58,white],
+      [.58,.685,white],[.685,.696,0x35383c],
+    ]) {
+      for(const [edge,y,tone] of [[nose[0],.666,white],[nose.at(-1),.845,black]]){
+        quad(skin(a,edge),skin(b,edge),[s*b,y,edge[2]],[s*a,y,edge[2]],tone);
       }
-    for (let j = 0; j < 4; j++)
-      box(
-        s * 0.29,
-        0.85 - j * 0.014,
-        -1.01 - j * 0.094,
-        0.137,
-        0.019,
-        0.042,
-        black,
-        -0.147,
-      );
-    rod([s * 0.64, 0.89, -0.72], [s * 0.01, 0.894, -0.734], 0.009, black);
+      for(let i=1;i<nose.length;i++){
+        const near=nose[i],far=nose[i-1];
+        quad(skin(a,near),skin(b,near),skin(b,far),skin(a,far),color);
+      }
+    }
+    // Taper the extractor into the crown, with a recessed dark throat.
+    const vent=(x,y,z)=>[s*x,y,z];
+    const a=vent(.16,.968,-1.19), b=vent(.115,.851,-1.57);
+    quad([0,.968,-1.19],a,b,[0,.851,-1.57],white);
+    quad(a,b,vent(.148,.826,-1.57),vent(.186,.889,-1.19),white);
+    quad([0,.962,-1.194],vent(.156,.962,-1.194),vent(.17,.88,-1.194),[0,.88,-1.194],black);
+    for(let j=0;j<4;j++){
+      const z=-1.02-j*.087;
+      const y=skin(.26,[0,0,z])[1];
+      box(s*.26,y+.002,z,.122,.012,.038,black,-.13);
+    }
   }
   function tri(a, b, c, col) {
     face([a, b, c], col);
@@ -323,9 +335,7 @@ export function vehicle() {
   }
   box(0, 0.415, -2, 1.53, 0.52, 0.119, white);
   box(0, 0.472, -2.073, 0.901, 0.234, 0.028, black);
-  box(0, 0.795, -1.397, 0.34, 0.088, 0.396, white, -0.147);
-  box(0, 0.828, -1.192, 0.308, 0.055, 0.026, black);
-  box(0, 0.2, 0.09, 0.99, 0.091, 3.91, black);
+  box(0, 0.2, 0.09, 0.80, 0.091, 3.91, black);
   box(0, 1.372, 0.91, 1.165, 0.021, 1.696, white);
   box(0,1.355,.266,1.15,.012,.413,black)
   box(0, 1.42, 0.32, 0.457, 0.105, 0.44, black);
@@ -377,8 +387,8 @@ export function vehicle() {
   box(-.138,1.05,-.68,.184,.096,.073,black,-.22)
   box(-.138,.928,-.68,.098,.167,.067,black)
   // Instrument binnacle, mesh vents, tachometer and passenger grab rail.
-  box(0, 0.703, -0.583, 1.486, 0.267, 0.381, 0x212735);
-  box(0, 0.837, -0.58, 1.444, 0.038, 0.387, black);
+  box(0, 0.703, -0.549, 1.486, 0.267, 0.313, 0x212735);
+  box(0, 0.837, -0.546, 1.444, 0.038, 0.319, black);
   box(0, 0.75, -0.381, 1.434, 0.019, 0.022, red);
   box(-0.368, 0.832, -0.497, 0.476, 0.14, 0.253, black);
   // Recessed navigator console and offset vent louvers.
@@ -445,9 +455,9 @@ export function vehicle() {
   const wheel = new T.Mesh(mergeGeometries(moving), material);
   column.add(wheel);
   // Alloy belly pan, boxed sills and a twin-stripe alpine crest.
-  box(0,.206,.02,1.02,.032,3.76,0x414955);
+  box(0,.206,.02,.80,.032,3.76,0x414955);
   for(const s of [-1,1]){
-    box(s*.42,.181,.12,.045,.02,3.12,alloy);
+    box(s*.375,.181,.12,.045,.02,3.12,alloy);
     box(s*.833,.188,.11,.078,.064,1.58,black);
     box(s*.845,.238,.11,.056,.023,1.54,amber);
     box(s*.929,.906,-.613,.105,.011,.009,amber);
