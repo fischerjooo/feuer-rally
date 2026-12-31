@@ -82,8 +82,8 @@ for(const root of process.argv.slice(2).length?process.argv.slice(2):['.']){
          .replace('const next=observe(countdown?0:dt)','const next=budget')
        if(!contents.includes('const next=budget')||!contents.includes('i<1600'))throw Error('Unknown budget hook')
        if(source.includes('const relief=')){
-         contents=contents.replace('const roadDetail=', 'for(let j=0;j<32;j++)relief?.(budget.level);const roadDetail=')
-         if(!contents.includes('j<32'))throw Error('Unknown relief hook')
+         contents=contents.replace('const roadDetail=', 'for(let j=0;j<36;j++)relief?.(budget.level);const roadDetail=')
+         if(!contents.includes('j<36'))throw Error('Unknown relief hook')
        }
        return {contents,resolveDir:resolve('.')}
      }
