@@ -52,3 +52,6 @@ Apply the existing 7,100 rpm downshift limit to both shaft speed and projected f
 
 ### v0.12.10 · Sequential shift feedback
 The speed display briefly reports the transmission outcome through an accessible status region. A quiet, rate-limited selector click uses the existing muted audio bus. An in-progress shift keeps its normal engagement sound. Run node shift.mjs for touch, keyboard, raw controller, cut, limit, reverse, rolling overrev and mute coverage with controlled physics ticks. The unmodified release entry is separately exercised by controller.mjs.
+
+### v0.12.11 · Falkengrat road materials
+The road and first 45 cm of verge use a procedural 512 × 256 RGBA atlas. Each longitudinal strip follows the surveyed wheel paths and shoulder, with sky tint sampled from the simulation’s standing water estimate. Baked grain relief is visual only. The mip chain costs about 0.67 MiB plus a 0.5 MiB source buffer. No new meshes, collision shapes or physics parameters. Run node --test road87.test.js for deterministic texture, strip alignment and material composition checks. Compare Chase, Driver and Hood across 640 m and 3,470 m in dry and wet weather. Browser timing under software rendering cannot establish hardware frame rates.

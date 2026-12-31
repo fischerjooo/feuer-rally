@@ -1,0 +1,63 @@
+import * as T from 'three'
+
+// Road-space strip indices pin both gutters and ruts through width changes.
+// Separate negative domain leaves rock UVs and ordinary scenery alone.
+const pixels=[2,8,16,26,80,96,112,128,144,160,176,230,240,248,254]
+export const roadU=(k,gravel)=>-4096+(gravel? .5:0)+pixels[k]/512
+
+export function surfaceTile(){
+ const size=512, height=256, data=new Uint8ClampedArray(size*height*4)
+ let seed=87
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ for(let y=0;y<height;y++){
+  const phase=y*Math.PI/128
+  const sway=2.8*Math.sin(phase)+1.3*Math.sin(phase*3)
+  for(let x=0;x<size;x++){
+   const grit=x>=256, lateral=(x&255)-127.5, side=Math.sign(lateral)
+   const a=Math.abs(lateral), t=phase+side
+   const rut=Math.abs(lateral-sway-side*(29+Math.cos(t*4)))
+   const edge=a-102+1.6*Math.sin(5*t)+1.3*Math.cos(11*t)+5*(rand()-.5)
+   const broken=Math.max(0,1-Math.abs(edge)*.17)
+   const pressed=Math.max(0,1-rut/10)
+   const streak=Math.sin(rut*1.7+.32*Math.cos(t*12))*.09+.06*Math.cos(rut*.87)
+   const grain=rand()-.5
+   const loose=grit?1-pressed*.77:edge>0?1:.26
+   const stone=rand()<loose*(.08+broken*.27)?rand()-.74:0
+   const base=.79+grain*(.17+.33*loose)+stone*.87
+     +pressed*(streak-.13+.09*Math.sin(3*t))-.29*broken
+     +.048*Math.cos(.82*a+Math.sin(t*4))+.045*Math.sin(t*6+a*.32)
+   const dust=grit?grain*.06:broken*.18
+   const i=(x+y*size)*4
+   data[i]=255*(base+dust)
+   data[i+1]=255*base
+   data[i+2]=255*(base-dust)
+  }
+ }
+ // Prefilter small-scale relief along the same mip chain as the albedo.
+ for(let i=0;i<data.length;i+=4){
+  const previous=(i-2048)&(data.length-1)
+  data[i+3]=128+.48*(data[previous]-data[i])
+ }
+ const tile=new T.DataTexture(new Uint8Array(data.buffer),size,height)
+ tile.wrapT=T.RepeatWrapping
+ tile.generateMipmaps=true
+ tile.minFilter=T.LinearMipmapLinearFilter
+ tile.magFilter=T.LinearFilter
+ tile.needsUpdate=true
+ return tile
+}
+
+export function pavement(material,tile){
+ const mobile=material.isShaderMaterial
+ const uv=mobile?'coord':'vMapUv'
+ const src=mobile?'texture2D(tile,coord)':'texture2D(map,vMapUv)'
+ function patch(s){
+  s.uniforms.pavement={value:tile}
+  s.fragmentShader='uniform sampler2D pavement;\n'+s.fragmentShader.replace(src,
+    '('+uv+'.x < -4095. ? texture2D(pavement,'+uv+'+vec2(4096.,0.)) : '+src+')')
+ }
+ if(mobile)return patch(material)
+ const compile=material.onBeforeCompile,key=material.customProgramCacheKey()
+ material.customProgramCacheKey=()=>key+'-pavement'
+ material.onBeforeCompile=s=>{compile(s);patch(s)}
+}
