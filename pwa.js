@@ -64,6 +64,7 @@ try {
     if (m.type() === "error") console.log(m.text());
   });
   await p.goto(url);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));
   await p.waitForFunction(() => navigator.serviceWorker.controller);
   assert.equal(
     await p.evaluate(async () => (await navigator.serviceWorker.ready).scope),
@@ -77,7 +78,9 @@ try {
   const errors = await session.send("Page.getInstallabilityErrors");
   console.log("installability", errors);
   assert.deepEqual(errors.installabilityErrors, []);
-  await p.locator("#start").tap();
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"start");
+  await p.keyboard.press('Enter');
+  await p.locator('#hud').waitFor();
   assert.ok(await p.locator("#update").isHidden());
   await p.evaluate(() => (localStorage.feuerBest = "145"));
   update = true;
@@ -119,17 +122,22 @@ try {
     .locator('meta[name="version"][content="9.9.9"]')
     .waitFor({ state: "attached" });
   await menu.locator("#start").waitFor();
+  await menu.waitForFunction(()=>document.querySelector("#info")?.textContent.includes("SIERRA ROJA"));
   assert.match(await menu.locator("#info").innerText(), /SIERRA/);
   assert.equal(await menu.evaluate(() => localStorage.feuerBest), "145");
   assert.equal(reloads, 1);
   assert.ok(await menu.locator("#update").isHidden());
   assert.ok(await p.locator("#update").isHidden());
   assert.ok((await p.locator('meta[content="9.9.9"]').count()) === 0);
+  assert.equal(await menu.evaluate(()=>document.activeElement.id),"start");
+  await menu.keyboard.press('Enter');
+  await menu.locator('#hud').waitFor();
   await menu.close();
   await p.close();
   await ctx.setOffline(true);
   p = await ctx.newPage();
   await p.goto(url);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));
   await p.waitForFunction(async () =>
     (await caches.keys()).includes("feuer-kesselpass-next"),
   );
@@ -137,7 +145,8 @@ try {
   assert.ok(response.fromServiceWorker());
   assert.ok(await p.locator("#update").isHidden());
   assert.ok((await response.text()).includes("<!--next-->"));
-  await p.goto(url + "index.html?launch=1");
+  await p.goto(url + "index.html?launch=1&stage=kesselpass");
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("KESSELPASS"));
   assert.ok(await p.locator("#start").isVisible());
   await p.locator("#start").tap();
   assert.ok(await p.locator("#hud").isVisible());
@@ -150,6 +159,7 @@ try {
   await p.locator("#stage").tap();
   await p.locator("#stage").tap();
   await p.waitForURL(/stage=saarijarvi/);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("SAARIJÄRVI"));
   assert.match(await p.locator("#info").innerText(), /SAARIJÄRVI/);
   await p.locator("#start").tap();
   assert.ok(await p.locator("#hud").isVisible());
@@ -159,30 +169,18 @@ try {
   assert.match(await p.locator("#stage").innerText(), /Quit/);
   await p.locator("#stage").tap();
   await p.waitForURL(/stage=sierra/);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("SIERRA ROJA"));
   assert.match(await p.locator("#info").innerText(), /SIERRA ROJA/);
   assert.ok((await p.reload()).fromServiceWorker());
   await p.locator("#stage").tap();
-  await p.waitForURL(url + "index.html?launch=1");
+  await p.waitForURL(/stage=falke/);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));
+  await p.locator("#stage").tap();
+  await p.waitForURL(/stage=kesselpass/);
+  await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("KESSELPASS"));
   assert.match(await p.locator("#info").innerText(), /KESSELPASS/);
   console.log("offline restart, update and scoped routing passed");
 } finally {
   await browser.close();
   server.close();
-}
-if (process.argv.includes("--play")) {
-  const { spawn } = await import("node:child_process");
-  server.listen(0, "127.0.0.1", () => {
-    update = false;
-    const child = spawn(process.execPath, ["replay.js"], {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        GAME_URL: "http://127.0.0.1:" + server.address().port + prefix,
-      },
-    });
-    child.on("exit", (code) => {
-      server.close();
-      process.exitCode = code ?? 1;
-    });
-  });
 }

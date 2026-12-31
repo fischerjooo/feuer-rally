@@ -1,0 +1,68 @@
+import {section} from "./geology.js"
+import {falke} from "./stage.js"
+import {road,sin,cos,lake,sierra} from './stage.js'
+import {railFace} from './obstacle.js'
+export function cutting(t,side){const cut = Math.max(0, side * sin(t / 122 + 0.45));
+          const ledge = cut * (6 + 3 * sin(t / 16) + 1.32 * sin(t * 1.17));
+          const seam = 0.4 + 0.09 * cos(t * 0.22);
+          const toe = 8.8 + 0.46 * sin(t * 0.97);
+          return [
+            [road[t].width + 3, 0, 0x887539],
+            [toe, 0.13 + ledge * 0.17, 0x613d32],
+            [toe + 0.67, ledge * seam + 0.14, cut > 0.15 ? 0xa1694c : 0xb89c46],
+            [
+              toe + 1.09,
+              ledge * (seam + 0.08) + 0.14,
+              cut > 0.15 ? 0xe2b376 : 0xa99346,
+            ],
+            [toe + 1.32, ledge * 0.72 + 0.14, cut > 0.15 ? 0x904730 : 0xa59a49],
+            [
+              toe + 2.6 + 0.44 * cos(t),
+              ledge + 0.18,
+              cut > 0.15 ? 0xd48854 : 0xc2ad50,
+            ],
+            [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
+            [23, -16, 0x956540],
+          ];
+        }
+export function bank(t,side){const start = road[t].width + 3,
+            rise = side === 1 ? 3 : -1;
+          const swell = sin(t * 0.044 + side) + 0.45 * cos(t * 0.13);
+          return [
+            [start, 0, 0x505732],
+            [start + 0.64, -0.39, 0x483e36],
+            [start + 1.42, 0.2 * swell, lake ? 0x827343 : 0x838355],
+            [15, rise + 0.45 * swell, lake ? 0x696639 : 0x62743e],
+            [21, -8 + 1.4 * swell, 0x544a36],
+            [32, -30, 0x413831],
+          ];
+        }
+export function beam(t,side,paint){const x = road[t].width + railFace;
+        return [
+          [x, 0.36, paint],
+          [x, 0.71, paint],
+          [x + 0.16, 0.71, paint],
+        ];
+      }
+export function boundaries(pos,vs,fs,rail,faces){
+ for(let i=0;i<road.length-2;i+=2)for(const side of [-1,1]){
+ function strip(v,f,section,closed=false){
+ const start=v.length/3
+ const n=section(i).length
+ for(const t of [i,i+2])for(const [d,h] of section(t)){
+ const p=pos(road[t],side*d);v.push(p.x,p.y+h,p.z)
+ }
+ for(let j=0;j<n-1+Number(closed);j++){
+ const a=start+j,b=start+(j+1)%n
+ f.push(a,b,a+n,a+n,b,b+n)
+ }
+ }
+ strip(rail,faces,t=>[...beam(t,side),[road[t].width+railFace+.16,.36]],true)
+ if(i%6===0){
+ const p=pos(road[i],side*(road[i].width+2.96)),k=rail.length/3
+ for(const x of [-.09,.09])for(const y of [-.03,.93])for(const z of [-.09,.09])rail.push(p.x+x,p.y+y,p.z+z)
+ for(const [a,b,c] of [[1,2,4],[2,4,1],[4,1,2]])for(const d of [k,k+c])faces.push(d,d+a,d+b,d+b,d+a,d+a+b)
+ }
+ strip(vs,fs,t=>falke?section(t,side).slice(0,9):sierra?cutting(t,side).slice(0,7):lake&&i>=764&&i<1042?[[road[t].width+3,0],[8,-1.55],[14,-1.55]]:bank(t,side).slice(0,4))
+ }
+}

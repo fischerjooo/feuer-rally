@@ -1,5 +1,6 @@
 // Only packaged HTTPS builds carry the version meta tag.
 export function updates(mode) {
+
   const button = document.querySelector("#update");
   const sw = navigator.serviceWorker;
   if (!document.querySelector('meta[name="version"]') || !sw) return () => {};

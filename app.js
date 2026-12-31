@@ -1,13 +1,15 @@
-import { digital } from "./digital.js";
-
+import {escapeHint} from './escape66.js'
+import {requestGear,lamp} from './sequential.js'
+import {budget} from './clock.js'
+import {bestTime,finishTime} from './records.js'
 import { version } from "./package.json";
 import { updates } from "./update.js";
 import { poll, resetPad, forgetPad } from "./pad.js";
-import { sound, ignition } from "./engine.js";
+import { wake, recover, silence, ignition, sample, flush, toggle, isMuted } from "./engine.js";
 import {
+  falke,
   lake,
   sierra,
-  Run,
   road,
   point,
   splits,
@@ -16,17 +18,39 @@ import {
   limits,
 } from "./stage.js";
 import { scene } from "./view.js";
-const buttons = digital(),
-  touches = new Map();
+import {createCar} from "./car.js";
+import { primeContacts } from "./rigid.js";
 const $ = (s) => document.querySelector(s),
   draw = scene($("canvas"));
-let r = new Run(),
+import {rain,minutes} from './weather.js'
+
+let absOption=false;
+// Course, collider order and weather are fixed for the lifetime of this page.
+let menuRun, r;
+function prepareReset(run) {
+  if (run.power) run.initialWorld ??= run.sim.world.takeSnapshot();
+}
+function makeStage() {
+  if (menuRun) {
+    const fresh = menuRun;
+    menuRun = null;
+    return fresh;
+  }
+  if (r?.initialWorld) {
+    try { return r.restart(); }
+    catch (error) { console.warn("Snapshot unavailable, rebuilding course", error); }
+  }
+  return createCar(absOption)
+}
+r=makeStage();
+let keys = {},
   mode = "ready",
   inside = 0,
   manual = false,
-  count = 3,
-  last = 0,
+  count = 360,
+  last = 0, rendered = 0,
   acc = 0,
+  stalled = 0,
   message = "",
   ttl = 0,
   best = 0;
@@ -53,30 +77,32 @@ full.onclick = async () => {
 document.addEventListener("fullscreenchange", syncFull);
 syncFull();
 const stages = [
-  ["", "Kesselpass", "AUSTRIA", "feuerBest", "Tarmac → Gravel → Tarmac"],
+  ["kesselpass", "Kesselpass", "AUSTRIA", "kesselpass", "Tarmac → Gravel → Tarmac"],
   [
     "saarijarvi",
     "Saarijärvi",
     "FINLAND",
-    "feuerBestSaarijarvi",
+    "saarijarvi",
     "Gravel → Paved causeway → Gravel",
   ],
   [
     "sierra",
     "Sierra Roja",
     "SPAIN",
-    "feuerBestSierra",
+    "sierra",
     "Tarmac → Red gravel → Tarmac",
   ],
 ];
-const index = sierra ? 2 : lake ? 1 : 0;
-const [, title, country, record, surface] = stages[index];
+stages.push(["falke","Falkengrat","AUSTRIA","falke14","Valley asphalt → Quarry gravel → Summit → Descent"])
+const index = falke ? 3 : sierra ? 2 : lake ? 1 : 0;
+const [, title, country, keyName, surface] = stages[index];
+const record = "fr-rigid-v1-" + keyName + (falke&&rain?'_wet_'+minutes:'');
 const name = title.toUpperCase();
 document.title = "Feuer Rally • " + title;
-$("#brand").textContent = "SS 0" + (index + 1) + " / 03 ・ " + country;
+$("#brand").textContent = "SS 0" + (index + 1) + " / 04 · EXPERIMENTAL · " + country + (falke&&rain?' · WET':'');
 const stage = $("#stage");
-const choices = [stage, $("#alternate")];
-let armed;
+const choices = [stage, $("#alternate"), $("#fourth")];
+let armed, previousBest, saved;
 function showStages() {
   choices.forEach((button, i) => {
     const [route, other] = stages[(index + i + 1) % stages.length];
@@ -89,14 +115,15 @@ function showStages() {
         return;
       }
       const url = new URL(location.href);
-      if (!route) url.searchParams.delete("stage");
-      else url.searchParams.set("stage", route);
+      url.searchParams.set("stage", route);
+      url.searchParams.delete("weather");
+      url.searchParams.delete("drying");
       location.replace(url);
     };
   });
 }
 try {
-  best = +localStorage[record] || 0;
+  best = bestTime(localStorage,record);
 } catch {}
 const time = (t) =>
   Math.floor(Math.round(t * 100) / 6000) +
@@ -104,7 +131,7 @@ const time = (t) =>
   ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, "0");
 $("#map").setAttribute(
   "viewBox",
-  sierra
+  falke ? "-100 -1600 2940 1750" : sierra
     ? "-905 -1300 1320 1360"
     : lake
       ? "-205 -2220 320 2280"
@@ -132,11 +159,27 @@ for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
     controller();
   });
 }
+let shift=0
+try { manual=localStorage.feuerRigidSequential==='1' } catch {}
+function gearMode(){
+  const button=$("#gear")
+  button.setAttribute("aria-pressed",String(manual))
+  button.textContent=manual?(pad?.connected?"Manual · LB / RB":matchMedia("(pointer:coarse)").matches?"Manual ±":"Manual · Q / E"):"Auto gears"
+  $("#paddles").hidden=!manual
+}
+function selectGear(delta){
+  if(mode!=="play"||!manual)return
+  // Simplified stages have no clutch and support countdown gear selection.
+  if(!r.motor){requestGear(r,delta);return}
+  if(!count&&!shift&&!r.motor.cut&&!r.motor.reverse)shift=delta
+}
+const touches=new Map()
 function clear() {
+  shift=0
+  touches.clear()
   padChoice = undefined;
   resetPad();
-  buttons.clear();
-  touches.clear();
+  keys = {};
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
@@ -146,10 +189,9 @@ function controller() {
     document.body.hasAttribute("data-controller") !== pad.connected
   ) {
     clear();
+    if(pad.connected)pad=poll();
     document.body.toggleAttribute("data-controller", pad.connected);
-    $("#gear").hidden =
-      !pad.connected && matchMedia("(pointer:coarse)").matches;
-    if (!pad.connected && manual) $("#gear").click();
+    gearMode()
   }
   if (document.hidden || !document.hasFocus()) return;
   const a = pad.action;
@@ -163,8 +205,10 @@ function controller() {
     if (a >= 12 && a <= 15) {
       const options = [
         $("#start"),
-        ...choices,
+        ...choices, $("#recover"),
         $("#gear"),
+        $("#mute"),
+        ...document.querySelectorAll("#abs,#weather"),
         $("#restart"),
         full,
         $("#update"),
@@ -199,67 +243,76 @@ function controller() {
     else if (a === 2) $("#gear").click();
   } else if (a === 9) pause();
   else if (a === 3) $("#view").click();
-  else if (a === 2) $("#recover").click();
+  else if (a === 2) requestRecovery();
   else if (manual && (a === 4 || a === 5))
-    r.gear = Math.max(1, Math.min(5, r.gear + (a === 4 ? -1 : 1)));
+    selectGear(a===4?-1:1);
 }
-function menu() {
-  refreshUpdate();
-  armed = false;
-  showStages();
-  clear();
-  sound();
+function menuInfo(){
   $("#info").innerHTML =
     (mode === "finish"
       ? name +
         " · FINISH　" +
-        time(r.time + r.penalty) +
-        "　+" +
-        r.penalty +
-        "s included<br>" +
-        r.times.map((v) => time(v)).join("　")
+        time(r.times[2]) + (r.penalty ? " · includes +" + r.penalty + " s" : "") +
+        "<br>Splits　" + r.times.slice(0,2).map(time).join("　") +
+        (saved===null ? "" : !saved ? "<br>Record unavailable" : best===r.times[2] && best!==previousBest ? "<br><strong>Personal best" + (previousBest ? " · −"+time(previousBest-best) : "") + "</strong>" : "<br>Best　"+time(best))
       : name +
         "　 /　" +
         (finish / 1000).toFixed(2) +
         " KM<br>" +
         surface +
         "<br>HP = hairpin · 2 tight → 5 fast") +
-    (best ? "<br>Best　" + time(best) : "");
+    (mode!=="finish" && best ? "<br>Best　" + time(best) : "");
+}
+function menu() {
+  if($("#weather"))$("#weather").hidden=mode==="paused"
+  refreshUpdate();
+  armed = false;
+  showStages();
+  clear();
+  silence();
+  menuInfo();
   $("#start").textContent =
     mode === "paused"
       ? "Resume →"
       : mode === "finish"
         ? "Race again →"
         : "Start stage →";
+  $("#recover").hidden=mode!=="paused"||count>0
   $("#restart").hidden = mode !== "paused";
   $("#menu").hidden = false;
   $("#hud").hidden = true;
   document.body.className = "";
+  $("#menu").inert=false;
+  $("#start").focus()
 }
 function start(fresh) {
   if ($("#start").disabled) return;
   try {
     ignition();
   } catch {}
-  // Menu navigation can still be held on the first physics tick.
+  // Neutral latch prevents menu input leaking into the first physics tick.
   clear();
   pad = {};
   if (fresh) {
-    r = new Run();
-    call = null;
-    count = 3;
+    const previousRun = menuRun ? null : r;
+    r = makeStage();
+    previousRun?.dispose();
+    prepareReset(r); // Immediate Start can beat the deferred menu task.
+    blocked=escapeCue(null); backing=false; call = null;
+    count = 360;
     ttl = 0;
   }
   mode = "play";
   refreshUpdate();
-  last = performance.now();
-  acc = 0;
+  last = rendered = performance.now();
+  if(fresh){acc=0;stalled=0}
   $("#menu").hidden = true;
   $("#hud").hidden = false;
   document.body.className = "play";
   render(0);
 }
-function pause() {
+function pause(event) {
+  advance(event?.timeStamp??performance.now())
   if (mode === "play") {
     mode = "paused";
     menu();
@@ -280,26 +333,57 @@ $("#view").onclick = () => {
     "Switch camera · " + (inside ? $("#view").textContent : "Chase"),
   );
 };
+function requestRecovery(){
+  if(mode!=="play"||count>0)return
+  pause()
+  if(mode!=="paused")return
+  padChoice=$("#recover")
+  padChoice.focus()
+}
 $("#recover").onclick = () => {
-  if (mode === "play" && count <= 0) {
+  if (mode === "paused" && count <= 0) {
     clear();
     pad = {};
     r.reset();
-    call = null;
+    draw.resetCamera()
+    recover()
+    blocked=escapeCue(null); backing=false; call = null;
     say("Recovered +5 s");
+    start(false)
   }
 };
 $("#gear").onclick = () => {
   manual = !manual;
-  $("#gear").textContent = manual ? "Manual · Q / E" : "Auto gears";
+  try { localStorage.feuerRigidSequential=manual?'1':'0' } catch {}
+  gearMode()
 };
-if (matchMedia("(pointer:coarse)").matches) $("#gear").hidden = true;
+gearMode()
+for(const button of document.querySelectorAll("#paddles button")){
+  function engage(e){
+    if(mode!=="play"||pad.connected)return
+    advance(e.timeStamp)
+    selectGear(Number(button.value))
+  }
+  // A secondary touch often produces no click. Keep keyboard and AT activation.
+  button.onpointerdown=e=>{if(e.button===0)engage(e)}
+  button.onclick=e=>{if(e.detail===0)engage(e)}
+}
 window.onblur = pause;
-document.onvisibilitychange = () => {
-  if (document.hidden) pause();
+window.addEventListener('pointerdown',wake)
+window.addEventListener('keydown',wake)
+document.onvisibilitychange = (event) => {
+  if (document.hidden) pause(event);
   else controller();
 };
+const mute=$("#mute")
+function audioLabel(){
+ mute.textContent=isMuted()?"Sound off":"Sound on"
+ mute.setAttribute("aria-pressed",String(!isMuted()))
+}
+mute.onclick=()=>{toggle();audioLabel()}
+audioLabel()
 window.onkeydown = (e) => {
+  if(e.code==="KeyM"&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey)mute.click()
   if (
     e.code === "KeyF" &&
     !full.hidden &&
@@ -320,37 +404,44 @@ window.onkeydown = (e) => {
     $("#update").click();
   if (mode !== "play" && e.code === "KeyT" && !e.repeat)
     choices[+e.shiftKey].click();
+  if(mode==="paused"&&e.code==="Escape"&&!e.repeat)return start(false)
   if (mode !== "play") return;
   if (e.code === "Tab" || e.code === "Enter") return;
   e.preventDefault();
-  if (!e.repeat) buttons.put(e.code, e.code, e.timeStamp);
+  advance(e.timeStamp)
+  if(mode!=="play")return
+  keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === "Escape") pause();
   if (e.code === "KeyC") $("#view").click();
-  if (e.code === "KeyR") $("#recover").click();
-  if (manual)
-    r.gear = Math.max(
-      1,
-      Math.min(5, r.gear + (e.code === "KeyE") - (e.code === "KeyQ")),
-    );
+  if (e.code === "KeyR") requestRecovery();
+  if(e.code==="KeyE"||e.code==="KeyQ")selectGear(e.code==="KeyE"?1:-1)
 };
-window.onkeyup = (e) => buttons.put(e.code, null, e.timeStamp);
-for (const b of document.querySelectorAll("[data-key]")) {
-  b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
-    touches.set(e.pointerId, b);
-    buttons.put(e.pointerId, b.dataset.key, e.timeStamp);
-    b.classList.add("down");
-  };
-  b.onpointerup =
-    b.onpointercancel =
-    b.onlostpointercapture =
-      (e) => {
-        if (touches.get(e.pointerId) !== b) return;
-        touches.delete(e.pointerId);
-        buttons.put(e.pointerId, null, e.timeStamp);
-        if (![...touches.values()].includes(b)) b.classList.remove("down");
-      };
+window.onkeyup = e=>{
+  if(keys[e.code])advance(e.timeStamp)
+  delete keys[e.code]
+}
+function held(code){
+  if(keys[code])return true
+  for(const button of touches.values())if(button.dataset.key===code)return true
+  return false
+}
+for(const button of document.querySelectorAll("[data-key]")){
+  button.onpointerdown=e=>{
+    if(mode!=="play"||pad.connected)return
+    advance(e.timeStamp)
+    if(mode!=="play")return
+    button.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId,button)
+    button.classList.add("down")
+  }
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+    if(touches.get(e.pointerId)!==button)return
+    advance(e.timeStamp)
+    if(mode!=="play")return
+    touches.delete(e.pointerId)
+    if(![...touches.values()].includes(button))button.classList.remove("down")
+  }
 }
 const clock = $("#clock span"),
   metres = $("#clock small"),
@@ -359,35 +450,38 @@ const clock = $("#clock span"),
   rev = $("#speed i"),
   note = $("#note"),
   msg = $("#msg");
-let lastNote, call;
+let lastNote, call, backing=false, blocked=false;
+const escapeCue=escapeHint()
 const arrow = (n) => (n.dir === "R" ? "↱" : "↰") + n.grade;
 function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 function render(dt) {
-  const brake =
-    +!!(buttons.keys("ArrowDown") || buttons.keys("KeyS")) || pad.brake || 0;
+  const brake = +!!(held("ArrowDown") || held("KeyS")) || pad.brake || 0;
   const p = point(r.s),
     {
       current: n,
       linked,
       action,
       hazard,
-    } = (call = pace(r.s, Math.max(0, r.u), call, {
+    } = backing ? {} : (call = pace(r.s, r.u, call, {
       brake,
       ax: r.ax,
       held: r.brakeTime,
       time: r.time,
     }));
+  r.manual=manual
   draw(r, inside, dt, brake);
   note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
-  label(clock, time(r.time + r.penalty));
+  label(clock, time(r.time + r.penalty + stalled));
   label(metres, Math.floor(r.s) + " m");
-  label(gear, r.u < 0 ? "R" : String(r.gear));
+  label(gear, (r.motor?r.motor.reverse:r.u < -0.1) ? "R" : String(r.gear));
+  const signal=lamp(r)
+  if(gear.dataset.signal!==signal)gear.dataset.signal=signal
   label(speed, String(Math.round(Math.abs(r.u) * 3.6)));
-  rev.style.width = Math.min(100, (Math.abs(r.u) / limits[r.gear]) * 100) + "%";
+  rev.style.width = Math.min(100, (r.motor?r.motor.rpm/7450:r.u / limits[r.gear]) * 100) + "%";
   note.classList.toggle("slow", action === "BRAKE" && !linked);
   const extra = action && !linked ? action : hazard || "";
   const detail = linked
@@ -401,7 +495,8 @@ function render(dt) {
     : n && n.start > r.s
       ? Math.ceil(n.start - r.s) + " m"
       : "TURN";
-  const cue = n
+  note.hidden=backing||blocked;
+  const cue = backing||blocked ? "" : n
     ? arrow(n) +
       (extra ? " " + extra : "") +
       "<br><small>" +
@@ -413,15 +508,16 @@ function render(dt) {
     msg,
     String(
       count > 0
-        ? Math.ceil(count)
+        ? Math.ceil(count / 120)
         : r.hit
-          ? "Impact +2 s"
+          ? r.damage
+            ? "Impact +2 s · Power −" + Math.round(25 * r.damage) + "%"
+            : "Impact +2 s"
           : ttl > 0
             ? message
+            : blocked ? "Gas off · Hold brake to reverse"
             : Math.abs(r.d) > p.width
-              ? r.stuck > 1
-                ? "Hold brake to reverse · ↺ +5 s"
-                : "Loose shoulder"
+              ? "Loose shoulder"
               : (r.s < 24 ? p.gravel : p.gravel !== point(r.s - 24).gravel)
                 ? p.gravel
                   ? "Gravel"
@@ -430,54 +526,110 @@ function render(dt) {
     ),
   );
 }
-function loop(now) {
-  requestAnimationFrame(loop);
-  controller();
-  if (mode !== "play") return;
-  const dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
-  last = now;
+// Integrate the previous input up to its change, even between paints.
+function advance(now){
+  if(mode!=="play"||now<=last)return
+  now=Math.min(now,performance.now())
+  if(now<=last)return
+  const {step:dt,excess}=budget((now-last)/1000)
+
+  last=now
   acc += dt;
-  while (acc >= 1 / 120) {
+  const input = {
+    gas: +!!(held("ArrowUp") || held("KeyW")) || pad.gas || 0,
+    brake: +!!(held("ArrowDown") || held("KeyS")) || pad.brake || 0,
+    turn:
+      !!(held("ArrowRight") || held("KeyD")) - !!(held("ArrowLeft") || held("KeyA")) ||
+      pad.turn ||
+      0,
+    slide: +!!(held("Space") || pad.slide),
+    manual,
+  };
+  while (acc + 1e-12 >= 1 / 120) {
     acc -= 1 / 120;
-    const down = buttons.at(now - acc * 1000);
-    const input = {
-      gas: +!!(down("ArrowUp") || down("KeyW")) || pad.gas || 0,
-      brake: +!!(down("ArrowDown") || down("KeyS")) || pad.brake || 0,
-      turn:
-        !!(down("ArrowRight") || down("KeyD")) -
-          !!(down("ArrowLeft") || down("KeyA")) ||
-        pad.turn ||
-        0,
-      slide: +!!(down("Space") || pad.slide),
-      manual,
-    };
     ttl -= 1 / 120;
     if (count > 0) {
-      count -= 1 / 120;
+      count--;
       continue;
+    }
+    if(shift){
+      if(manual)requestGear(r,shift)
+      shift=0
     }
     const len = r.times.length;
     r.step(1 / 120, input);
+    blocked=escapeCue(r,input,1/120)
+    draw.observe(r,1/120,blocked)
+    backing=draw.backing()
+    if(backing)call=null
+    sample(r,input.gas,backing)
+    for(let i=len;i<r.times.length;i++)r.times[i]+=stalled
     if (r.times.length > len)
       say("Split " + (len + 1) + " ・ " + time(r.times[len]));
     if (r.times.length === 3) {
       mode = "finish";
-      best = Math.min(best || Infinity, r.times[2]);
-      try {
-        localStorage[record] = best;
-      } catch {}
-      menu();
+      forgetPad() // Relatch the finish-frame input before any menu dispatch.
+      const completed=r
+      saved=null
+      menu()
+      finishTime(record,completed.times[2]).then(result=>{
+        best=result.best
+        if(r===completed){previousBest=result.previous;saved=true}
+      },()=>{if(r===completed)saved=false}).then(()=>{
+        if(r===completed&&mode!=="play")menuInfo()
+      })
       break;
     }
   }
-  if (mode === "play")
-    sound(
-      0.01 + Math.abs(r.u) / limits[r.gear],
-      +!!(buttons.keys("ArrowUp") || buttons.keys("KeyW")) || pad.gas || 0,
-      Math.abs(r.v) + (point(r.s).gravel ? Math.abs(r.u) * 0.1 : 0),
-    );
-  render(dt);
+  if(mode==="play"){
+    if(count<=0)stalled+=excess
+    flush(inside)
+  }
 }
+function pump(){
+  if(document.hidden)return
+  advance(performance.now())
+  controller()
+}
+// Keep physics and pad edges responsive when the browser throttles WebGL.
+setInterval(()=>{if(mode==="play"||pad.connected)pump()},8)
+function loop(){
+  requestAnimationFrame(loop)
+  pump()
+  if(mode!=="play")return
+  const now=performance.now()
+  render(Math.min(.5,(now-rendered)/1000))
+  rendered=now
+}
+if(falke){
+ const weather=document.createElement('button')
+ weather.id="weather"
+ weather.textContent=rain?'Wet → Dry':'Dry → Wet'
+ $('#gear').after(weather)
+ weather.onclick=()=>{
+   if(mode!=='play'&&mode!=='paused'){
+     const url=new URL(location.href)
+     url.searchParams.delete('drying')
+     if(rain)url.searchParams.delete('weather')
+     else url.searchParams.set('weather','wet')
+     location.replace(url)
+   }
+ }
+}
+if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
 menu();
 render(0);
+if (r.power) {
+  menuRun = r;
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!menuRun) return;
+    prepareReset(menuRun);
+    if (!new URLSearchParams(location.search).has("prime")) return;
+    // Yield after serialization. Starting immediately skips optional preparation.
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!menuRun || document.hidden) return;
+      try { primeContacts(); } catch (error) { console.warn("Contact warm-up skipped", error); }
+    }, 0));
+  }, 0));
+}
 requestAnimationFrame(loop);

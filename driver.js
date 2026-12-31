@@ -1,5 +1,5 @@
 import { point, notes, clamp } from "./stage.js";
-export function drive(r) {
+export function policy(r, corner = 4.2, braking = 9) {
   const look = 6 + 0.37 * r.u,
     p = point(r.s + look);
   const error = Math.atan2(p.x - r.x, p.y - r.y) - r.a;
@@ -15,11 +15,14 @@ export function drive(r) {
     if (n.end > r.s)
       target = Math.min(
         target,
-        Math.sqrt(n.r * 4.2 + Math.max(0, n.start - r.s - 7) * 9),
+        Math.sqrt(n.r * corner + Math.max(0, n.start - r.s - 7) * braking),
       );
-  r.step(1 / 120, {
+  return {
     turn,
     gas: +(r.u < target),
     brake: +(r.u > target + 0.6),
-  });
+  };
+}
+export function drive(r) {
+  r.step(1 / 120, policy(r));
 }

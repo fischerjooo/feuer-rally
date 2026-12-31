@@ -4,6 +4,7 @@ let current,
   previous = [],
   stick = 0,
   neutral = false,
+  hat = false,
   sonyCandidate = false,
   axes;
 export function resetPad() {
@@ -14,6 +15,7 @@ export function forgetPad() {
   previous = [];
   stick = 0;
   neutral = false;
+  hat = false;
   sonyCandidate = false;
   axes = undefined;
 }
@@ -185,7 +187,7 @@ export function poll(inspect = false) {
   const prompt = probe(pending, inspect);
   if (pending && profile(pending) === "tested") p = pending;
   const type = profile(p),
-    id = p && [p.index, p.id, type].join(":");
+    id = p && identity(p)+":"+type;
   const changed = id !== current;
   if (changed) {
     forgetPad();
@@ -230,7 +232,16 @@ export function poll(inspect = false) {
     brake = trigger(0);
   const axis = a[0] || 0;
   const turn = (Math.sign(axis) * Math.max(0, Math.abs(axis) - 0.14)) / 0.86;
-  const directions =
+  // Linux-style raw XInput has two signed triggers and a separate hat.
+  // Never borrow the stick or trigger axes. Require a neutral hat sample.
+  if(type==="xboxRaw"&&axes&&a.length===8){
+    if(a[6]===0&&a[7]===0)hat=true
+    if(hat){
+      buttons[12]=a[7]===-1;buttons[13]=a[7]===1
+      buttons[14]=a[6]===-1;buttons[15]=a[6]===1
+    }
+  }
+  const directions = hat ||
     type === "standard" ||
     type === "XInput" ||
     type === "android" ||

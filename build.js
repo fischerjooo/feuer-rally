@@ -1,8 +1,9 @@
+import {mkdirSync as ensure} from "node:fs";ensure("reports",{recursive:true});
 import { buildSync } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8");
 const code = buildSync({
-  entryPoints: ["app.js"],
+  entryPoints: ["boot.js"],
   bundle: true,
   minify: true,
   write: false,
@@ -14,6 +15,7 @@ writeFileSync(
     () =>
       "<script>/*" +
       read("node_modules/three/LICENSE") +
+      read("node_modules/@dimforge/rapier3d-compat/LICENSE") +
       "*/" +
       code +
       "</script>",

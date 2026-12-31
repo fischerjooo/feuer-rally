@@ -349,8 +349,9 @@
     @media (max-height:480px){body.play svg{left:10px;right:auto;top:78px;height:31vh;width:12vw} #speed{padding:4px;font-size:18px} #msg{top:30%}}
   body[data-controller] .pad,body[data-controller] #keys{display:none}
     @media(max-height:420px){body[data-controller] #padHelp{font-size:11px}#menu{overflow:auto;justify-content:safe center}}
-    #menu button:focus,#fullscreen:focus,#update:focus{outline:3px solid #ffd66a;outline-offset:1px}
-    #padHelp{display:none}
+    #menu button:focus{outline:3px solid #ffd66a;outline-offset:1px}
+    #padHelp,#padBack,#menu:has(#restart:not([hidden])) #padDrive,#menu:has(#restart:not([hidden])) #padPause{display:none}
+    #menu:has(#restart:not([hidden])) #padBack{display:inline}
     body[data-controller] #padHelp{display:block;font-size:12px}
     #slide{line-height:1; font-size:clamp(11px,2vw,15px);padding:0}
     #view{font-size:12px;padding-inline:5px}
@@ -383,6 +384,19 @@
     #clock .version{display:block;font-size:11px;color:#ffdb79;padding:1px 0 0;background:none}
     #fullscreen{font-size:23px;padding:4px}
     @media(max-width:540px){#display{flex-direction:column-reverse}}
+  #msg{position:static;transform:none;background:none;padding:4px 0 0;max-width:104px;text-align:left;font:bold 13px/1.15 Arial}
+    #session{display:flex;align-items:center;gap:16px;flex-wrap:wrap} #menu #recover{min-height:46px;padding-inline:12px} @media(max-width:520px){#session:has(#recover:not([hidden])) #start{min-width:135px}} #recover{color:#ffda7b;border:1px solid currentColor;margin-right:8px}
+    #menu{touch-action:pan-y;overflow:auto;justify-content:safe center}
+    #info strong{color:#ffda7b}
+    @media(max-width:540px){#menu{padding-bottom:80px}#clock{padding:5px;font-size:14px;left:5px}#msg{max-width:75px}#note{left:56%}}
+    @media(max-height:420px){#menu{padding-bottom:8px}#menu>div:has(#stage){padding-right:48px}#msg{font-size:12px}}
+    #paddles{left:12px;bottom:calc(max(14px, env(safe-area-inset-bottom)) + 86px)}
+    #paddles button{height:46px;font-size:24px;padding:0}
+    @media(max-height:480px){#paddles{bottom:calc(max(14px, env(safe-area-inset-bottom)) + 66px)}}
+    @media(max-width:600px){#paddles{left:5px}}
+    #speed b[data-signal=up]{color:#111;background:#ffb33c}
+    #speed b[data-signal=up]::after{content:"↑"}
+    #speed b[data-signal=cut]{color:white;box-shadow:inset 0 -3px #fff}
   </style>
   <canvas></canvas>
   <svg id="map">
@@ -396,15 +410,15 @@
     <circle id="dot" r="27" fill="#ff4519" stroke="white" stroke-width="9" />
   </svg>
   <div id="hud" hidden>
-    <div id="clock"><span></span><br><small></small><b class="version"></b></div>
+    <div id="clock"><span></span><br><small></small><b class="version"></b><div id="msg" role="status"></div></div>
     <div id="note"></div>
     <div id="tools">
       <button id="view" aria-label="Switch camera">CAM</button
-      ><button id="recover" aria-label="Recover plus five seconds">↺ +5</button
       ><button id="pause" aria-label="Pause">Ⅱ</button>
     </div>
-    <div id="msg" role="status"></div>
+
     <div id="speed"><b></b> <span></span> <small>km/h</small><i></i></div>
+    <div class="pad" id="paddles" hidden><button value="-1" aria-label="Shift down" aria-keyshortcuts="Q">−</button><button value="1" aria-label="Shift up" aria-keyshortcuts="E">+</button></div>
     <div class="pad" id="turn">
       <button data-key="ArrowLeft" aria-label="Steer left">❮</button
       ><button data-key="ArrowRight" aria-label="Steer right">❯</button>
@@ -415,23 +429,26 @@
       ><button data-key="ArrowUp" id="gas">GAS</button>
     </div>
   </div>
-  <div id="menu">
+  <div id="menu" inert>
+    <style>#menu[inert] button { visibility:hidden }</style>
     <aside id="display"><b class="version"></b><button hidden id="fullscreen" aria-keyshortcuts="F">⛶</button></aside>
-    <small id="brand">SS 01 ・ AUSTRIA</small>
+    <small id="brand">Loading physics…</small>
     <h1>FEUER<br /><em>RALLY</em></h1>
     <div id="info"></div>
     <div>
       <button id="stage" title="Switch stage (T or Y / △)"></button>
       <button id="alternate" title="Other stage (Shift+T)"></button>
+      <button id="fourth"></button>
       <button id="gear">Auto gears</button>
+      <button id="mute" aria-label="Sound">Sound on</button>
       <button id="restart" hidden>Restart</button>
     </div>
-    <button id="start">Start stage　 →</button>
-    <div id="padHelp">D-pad / Stick Select · B Back · A Go · X / □ Gears<br>RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Stage or cam</div><div id="keys">
-      T · stage　 WASD / Arrows　 Space · handbrake<br />C · camera　 R · recover　 Esc ·
+    <div id="session"><button id="start">Start stage　 →</button><button id="recover" hidden>Recover +5 s</button></div>
+    <div id="padHelp">D-pad Select · A / ✕ Confirm<span id="padPause"> · Start to pause in race</span><br><span id="padDrive">RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Camera · X / □ Recovery menu</span><span id="padBack">B / ○ Back · X / □ Gears · Y / △ Stage</span></div><div id="keys">
+      T · stage　 WASD / Arrows　 Space · handbrake<br />C · camera　 R · recovery menu　 Esc ·
       pause
     </div>
   </div>
   <button id="update" hidden aria-live="polite" aria-keyshortcuts="U"></button>
-  <script type=module src="app.js"></script>
+  <script type=module src="boot.js"></script>
 </html>

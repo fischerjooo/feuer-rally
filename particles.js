@@ -1,0 +1,139 @@
+import * as T from 'three'
+import {radius} from './tyre.js'
+const {min,max,abs,sin,cos,hypot}=Math
+const unit=v=>min(1,max(0,v))
+// Fixed-step visual observer. No writes to chassis forces or the terrain.
+export class Trail{
+ constructor(quality='balanced',moisture=0){
+  this.wet=unit(moisture)
+  this.scale=quality==='low'?.55:quality==='detail'?1.35:1
+  this.pool=Array.from({length:Math.ceil(56*this.scale)},()=>({}))
+  this.credit=new Float32Array(12)
+  this.reset()
+ }
+ reset(){
+  this.seed=3257;this.cursor=0;this.credit.fill(0)
+  this.count={dust:0,chip:0,mark:0,debris:0}
+  for(const p of this.pool)p.life=0
+ }
+ rand(){return (this.seed=this.seed*16807%2147483647)/2147483647}
+ spawn(kind,pos,heading,velocity,k){
+  const p=this.pool[this.cursor++%this.pool.length]
+  this.count[kind]++
+  const dust=kind==='dust'||kind==='spray',mark=kind==='mark'
+  p.kind=kind;p.x=pos.x;p.y=pos.y+(mark?.029:.08);p.z=pos.z;p.floor=pos.y
+  p.a=heading;p.k=k;p.age=0;p.life=mark?1.15:dust?.67+.25*this.rand():.55
+  const lateral=(this.rand()-.5)*(dust?1:5)
+  p.dx=velocity*sin(heading)+lateral*cos(heading)
+  p.dz=-velocity*cos(heading)+lateral*sin(heading)
+  p.dy=dust?1.07+.72*this.rand():1+2.6*this.rand()
+ }
+ impact(pos,energy){
+  const n=min(12,Math.floor(Math.sqrt(max(0,energy)/1100)*this.scale))
+  for(let i=0;i<n;i++)this.spawn('debris',pos,this.rand()*6.283,1+this.rand()*4,.95)
+ }
+ step(r,dt){
+  for(const p of this.pool){
+   if(!p.life)continue
+   p.age+=dt
+   if(p.age>=p.life){p.life=0;continue}
+   if(p.kind==='mark')continue
+   if(p.kind==='dust'||p.kind==='spray'){
+    p.dx+=(.61-p.dx)*dt*4;p.dz+=(-.22-p.dz)*dt*4
+   }else p.dy-=9.81*dt
+   p.x+=dt*p.dx;p.y+=dt*p.dy;p.z+=dt*p.dz
+   if(p.y<p.floor)p.life=0
+  }
+  for(let i=0;i<r.wheels.length;i++){
+   const w=r.wheels[i],j=i*3
+   if(!(w.load>0&&w.hit&&w.contact)){this.credit.fill(0,j,j+3);continue}
+   const u=w.roadSpeed,v=w.crossSpeed,speed=hypot(u,v)
+   const slip=hypot(w.omega*radius-u,v)
+   const water=Math.min(1,(w.film||0)/.55)
+   const power=unit(w.load/3400)*this.scale*(1-this.wet)*(1-water)
+   const a=r.a+(w.delta||0)
+   if(water&&speed>2){
+    const k=unit((speed-2)/18)*water*unit(w.load/3000)
+    if((this.credit[j]+=dt*this.scale*k*21)>=1){
+      this.credit[j]--
+      this.count.spray??=0
+      this.spawn('spray',w.contact,a,u*.14,k)
+    }
+    continue
+   }
+   if(w.gravel){
+    this.credit[j+2]=0
+    const loose=.45+.55*unit(w.loose||0)
+    const k=unit((max(0,speed-2)*.029+slip*.085)*loose)
+    if((this.credit[j]+=dt*power*k*12)>=1){
+     this.credit[j]--
+     this.spawn('dust',w.contact,a,u*.19,k*(1-this.wet))
+    }
+    if((this.credit[j+1]+=dt*power*loose*min(9,slip*.88+max(0,speed-10)*.15))>=1){
+     this.credit[j+1]--
+     this.spawn('chip',w.contact,a,u*.24-w.omega*radius*.13,k)
+    }
+   }else{
+    this.credit[j]=this.credit[j+1]=0
+    const k=unit((slip-2)/6)
+    if((this.credit[j+2]+=dt*power*k*min(30,speed/.44))>=1){
+      this.credit[j+2]--
+      const yaw=r.a+Math.atan2(v,u)+(w.delta||0)
+      this.spawn('mark',w.contact,yaw,0,k)
+      const p=this.pool[(this.cursor-1)%this.pool.length],normal=w.hit.normal
+      p.slope=(normal.z*cos(yaw)-normal.x*sin(yaw))/max(.35,normal.y)
+      p.bank=-(normal.x*cos(yaw)+normal.z*sin(yaw))/max(.35,normal.y)
+    }
+   }
+  }
+ }
+}
+// All four effects plus contact shadows share one indexed, preallocated draw.
+export function trails(world,quality,wet){
+ const trail=new Trail(quality,wet),n=trail.pool.length*2
+ const g=new T.BufferGeometry(),indices=[]
+ const attribute=(name,size)=>{
+   const a=new T.BufferAttribute(new Float32Array(4*n*size),size).setUsage(T.DynamicDrawUsage)
+   g.setAttribute(name,a);return a
+ }
+ const pos=attribute('position',3),color=attribute('color',4),uv=attribute('uv',2)
+ for(let i=0;i<4*n;i+=4){
+  indices.push(i,i+1,i+2,i,i+2,i+3)
+  for(let j=0;j<4;j++)uv.setXY(i+j,j===1||j===2?1:0,j>=2?1:0)
+ }
+ g.setIndex(indices)
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=32
+ const ctx=canvas.getContext('2d'),f=ctx.createRadialGradient(16,16,0,16,16,16)
+ f.addColorStop(0,'white');f.addColorStop(.36,'rgba(255,255,255,.62)');f.addColorStop(1,'rgba(255,255,255,0)')
+ ctx.fillStyle=f;ctx.fillRect(0,0,32,32)
+ const mesh=new T.Mesh(g,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,vertexColors:true,side:T.DoubleSide,depthWrite:false}))
+ mesh.material.forceSinglePass=true;mesh.frustumCulled=false;world.add(mesh)
+ let used=0
+ function quad(x,y,z,ux,uy,uz,vx,vy,vz,r,b,c,a){
+  for(let j=0;j<4;j++){
+   const u=j===1||j===2?1:-1,v=j>=2?1:-1
+   pos.setXYZ(used,x+ux*u+vx*v,y+uy*u+vy*v,z+uz*u+vz*v)
+   color.setXYZW(used++,r,b,c,a)
+  }
+ }
+ let owner
+ return (r,cam,inside)=>{
+  if(owner!==r){if(owner)owner.effects=null;owner=r;r.effects=trail;trail.reset()}
+  used=0
+  if(!inside)for(const p of trail.pool){
+   if(!p.life)continue
+   const t=p.age/p.life,alpha=(1-t)*(1-t)
+   if(p.kind==='mark'){
+    const x=cos(p.a),z=sin(p.a)
+    quad(p.x,p.y,p.z,.196*x,.196*p.bank,.196*z,.78*z,.78*p.slope,-.78*x,.009,.006,.004,.98*p.k*(1-t*t))
+    continue
+   }
+   const spray=p.kind==='spray',dust=p.kind==='dust'||spray,q=spray?.21+1.1*Math.sqrt(t):dust?.46+1.75*Math.sqrt(t):p.kind==='chip'?.057:.096
+   if(!dust&&p.kind!=='debris')quad(p.x,p.floor+.016,p.z,.066,0,0,0,0,.07,.04,.025,.02,.55*alpha)
+   const e=cam.matrixWorld.elements
+   quad(p.x,p.y,p.z,e[0]*q,e[1]*q,e[2]*q,e[4]*q,e[5]*q,e[6]*q,spray?.7:dust?.72:.11,spray?.84:dust?.48:.074,spray?.93:dust?.28:.055,dust?.74*p.k*alpha:1-t*t)
+  }
+  mesh.visible=used>0;g.setDrawRange(0,used*1.5)
+  if(used){pos.needsUpdate=true;color.needsUpdate=true}
+ }
+}

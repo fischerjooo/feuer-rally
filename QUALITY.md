@@ -1,6 +1,18 @@
-# Kesselpass test record · 0.1.0
+# Engine qualification
 
-- The simulated 120 Hz run finished in 117.80 seconds with two splits, no impacts and a maximum centre offset of 1.33 m or less. Separate tests cover an unsteered crash, recovery cost, surface braking, gear limits and handbrake yaw.
-- Local Chromium emulation covered 320×568, 568×320, 390×844 and 1200×720. Touch or keyboard accelerates, concurrent steering reaches the barrier, recovery resets position, camera switches and restarting resets timing. The independent first-build review found clipped brake text and no touch handbrake. Both were corrected.
-- Chromium reported zero installability errors under the localhost project path. A synthetic second build waits during play. After closing the window the next cached document can start offline. The service worker checks asset integrity and only manages its own cache prefix.
-- Headless rendering, a simulated finish and automated input do not establish physical Android performance, human lap difficulty, installed app behavior or a successful production deployment. Check those separately.
+The browser boots the bundled Rapier module before creating the scene. WebAssembly or WebGL failure offers retry. There is one simulator, no engine picker. Each course gets the same car factory in car.js. The initial state is restored from a stage snapshot. Records use a new namespace per stage and wet condition. No old times are imported or cleared.
+
+## Reproduce
+
+Run `npm run verify` from a clean checkout after installing dependencies as described in the README. On GitHub open **Actions → Validate → build** for test output. The screenshots artifact includes frame-gap measurements, browser identity, render size, payload bytes and actual browser driving captures. The tested-build artifact includes the HTML, site archive, revision and SHA-256 sums.
+
+- `npm test` exercises the shipping car's load transfer and per-wheel contact forces, brush tire saturation, wet contact, brake interlocks, steering, impacts, camera and inputs. The terrain check samples 87,104 triangles against the Rapier floor. Test output includes four-wheel launch and braking telemetry.
+- `node artifact.mjs` checks the unmodified release HTML in Chromium. It observes native WASM exports for the physics pipeline and rigid bodies, drives with touch, checks speed and distance and restarts. Frame gaps are report-only RAF observations on software Chromium, not measured presentation latency.
+- `node pwa.js` checks scope, installability, update deferral, activation, offline startup and stage routing. Controller tests use simulated Gamepad API devices. The finish fixture seeds only the final six metres in a separate test bundle and checks the finish screen, best time and reload.
+- `npm run routes` drives all four complete courses plus wet Falkengrat with controlled inputs at 120 Hz. The route driver is test-only. These are simulator finishes, not human lap times. `node --expose-gc reset.mjs` compares repeated resets at 120, 240 and 480 Hz on the same host and build. Cross-device bit-identical results are not assumed.
+
+## Source map
+
+Stage survey and cuts live in stage.js, falke.js and geology.js. Rigid.js (lowercase filename) owns the Rapier world. Spring, tire, differential, brake, steering and engine forces are in spring.js, tyre.js, diff.js, brake.js, rack.js and motor.js. View, camera and vehicle code are independent of the fixed physics clock. Engine.js (lowercase filename) synthesizes vehicle sounds. Calls.js contains synthetic speech generated offline by voice25.py using FFmpeg and CMU Flite RMS. No music is bundled.
+
+The release workflow builds and tests the PR head and main revision separately. Pages checks the revision after deployment. Dispatch Validate with release on the green main revision to tag it and attach the verified build.

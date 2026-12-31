@@ -1,0 +1,20 @@
+// Fail closed. Never navigate away from the player's current game automatically.
+async function boot(){
+  if(typeof WebAssembly==='undefined')throw Error('WebAssembly unavailable')
+  const {ready}=await import('./rigid.js')
+  await ready
+  await import('./app.js')
+}
+boot().catch(()=>{
+ const panel=document.createElement('main')
+ panel.style.cssText='position:fixed;inset:0;background:#10252c;color:white;display:grid;place-content:center;text-align:center;padding:20px;font:18px system-ui'
+ const msg=document.createElement('p')
+ msg.textContent='Could not start Feuer Rally. Check WebAssembly and WebGL 2 support.'
+ const link=document.createElement('button')
+ link.onclick=()=>location.reload()
+ link.textContent='Retry'
+ link.style.cssText='color:#10252c;padding:16px'
+ panel.append(msg,link)
+ document.body.replaceChildren(panel)
+ link.focus()
+})

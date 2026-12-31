@@ -5,7 +5,7 @@
   "name": "Feuer Rally",
   "short_name": "Feuer Rally",
   "lang": "en",
-  "description": "Race the Kesselpass alpine stage against the clock.",
+  "description": "Four rally time trials with real-time rigid-body physics.",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#10252c",
