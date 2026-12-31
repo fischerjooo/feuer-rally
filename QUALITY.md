@@ -302,3 +302,18 @@ Three warmed trials per arm on software Chromium 141 at 844×390 CSS pixels and 
 |Auto after|2.2|4.6|99.9 / 149.9|66.7 / 133.3|
 
 The stream measurement brackets stream(r.s) in view.js. Reset plus the first simulation tick still peaked at 178 ms on Auto. Host load varied, so steady-state gains cannot be attributed to prefetch. All 12 fixed replay PNG pairs matched byte for byte. Peak completed terrain attribute storage in that separate capture rose from 4,154,628 to 5,985,267 bytes, excluding in-progress allocations and GPU copies. No hardware timing claim.
+
+### 0.12.47 • Hatchback body
+
+The tail regression projects axis-aligned rear faces onto shared planes and rejects positive-area overlap. It allows adjoining panel edges. This checks a specific cause of depth fighting, not arbitrary sloped surfaces or every possible collision pose. The existing wheel sweeps, damaged alignment and camera tests still apply. Dry and wet moving inspection included eight forced Auto levels with alternating brake states, plus Chase, Driver and Hood checks.
+
+At 1,646 m the revised car removed 130 triangles and 13,260 geometry bytes with unchanged draw counts (15 wet Low, 16 dry Detail). FALKE-01 in software Chromium, 844×390 CSS, DPR 2, three warmed runs per arm. Medians of trial statistics in ms follow.
+
+| Mode | Version | RAF/s | p50 | p95 | p99 |
+|---|---|---:|---:|---:|---:|
+| Fixed 607×280 | .46 | 18.3 | 50 | 116.6 | 150.1 |
+| Fixed 607×280 | .47 | 19.5 | 50 | 100 | 133.4 |
+| Auto | .46 | 18.6 | 49.9 | 116.6 | 200 |
+| Auto | .47 | 24.7 | 33.4 | 83.3 | 133.3 |
+
+Fixed trials alternated AB, BA, AB with only the vehicle source substituted. All six ended at 2,496.447 m. Peak triangles fell from 36,027 to 35,897. An earlier unpaired fixed comparison against archived .46 gave worse p95 (83.4 to 116.7 ms). Auto had one .47 p99 of 333.3 ms. Timings vary substantially with host load. These runs establish a geometry saving, not a hardware speedup.
