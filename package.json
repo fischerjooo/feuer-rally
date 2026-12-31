@@ -7,7 +7,7 @@
     "test": "node --test *.test.js && node terrain.mjs",
     "build": "node build.js",
     "gallery": "node gallery.mjs",
-    "verify": "npm test && npm run build && node artifact.mjs && node cadence.mjs && node pwa.js && node controller.mjs && node shift.mjs && node finish.mjs && npm run gallery && npm run routes && node --expose-gc reset.mjs",
+    "verify": "npm test && npm run build && node artifact.mjs && node benchmark.mjs && node cadence.mjs && node pwa.js && node controller.mjs && node shift.mjs && node finish.mjs && npm run gallery && npm run routes && node --expose-gc reset.mjs",
     "routes": "node route.mjs kesselpass && node route.mjs saarijarvi && node route.mjs sierra && node route.mjs falke && node route.mjs 'falke&weather=wet'"
   },
   "dependencies": {
@@ -20,5 +20,5 @@
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2"
   },
-  "version": "0.12.43"
+  "version": "0.12.44"
 }

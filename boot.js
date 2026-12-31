@@ -1,9 +1,16 @@
 // Fail closed. Never navigate away from the player's current game automatically.
 async function boot(){
   if(typeof WebAssembly==='undefined')throw Error('WebAssembly unavailable')
+  // Normalize before importing stage, weather or renderer configuration.
+  const query=new URLSearchParams(location.search)
+  if(query.has('benchmark')){
+    const canonical=new URLSearchParams({stage:'falke',benchmark:'1',return:query.get('return')||''})
+    if(location.search!=='?'+canonical)return location.replace('?'+canonical)
+  }
   const {ready}=await import('./rigid.js')
   await ready
-  await import('./app.js')
+  if(new URLSearchParams(location.search).has('benchmark'))await import('./benchmark.js')
+  else await import('./app.js')
 }
 boot().catch(()=>{
  const panel=document.createElement('main')
