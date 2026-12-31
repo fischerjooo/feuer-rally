@@ -78,7 +78,9 @@ try {
   const errors = await session.send("Page.getInstallabilityErrors");
   console.log("installability", errors);
   assert.deepEqual(errors.installabilityErrors, []);
-  await p.locator("#start").tap();
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"start");
+  await p.keyboard.press('Enter');
+  await p.locator('#hud').waitFor();
   assert.ok(await p.locator("#update").isHidden());
   await p.evaluate(() => (localStorage.feuerBest = "145"));
   update = true;
@@ -127,6 +129,9 @@ try {
   assert.ok(await menu.locator("#update").isHidden());
   assert.ok(await p.locator("#update").isHidden());
   assert.ok((await p.locator('meta[content="9.9.9"]').count()) === 0);
+  assert.equal(await menu.evaluate(()=>document.activeElement.id),"start");
+  await menu.keyboard.press('Enter');
+  await menu.locator('#hud').waitFor();
   await menu.close();
   await p.close();
   await ctx.setOffline(true);

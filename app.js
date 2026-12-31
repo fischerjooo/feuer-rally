@@ -282,6 +282,7 @@ function menu() {
   $("#menu").hidden = false;
   $("#hud").hidden = true;
   document.body.className = "";
+  $("#menu").inert=false;
   $("#start").focus()
 }
 function start(fresh) {
@@ -617,7 +618,6 @@ if(falke){
 }
 if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
 menu();
-document.querySelector("#menu").inert=false;
 render(0);
 if (r.power) {
   menuRun = r;
