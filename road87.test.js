@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {surfaceTile,roadU,pavement} from './road87.js'
+import {strip} from './falke.js'
+import {bedrock} from './fracture.js'
+
+test('Width changes keep the worn lines and broken edges on their surveyed strip vertices',()=>{
+ const tile=surfaceTile()
+ assert.deepEqual(tile.image.data,surfaceTile().image.data)
+ assert.equal(tile.generateMipmaps,true)
+ for(const width of [3.18,4.3]){
+  const lane=strip({width})
+  for(const gravel of [false,true]){
+   function mean(d){
+    const x=(roadU(lane.indexOf(d),gravel)+4096)*512
+    let total=0
+    for(let y=0;y<256;y++)total+=tile.image.data[4*(x+y*512)+1]
+    return total/256
+   }
+   for(const side of [-1,1]){
+    assert.ok(mean(side*width)<mean(side*1.42)-20)
+    assert.ok(mean(side*.92)<mean(0)-8)
+   }
+  }
+ }
+})
+test('Balanced and Detail preserve the mineral path outside the road',async()=>{
+ const {aggregate}=await import('./finishes.js')
+ const tile=surfaceTile()
+ for(const quality of ['balanced','detail']){
+  const m=aggregate({getImageData:()=>({data:new Uint8Array(128*128*4)})},quality,true)
+  bedrock(m,tile)
+  pavement(m,tile)
+  const s={uniforms:{},fragmentShader:'#include <map_fragment>'}
+  m.onBeforeCompile(s)
+  for(const id of ['map','joints','pavement'])assert.ok(s.fragmentShader.includes('texture2D('+id+','))
+  assert.equal(s.uniforms.pavement.value,tile)
+ }
+})
+
+test('The two approach triangles agree at both surface changes',async()=>{
+ const {roadMaterial}=await import('./road87.js')
+ for(const gravel of [true,false]){
+  const road=[{width:4,gravel},{width:4,gravel:!gravel}]
+  strip(road[1]).forEach((d,k)=>{
+   const at=onGravel=>roadMaterial(road,1,k,d,onGravel)
+   assert.equal(at(true),at(false))
+   if(Math.abs(d)>4)assert.equal(at(gravel),0x705941)
+  })
+ }
+})
