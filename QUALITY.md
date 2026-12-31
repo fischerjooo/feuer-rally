@@ -182,3 +182,9 @@ Two serial trials per version on Chromium SwiftShader, wet phone and dry desktop
 | 1280×720 | 6.0 / 3.5 | 5.8 / 6.8 | 316 / 457 | 266 / 233 |
 
 Full-run results were mixed. In the slower Auto trial, desktop p99 reached 1,569 ms and phone averaged 7.2 FPS. Initial stalls remain a problem. Average draws stayed at 14.7 / 15.6 and desktop triangles fell from 39,019 to 38,263. Both versions reached the same station and speed per viewport. The two trials cannot establish a general speedup or phone performance. CI checks recovery, limits, buffer size, layout and simulation independence without a hardware-specific FPS threshold.
+
+### 0.12.35 · Foreground cadence
+
+Auto targets 60 FPS. It can use a slower reference only after 24 consistent foreground intervals in the menu or a stationary countdown with no new scene draw. The reference is bounded at 30 Hz. Visibility changes invalidate it. Five consecutive faster frames can restore the 60 Hz target. A quick resume without fresh evidence uses 60 Hz. A browser cap and consistent CPU contention can look alike, so the measurement is an estimate.
+
+Run `node --test cadence.test.js resolution.test.js` and `node cadence.mjs` for preset bounds, visibility, immediate Start, stage changes and recovery. The browser fixture drives the app loop with synthetic timestamps and feeds simulated loaded intervals to the same observer. At 412 × 915 and DPR 2, simulated fixed 30 and 50 Hz recovered to 1.20 scale from 0.72, where 0.12.34 fell to 0.48. A 60 Hz simulation slowing to 30 above 0.60 scale spent 1,365 of 1,500 observations at 0.60 on both builds, then returned to 1.20 when load cleared. These are control responses, not hardware frame rates. The separate artifact test drives WebGL with real browser timing.

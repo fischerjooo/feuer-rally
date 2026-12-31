@@ -13,23 +13,53 @@ export function graphics({preset,coarse=false,cores=8,memory=8,dpr=1}={}){
   const floor=small?0:1
   let level=low?2:manual?5:small?2:4
   let seconds=0,n=0,misses=0,slow=0,steady=0,hold=0,retry=0,probe=0
+  // Measure unloaded foreground RAF separately. Loaded cadence can only
+  // disprove a ceiling, never establish one.
+  let period=1/60,lastIdle,fast=0
+  const samples=[]
+  function idle(now){
+    const delta=(now-lastIdle)/1000
+    lastIdle=now
+    if(!Number.isFinite(delta)||delta<=0||delta>.05){
+      samples.length=0
+      if(now===undefined)period=1/60
+      return
+    }
+    samples.push(delta)
+    if(samples.length<24)return
+    samples.sort((a,b)=>a-b)
+    const candidate=samples[11]
+    period=samples[22]-samples[1]<.0015&&candidate>1/54?
+      Math.min(candidate,1/30):1/60
+    samples.length=0
+    fast=0
+    reset()
+  }
   function reset(){
     n=seconds=misses=slow=steady=0
   }
   function observe(dt){
     if(!Number.isFinite(dt)||dt<=0){reset();return steps[level]}
+    if(lastIdle!==undefined){lastIdle=undefined;samples.length=0}
+    if(period>1/60){
+      fast=dt<period*.92?fast+1:0
+      if(fast>=5){period=1/60;reset()}
+    }
     // Limit a single hitch's influence, including repeated half-second frames.
     const t=Math.min(.1,dt)
-    probe=Math.max(0,probe-t)
+    if(probe>0){
+      probe=Math.max(0,probe-t)
+      if(!probe)retry=0
+    }
     if(hold>0){hold-=t;return steps[level]}
     seconds+=t
     n++
-    if(dt>1/54)misses++
+    if(dt>period*(60/54))misses++
     if(seconds<.499)return steps[level]
     const mean=seconds/n
-    slow=mean>1/54&&misses>=2?slow+1:0
+    slow=mean>period*(60/54)&&misses>=2?slow+1:0
     seconds=n=misses=0
-    steady=mean<=1/58?steady+1:0
+    steady=mean<=period*(60/58)?steady+1:0
     if(slow>=2&&level>floor){
       // A failed upward probe increases the next observation period, bounded.
       retry=probe>0?Math.min(24,retry*2+6):0
@@ -39,7 +69,7 @@ export function graphics({preset,coarse=false,cores=8,memory=8,dpr=1}={}){
     }else if(steady>=12&&level===top)retry=0
     return steps[level]
   }
-  return {observe,small,top,floor,capacity:Math.ceil(56*steps[top].particles)}
+  return {observe,idle,small,top,floor,capacity:Math.ceil(56*steps[top].particles)}
 }
 export function ratio(width,height,scale){
   return Math.min(scale,Math.sqrt(950000/Math.max(1,width*height))*Math.min(scale,1))

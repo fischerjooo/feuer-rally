@@ -9,7 +9,7 @@ try{
  const js=(await build({entryPoints:['boot.js'],bundle:true,write:false,plugins:[{name:'clock',setup(b){
  b.onLoad({filter:/app[.]js$/},a=>({contents:readFileSync(a.path,'utf8')
  .replace('function pump(){','function pump(){return;')
- .replace('function loop(){','function loop(){return;')
+ .replace('function loop(timestamp){','function loop(timestamp){return;')
  .replace('function advance(now){','function advance(now){if(!window.tickActive)return;')+`
  window.tick=(n=1)=>{
   controller()
