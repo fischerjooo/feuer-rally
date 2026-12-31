@@ -282,7 +282,7 @@ export class Rigid {
     // Forward service braking is independent of the stopped reverse latch.
     this.pedalTime = brake > .08 && u > 3 ? this.pedalTime + dt : 0;
     const reverse = this.motor?this.motor.reverse:this.brakeTime > 0.5;
-    if(this.discs)brakes(this.wheels,reverse?0:brake,slide,dt,this.absEnabled)
+    if(this.discs)brakes(this.wheels,reverse?0:brake,slide,dt,this.absEnabled,this.brakeShare)
     for (const wheel of this.wheels) {
       const front = wheel.forward > 0,
         at = new V(wheel.side, 0, -wheel.forward)

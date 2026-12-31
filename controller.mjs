@@ -78,9 +78,14 @@ try {
   assert.equal(await focused(), "stage");
   await p.evaluate(() => (sim.axes[0] = 0));
   await frames();
-  for (const id of ["alternate", "fourth", "gear"]) {
+  for (const id of ["alternate", "fourth", "gear","abs","balance"]) {
     await tap(15);
     assert.equal(await focused(), id);
+  }
+  for (const label of ["70% front", "78% front", "74.6% front"]){
+    await tap(0)
+    assert.ok((await p.locator("#balance").innerText()).includes(label))
+    assert.equal(await focused(),"balance")
   }
   await tap(1);
   assert.equal(await focused(), "start");
@@ -115,6 +120,7 @@ try {
   console.log("Pad recovery cancel and confirm passed")
   await tap(9);
   assert.ok(await visible("#restart"));
+  assert.ok(!await visible("#balance"));
   await tap(13);
   await tap(0);
   assert.match(await p.locator("#stage").innerText(), /Quit/);

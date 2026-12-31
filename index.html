@@ -387,6 +387,7 @@
   #msg{position:static;transform:none;background:none;padding:4px 0 0;max-width:104px;text-align:left;font:bold 13px/1.15 Arial}
     #session{display:flex;align-items:center;gap:16px;flex-wrap:wrap} #menu #recover{min-height:46px;padding-inline:12px} @media(max-width:520px){#session:has(#recover:not([hidden])) #start{min-width:135px}} #recover{color:#ffda7b;border:1px solid currentColor;margin-right:8px}
     #menu{touch-action:pan-y;overflow:auto;justify-content:safe center}
+    @media(max-width:600px){#brand,h1{position:static}h1{font-size:clamp(32px,7vh,60px);margin:0}#menu{gap:7px}#menu>*{flex-shrink:0}}
     #info strong{color:#ffda7b}
     @media(max-width:540px){#menu{padding-bottom:80px}#clock{padding:5px;font-size:14px;left:5px}#msg{max-width:75px}#note{left:56%}}
     @media(max-height:420px){#menu{padding-bottom:8px}#menu>div:has(#stage){padding-right:48px}#msg{font-size:12px}}
@@ -443,6 +444,7 @@
       <button id="alternate" title="Other stage (Shift+T)"></button>
       <button id="fourth"></button>
       <button id="gear">Auto gears</button>
+      <button id="balance" title="Cycle front and rear brake torque before starting"></button>
       <button id="mute" aria-label="Sound">Sound on</button>
       <button id="restart" hidden>Restart</button>
     </div>
