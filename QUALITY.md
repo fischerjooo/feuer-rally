@@ -99,3 +99,7 @@ The experimental earlier controller poll did not establish a consistent response
 ## Wet windshield · 0.12.20
 
 Falkengrat’s wet Driver view uses a chassis-mounted automatic blade and one instanced droplet batch. The 30 Hz visual approximation uses forward speed for runoff and sweep dwell. It assumes fresh spray and does not change available grip or simulate fluid optics. Reduced motion skips the effect at scene creation. The test suite exercises both sweep directions, droplet bounds, airflow and actual display clearance. Check portrait and landscape at rest and under throttle, including when the blade passes behind the gear display. Desktop software rendering cannot establish physical Android frame rates.
+
+## Terrain preparation · 0.12.21
+
+The opaque aggregate tile uses one bulk pixel write. RGB values go directly into the final normalized buffer during terrain preparation. Tests preserve seeded placement, clamping and rounding. Compare cold scene preparation separately from first Driver shader and texture uploads and warm camera cycling. WebGL method timings describe CPU submission, not displayed frames.
