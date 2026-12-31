@@ -478,7 +478,7 @@ export function scene(canvas) {
     }
     // A continuous cross-section uses the same endpoints on adjacent strips.
     function laneUV(n,k,j,d,x,z){
-      if(n<3||n>12)uv.push(x/5,z/5)
+      if(mobile||n<3||n>12)uv.push(x/5,z/5)
       else if(roadDetail)uv.push(roadU(k,p.gravel),(i+2*j)/9)
       else uv.push(d/3.4,(i+2*j)/6)
     }
@@ -515,7 +515,7 @@ export function scene(canvas) {
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
-          if(lanes && lean)rgb.multiplyScalar(wear(i+2*j,k))
+          if(lanes && lean && !mobile)rgb.multiplyScalar(wear(i+2*j,k))
           if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
             rgb.multiplyScalar(undergrowth(i+2*j,side,d))
           if(falke&&rain&&!strata){
@@ -527,7 +527,7 @@ export function scene(canvas) {
             rgb.b*=1+.26*cover
             rgb.g*=1+.06*pool
             // Diffuse sky return in the deeper portions of the wheel paths.
-            if(lanes&&pool>.46){
+            if(lanes&&!mobile&&pool>.46){
               const sky=(pool-.46)**2*.29
               rgb.r+=sky*.6
               rgb.g+=sky*.81
@@ -591,7 +591,13 @@ export function scene(canvas) {
     const dirt = new T.Color(
       sierra ? 0xc38a61 : lake ? 0xb58d6e : 0xb2987a,
     ).lerp(new T.Color(sierra ? 0xf6c691 : 0xdabf98), p.loose);
-    if(falke)slope(1,t=>strip(road[t]).map((d,k)=>
+    // The opt-in baked shader retains its original world UVs and palette.
+    if(falke&&mobile)slope(1,t=>strip(road[t]).map((d,k)=>{
+      const edge=Math.abs(d)>=road[t].width
+      const worn=k===5||k===9
+      return [d,0,edge?(k===3||k===11?0xb59a77:0x705941):p.gravel?(worn?0x917052:0xc6a579):(worn?0x474955:0x565963)]
+    }),false,true)
+    else if(falke)slope(1,t=>strip(road[t]).map((d,k)=>
       [d,0,roadMaterial(road,t,k,d,p.gravel)]),false,true)
     else if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
