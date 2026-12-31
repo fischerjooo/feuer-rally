@@ -49,3 +49,6 @@ On Falkengrat at 3,451 m, 23 m/s, 120 Hz, full braking on ticks 58–149 with AB
 
 ### v0.12.9 · Downshift protection during lock
 Apply the existing 7,100 rpm downshift limit to both shaft speed and projected free rolling at current forward speed. No changes to engine inertia, clutch torque, pedal response or reverse. In a synthetic 39 m/s wet third-gear approach from 3,110 m with braking on ticks 10–79 and down requests at 42 and 62, peak RPM after pedal release fell from 8,473 to 5,591. First simultaneous absolute wheel slip below 0.15 moved from tick 151 to tick 37 after release (120 Hz). This guards gear selection only. It cannot prevent every mechanical overrun in a gear already engaged.
+
+### v0.12.10 · Sequential shift feedback
+The speed display briefly reports the transmission outcome through an accessible status region. A quiet, rate-limited selector click uses the existing muted audio bus. An in-progress shift keeps its normal engagement sound. Run node shift.mjs for touch, keyboard, raw controller, cut, limit, reverse, rolling overrev and mute coverage with controlled physics ticks. The unmodified release entry is separately exercised by controller.mjs.

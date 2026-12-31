@@ -83,8 +83,13 @@ export function mixer(c,destination=c.destination){
  const exhaust=layer('sawtooth',480),intake=layer('triangle',1250),turbo=layer('sine',3600)
  const grit=layer(null,1700),rubber=layer(null,710,3),wash=layer(null,330)
  const knock=layer(null,110),clack=layer(null,830)
- let voice,until=0
+ let voice,until=0,lastDetent=-1
  return {
+  detent(t){
+   if(t-lastDetent<.25)return
+   lastDetent=t
+   clack(t,.075,1340,true)
+  },
   quiet(t){master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
    if(voice)voice.stop(t+.03)
    voice=null;until=0},
@@ -112,6 +117,9 @@ export function mixer(c,destination=c.destination){
 }
 let ctx,mix,car,next,lastGear,muted=false,active=false,peaks
 try{muted=localStorage.feuerRigidMute==='1'}catch{}
+export function detent(){
+ if(active&&!muted&&mix&&ctx.state==='running')mix.detent(ctx.currentTime)
+}
 export function isMuted(){return muted}
 export function ignition(){
  active=true
