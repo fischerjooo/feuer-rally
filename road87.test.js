@@ -2,9 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {surfaceTile,roadU,pavement} from './road87.js'
 import {strip} from './falke.js'
-import {mobile39} from './mobile39.js'
 import {bedrock} from './fracture.js'
-import {FogExp2} from 'three'
 
 test('Width changes keep the worn lines and broken edges on their surveyed strip vertices',()=>{
  const tile=surfaceTile()
@@ -26,18 +24,10 @@ test('Width changes keep the worn lines and broken edges on their surveyed strip
   }
  }
 })
-test('Mobile road and optional rock samples coexist with ordinary terrain',()=>{
- const tile=surfaceTile(),m=mobile39(null,new FogExp2())
- bedrock(m,null)
- pavement(m,tile)
- for(const id of ['joints','tile','pavement'])assert.ok(m.fragmentShader.includes('texture2D('+id+','))
- assert.equal(m.uniforms.pavement.value,tile)
-})
-
-test('Low, Balanced and Detail preserve the mineral path outside the road',async()=>{
+test('Balanced and Detail preserve the mineral path outside the road',async()=>{
  const {aggregate}=await import('./finishes.js')
  const tile=surfaceTile()
- for(const quality of ['low','balanced','detail']){
+ for(const quality of ['balanced','detail']){
   const m=aggregate({getImageData:()=>({data:new Uint8Array(128*128*4)})},quality,true)
   bedrock(m,tile)
   pavement(m,tile)
@@ -45,5 +35,15 @@ test('Low, Balanced and Detail preserve the mineral path outside the road',async
   m.onBeforeCompile(s)
   for(const id of ['map','joints','pavement'])assert.ok(s.fragmentShader.includes('texture2D('+id+','))
   assert.equal(s.uniforms.pavement.value,tile)
+ }
+})
+
+test('Low vertex wear stays bounded on the same four strip lines across chunk joins',async()=>{
+ const {wear}=await import('./road87.js')
+ for(let t=0;t<=5444;t+=2)for(let k=0;k<15;k++){
+  const shade=wear(t,k)
+  assert.ok(shade>=.60&&shade<=1.06)
+  if(![3,5,9,11].includes(k))assert.equal(shade,1)
+  else assert.notEqual(shade,wear(t+2,k))
  }
 })

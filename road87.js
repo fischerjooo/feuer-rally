@@ -55,16 +55,18 @@ export function surfaceTile(){
 }
 
 export function pavement(material,tile){
- const mobile=material.isShaderMaterial
- const uv=mobile?'coord':'vMapUv'
- const src=mobile?'texture2D(tile,coord)':'texture2D(map,vMapUv)'
- function patch(s){
-  s.uniforms.pavement={value:tile}
-  s.fragmentShader='uniform sampler2D pavement;\n'+s.fragmentShader.replace(src,
-    '('+uv+'.x < -4095. ? texture2D(pavement,'+uv+'+vec2(4096.,0.)) : '+src+')')
- }
- if(mobile)return patch(material)
  const compile=material.onBeforeCompile,key=material.customProgramCacheKey()
  material.customProgramCacheKey=()=>key+'-pavement'
- material.onBeforeCompile=s=>{compile(s);patch(s)}
+ material.onBeforeCompile=s=>{
+  compile(s)
+  s.uniforms.pavement={value:tile}
+  s.fragmentShader='uniform sampler2D pavement;\n'+s.fragmentShader.replace('texture2D(map,vMapUv)',
+    '(vMapUv.x < -4095. ? texture2D(pavement,vMapUv+vec2(4096.,0.)) : texture2D(map,vMapUv))')
+ }
+}
+
+export function wear(t,k){
+ if(k===5||k===9)return .83+.14*Math.sin(t*.39+k)+.08*Math.cos(t*.76)
+ if(k===3||k===11)return .79+.17*Math.cos(t*1.21+k)
+ return 1
 }

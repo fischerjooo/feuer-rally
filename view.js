@@ -1,4 +1,4 @@
-import {pavement,roadU,surfaceTile} from './road87.js'
+import {pavement,roadU,surfaceTile,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
@@ -165,10 +165,10 @@ export function scene(canvas) {
     bedrock(staticMat,tile)
     if(baked)bedrock(baked,tile)
   }
-  if(falke){
+  const roadDetail=falke&&!lean
+  if(roadDetail){
     const lanes=surfaceTile()
     pavement(staticMat,lanes)
-    if(baked)pavement(baked,lanes)
   }
   function flush(atS) {
     let fine=0
@@ -492,7 +492,7 @@ export function scene(canvas) {
           const [d, h, color] = (j ? far : near)[k];
           const v = at(j ? q : p, side * d, h);
           verts.push(...v);
-          if(lanes&&n>=3&&n<=12)uv.push(roadU(k,p.gravel),(i+2*j)/9);
+          if(roadDetail&&lanes&&n>=3&&n<=12)uv.push(roadU(k,p.gravel),(i+2*j)/9);
           else if(strata)uv.push((i+2*j)/4.8,(v[1]*.66+d*.17)/1.24);
           else uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
@@ -501,6 +501,11 @@ export function scene(canvas) {
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
+          if(lanes&&lean){
+            // The mobile path keeps the original single mineral sampler.
+            // Vary exposed fines and worn paths along the survey instead.
+            rgb.multiplyScalar(wear(i+2*j,k))
+          }
           if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
             rgb.multiplyScalar(undergrowth(i+2*j,side,d))
           if(falke&&rain&&!strata){
