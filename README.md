@@ -1,8 +1,14 @@
-# Feuer Rally · 0.12.42
+# Feuer Rally · 0.12.44
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.42) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.44) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
+
+## Test your device
+
+Choose **Benchmark** on the main menu. Keep the game in the foreground and hold the same orientation for four seconds of warm-up and a one-minute automatic drive. Choose fullscreen during warm-up if desired. No steering is needed. Exit or press B on a controller to return. The run cannot save a race time.
+
+Share a screenshot of the result or choose **Copy JSON** for the detailed local report. Nothing is uploaded automatically. Include the build, replay ID and viewport when comparing runs. The orange line shows peak frame intervals per half second against the 16.7 ms reference. Cyan shows Auto scale. FPS measures browser animation callbacks, not display presentation. See [measurement limits](QUALITY.md#player-benchmark).
 
 Dust and mud build up on the body from gravel contact and wheel slip. Wet asphalt gradually rinses it off. Restarting cleans the car. Recovery keeps the dirt.
 

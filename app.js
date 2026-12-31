@@ -26,7 +26,8 @@ const $ = (s) => document.querySelector(s),
   draw = scene($("canvas"));
 import {rain,minutes} from './weather.js'
 
-let absOption=false, graphicsLost=false;
+let absOption=location.hash==="#return-abs", graphicsLost=false;
+if(absOption)history.replaceState(null,"",location.href.split("#")[0]);
 // Course, collider order and weather are fixed for the lifetime of this page.
 let menuRun, r;
 function prepareReset(run) {
@@ -230,7 +231,7 @@ function controller() {
         $("#start"),
         ...choices, $("#recover"),
         $("#gear"),
-        ...document.querySelectorAll("#abs,#balance,#rearDiff,#weather,#mute"),
+        ...document.querySelectorAll("#abs,#balance,#rearDiff,#weather,#mute,#benchmark"),
         $("#restart"),
         full,
         $("#update"),
@@ -290,6 +291,7 @@ function menuInfo(){
     (mode!=="finish" && best ? "<br>Best　" + time(best) : "");
 }
 function menu() {
+  $("#benchmark").hidden=mode!=="ready"
   $("#rearDiff").hidden=$("#balance").hidden=mode==="paused"
   if($("#weather"))$("#weather").hidden=mode==="paused"
   refreshUpdate();
@@ -734,3 +736,11 @@ if (r.power) {
   }, 0));
 }
 requestAnimationFrame(loop);
+
+$("#benchmark").onclick=()=>{
+ if(updating||mode!=="ready")return
+ const url=new URL(location.href)
+ url.search=new URLSearchParams({stage:'falke',benchmark:'1',return:location.search})
+ url.hash=absOption?"return-abs":""
+ location.replace(url)
+}

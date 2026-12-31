@@ -236,3 +236,21 @@ A 160 mm deep cosine rut under the right wheels with a nine-tick handbrake pulse
 ## v0.12.43 guardrail mapping
 
 Both rail edges follow independent 3D lengths with one tile per two metres. The face, folded cap and post tests in boundary.test.js check scale and position. No material, draw or collider was added. In 844×390 wet Falkengrat Auto replays starting at 2,516 m, peak draws stayed at 16 and peak triangles at 37,783. SwiftShader frame intervals were noisy. Short runs showed p95 rising from 93 to 131 ms. A longer reverse-order repeat (410 samples per build) showed median/p95/p99 of 48/119/212 ms before and 41/105/169 ms after. Dry desktop p99 rose from 374 to 402 ms. These tests establish a visible correction without a consistent timing trend. Hardware performance remains unverified.
+
+## Player benchmark
+
+FALKE-01 runs dry Falkengrat with the normal Auto renderer, stock car and default assists. Four 15-second sections cover forest, gravel hairpin, crest and a loose turn with a timed handbrake pull. Each shows Chase, Driver and Hood for five seconds each. Scene cuts include reset and streaming work. Four seconds of warm-up precede sampling. The independent benchmark entry never calls the time-trial finish or save code.
+
+At each animation callback the physics target is elapsed milliseconds × 120 / 1000, rounded down and capped at 7,200 ticks. Foreground loss, context loss, a measured viewport change or a gap over two seconds invalidates the result. Duration includes the final callback crossing 60 seconds. Repeatability is checked on the same build and host, without claiming bit equality across devices.
+
+The local report includes actual drawing-buffer pixels, relative Auto scale, detail range, particle multiplier, draw and triangle peaks, sampled JS heap where available, and callback intervals. The budget counter allows up to 17 ms for timestamp rounding. The stricter long-frame count uses 25 ms. CPU + submit measures JS elapsed work including any blocking renderer calls and excludes the report display. GPU time and actual presentation are unavailable. The graph shows half-second peak intervals on a log scale. JSON includes settings transitions and the sampled timeline. No network submission.
+
+## Graphics qualification roadmap
+
+1. Establish the replay. Player Auto path implemented. Fixed-quality engineering comparisons still pending. Use three warmed 60-second trials per arm, identical resolution, cameras, weather and tick inputs. Retain both the original and last accepted baseline. Target 60 Hz, p95 within 5% of 16.67 ms and under 1% above 25 ms on supported hardware. Report 30 Hz separately for slower devices.
+2. Instrumentation in progress. Next add renderer pass isolation and active particle counts. Physical phone, thermal and GPU timings remain unverified.
+3–7. Profile stalls, spatial visibility, instancing, distance transitions and texture budgets in order.
+8–14. Check lighting, road filtering, gravel materials, wear, road geometry, verge blending and contact shading.
+15–21. Check depth, vegetation, roadside details, shadows, body materials, suspension and camera.
+22–28. Check dust, gravel, marks, antialiasing, streaming, Auto and wet materials.
+29–30. Measure optional effects separately, then repeat the full qualification. Existing features need evidence before sign-off.
