@@ -59,5 +59,34 @@ test('interrupted preparation never exposes a partial surface',()=>{
   assert.equal(m.map,base)
   update(5)
   assert.notEqual(m.map,base)
+  const half=m.map
+  for(let i=0;i<2;i++){update(5);assert.equal(m.map,half)}
+  update(5)
+  assert.notEqual(m.map,half)
   assert.deepEqual(m.map.image.data,facets(base,false).image.data)
+})
+
+test('half relief bounds promotion and demotion, reversals reuse both textures',()=>{
+  for(const wet of [true,false]){
+    const m=fixture(),base=m.map,update=adaptiveRelief(m,wet)
+    const at=n=>{update(n);return m.map}
+    for(let i=0;i<32;i++)assert.equal(at(4),base)
+    const mid=at(5)
+    assert.equal(at(5),mid)
+    assert.equal(at(6),mid)
+    const full=at(6)
+    const a=base.image.data,b=mid.image.data,c=full.image.data
+    assert.ok(b.every((v,i)=>v===((a[i]+c[i]+1)>>1)))
+    assert.equal(at(4),full)
+    assert.equal(at(3),mid)
+    assert.equal(at(3),mid)
+    assert.equal(at(2),mid)
+    assert.equal(at(2),base)
+    assert.equal(at(5),mid)
+    assert.equal(at(3),mid)
+    assert.equal(at(3),mid)
+    assert.equal(at(2),base)
+    for(let i=0;i<3;i++)assert.equal(at(5),mid)
+    assert.equal(at(5),full)
+  }
 })
