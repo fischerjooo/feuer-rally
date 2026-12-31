@@ -73,3 +73,9 @@ The renderer now samples hub travel and the contact plane together after integra
 Recovery fits chassis pitch, bank and height to four terrain rays and the spring curve at rest. It checks chassis clearance and usable suspension travel before charging five seconds. A blocked spot permits up to six metres back along the road. If none is clear the pause menu stays open without charging. Ordinary driving, the out-of-bounds safeguard and stage starts retain their previous behavior.
 
 The four-stage survey found support at each of 12,635 whole-metre positions before the finish. Wet Falkengrat tests cover grades near ±7.4%, banking, repeated confirmation and drive-away at 120, 240 and 480 Hz. A synthetic obstruction checks retreat and refusal. This is an initial pose estimate. Gravity and normal driver inputs apply immediately on resume.
+
+### 0.12.16 · Loss of graphics during a timed stage
+
+In Chromium with WebGL deliberately lost and throttle held, the 0.12.15 public build advanced from 15 m to 43 m in 1.62 s with no usable picture. The browser regression now interrupts a moving car, verifies that the clock stays frozen, blocks driving and recovery until redraw, and requires explicit resume. The update test covers a pending installation while graphics are unavailable. Permanent GPU failure still requires reloading the site.
+
+For the 0.12.15 review, five seconds of driving on Chromium SwiftShader at 844 × 390 produced 87 sampled frame gaps with median 50 ms and p95 117 ms. The 1920 × 1080 dry run provided only 14 samples with median 300 ms. These different workloads cannot establish a hardware comparison. Physical Android performance, steering feel and speaker intelligibility remain unverified.

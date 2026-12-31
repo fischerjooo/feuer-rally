@@ -1,5 +1,5 @@
 // Only packaged HTTPS builds carry the version meta tag.
-export function updates(mode) {
+export function updates(mode, unavailable = () => false) {
 
   const button = document.querySelector("#update");
   const sw = navigator.serviceWorker;
@@ -9,7 +9,7 @@ export function updates(mode) {
     applying = false;
   const active = () => ["play", "paused"].includes(mode());
   function display() {
-    document.querySelector("#start").disabled = applying;
+    document.querySelector("#start").disabled = applying || unavailable();
     button.hidden = !ready;
     if (!ready) return;
     button.textContent = applying

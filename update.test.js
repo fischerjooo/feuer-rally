@@ -40,13 +40,19 @@ test("queue only applies after finish, and cannot reload a new race", async (t) 
       },
     });
   });
-  const refresh = updates(() => mode);
+  let lost=true;
+  const refresh = updates(() => mode, () => lost);
   await shown;
   assert.match(button.textContent, /after finish/);
+  assert.equal(start.disabled,true);
   button.onclick();
+  assert.equal(start.disabled,true);
   mode = "paused";
   refresh();
   assert.equal(applies, 0);
+  lost=false;
+  refresh();
+  assert.equal(start.disabled,false);
   mode = "finish";
   refresh();
   refresh();

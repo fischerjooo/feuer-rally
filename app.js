@@ -24,7 +24,7 @@ const $ = (s) => document.querySelector(s),
   draw = scene($("canvas"));
 import {rain,minutes} from './weather.js'
 
-let absOption=false;
+let absOption=false, graphicsLost=false;
 // Course, collider order and weather are fixed for the lifetime of this page.
 let menuRun, r;
 function prepareReset(run) {
@@ -54,7 +54,7 @@ let keys = {},
   message = "",
   ttl = 0,
   best = 0;
-const refreshUpdate = updates(() => mode);
+const refreshUpdate = updates(() => mode, () => graphicsLost);
 for (const label of document.querySelectorAll(".version"))
   label.textContent = "v" + version;
 const full = $("#fullscreen");
@@ -259,6 +259,10 @@ function controller() {
     selectGear(a===4?-1:1);
 }
 function menuInfo(){
+  if(graphicsLost){
+    $("#info").textContent="Graphics interrupted · Waiting for display"
+    return
+  }
   $("#info").innerHTML =
     (mode === "finish"
       ? name +
@@ -297,7 +301,7 @@ function menu() {
   $("#start").focus()
 }
 function start(fresh) {
-  if ($("#start").disabled) return;
+  if (graphicsLost || $("#start").disabled) return;
   try {
     ignition();
   } catch {}
@@ -352,7 +356,7 @@ function requestRecovery(){
   padChoice.focus()
 }
 $("#recover").onclick = () => {
-  if (mode === "paused" && count <= 0) {
+  if (!graphicsLost && mode === "paused" && count <= 0) {
     clear();
     pad = {};
     if (!r.recover()) {
@@ -425,6 +429,7 @@ window.onkeydown = (e) => {
   e.preventDefault();
   advance(e.timeStamp)
   if(mode!=="play")return
+  if (e.repeat && !keys[e.code]) return;
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === "Escape") pause();
@@ -635,8 +640,31 @@ if(falke){
  }
 }
 if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
+// Context loss can leave timers and the gamepad pump running behind a blank canvas.
+// Freeze the run and require an explicit start after Three has rebuilt the scene.
+$("canvas").addEventListener("webglcontextlost", event=>{
+  event.preventDefault()
+  graphicsLost=true
+  pause(event)
+  label(clock, time(r.time + r.penalty + stalled))
+  clear()
+  pad={}
+  for(const id of ["#start","#restart","#recover"])$(id).disabled=true
+  $("#info").setAttribute("role","status")
+  menuInfo()
+})
+$("canvas").addEventListener("webglcontextrestored", ()=>{
+  if(!graphicsLost)return
+  render(0)
+  graphicsLost=false
+  clear()
+  for(const id of ["#start","#restart","#recover"])$(id).disabled=false
+  refreshUpdate()
+  menuInfo()
+  if(!$("#start").disabled)$("#start").focus()
+})
 // A canvas resize clears the presented frame even while the driving loop is paused.
-addEventListener("resize",()=>{if(mode!=="play")render(0)});
+addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")render(0)});
 menu();
 render(0);
 if (r.power) {
