@@ -51,6 +51,9 @@ try {
    width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames:a.length,
    rafMs:[.5,.95,.99].map(q=>a[Math.ceil(q*a.length)-1])}
  })
+ assert.ok(metrics.width>0&&metrics.height>0&&metrics.width*metrics.height<=950000)
+ const layout=await p.locator("canvas").boundingBox()
+ assert.deepEqual([layout.width,layout.height],[844,390])
  metrics.standaloneBytes=read('Feuer-Rally.html').length
  metrics.browser=browser.version()
  console.log('Report-only Chromium frame gaps',metrics)

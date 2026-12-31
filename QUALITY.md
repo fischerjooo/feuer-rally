@@ -165,3 +165,20 @@ At 12 m/s with 35% throttle the dry 550 ms pull changed from 26 to 19 locked sam
 The formed pane follows the rear pillars. A directional sky gradient and Fresnel term approximate reflection without rendering a second scene. The painted shell uses roughness to soften the reflected horizon. The high stop and two outer clusters share one brake signal and one draw. The glass, wiper, seals and lamps follow the existing panel deformation field.
 
 On the Falkengrat moving inspection at 1,653 m, wet 844×390 Low and dry 1280×720 Detail retained 15 and 16 Chase draws respectively. The final assembly adds 268 triangles and 17,928 geometry buffer bytes. Software Chromium frame times varied substantially. No hardware speedup is claimed. The hatch tests check pillar fit, weather, braking, camera visibility, deformation and restoration.
+
+### 0.12.34 · Automatic graphics
+
+The default controller targets 60 FPS. Coarse pointers, four or fewer logical cores or at most 4 GiB of reported memory start at 0.72 scale. Other devices start at 0.92. A fresh page or stage load estimates again. Rendering can step from 0.48 on smaller devices or 0.60 elsewhere up to 1.00 (1.20 at high pixel density), capped at 950,000 scene pixels. The HUD remains at CSS resolution. Optional URL quality limits remain available. Low tops out at 0.72, Balanced at 1.00 and Detail at the device ceiling.
+
+Only the scene buffer, fine roadside detail range (82–175 m) and particle emission change while driving. Shader families, collision objects, primary shadows, road geometry and 120 Hz physics stay fixed. Two consecutive half-second windows below 54 FPS trigger one reduction. Each requires multiple late frames. Samples contribute up to 100 ms each. Six windows at 58 FPS or better allow a trial increase. A 0.4–0.75 s cooldown and longer waits after failed probes limit repeated allocations. On synthetic 30 Hz input the first reduction took 1 s. With continuous 60 Hz recovery the first increase took 3 s and 0.48 → 1.20 took 21.75 s.
+
+Run `npm run benchmark` after installing Chromium. For comparison, put a clean v0.12.33 source checkout in a sibling directory and run `FRAMES=78 node quality.mjs ../baseline . . ../baseline`. CAMERA=0/1/2 selects Chase/Driver/Hood. SHOTS supplies an optional image prefix. Each run uses the same 1,646 m Falkengrat entry, three fixed simulation ticks per draw and measured RAF gaps. JSON includes the renderer, FPS, median/p95/p99 ms, final third, scale and detail transitions, draw counts, geometry, textures and browser-reported heap where available. Synthetic timing is reported separately. RAF timing measures browser cadence and does not measure display latency.
+
+Two serial trials per version on Chromium SwiftShader, wet phone and dry desktop. The final 26 frames of each trial gave these results.
+
+| Viewport | v0.12.33 FPS | Auto FPS | Prior p95 ms | Auto p95 ms |
+| --- | --- | --- | --- | --- |
+| 844×390 | 9.8 / 15.0 | 37.0 / 20.8 | 268 / 93 | 43 / 85 |
+| 1280×720 | 6.0 / 3.5 | 5.8 / 6.8 | 316 / 457 | 266 / 233 |
+
+Full-run results were mixed. In the slower Auto trial, desktop p99 reached 1,569 ms and phone averaged 7.2 FPS. Initial stalls remain a problem. Average draws stayed at 14.7 / 15.6 and desktop triangles fell from 39,019 to 38,263. Both versions reached the same station and speed per viewport. The two trials cannot establish a general speedup or phone performance. CI checks recovery, limits, buffer size, layout and simulation independence without a hardware-specific FPS threshold.

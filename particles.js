@@ -4,10 +4,10 @@ const {min,max,abs,sin,cos,hypot}=Math
 const unit=v=>min(1,max(0,v))
 // Fixed-step visual observer. No writes to chassis forces or the terrain.
 export class Trail{
- constructor(quality='balanced',moisture=0){
+ constructor(quality='balanced',moisture=0,capacity){
   this.wet=unit(moisture)
   this.scale=quality==='low'?.55:quality==='detail'?1.35:1
-  this.pool=Array.from({length:Math.ceil(56*this.scale)},()=>({}))
+  this.pool=Array.from({length:capacity??Math.ceil(56*this.scale)},()=>({}))
   this.credit=new Float32Array(12)
   this.reset()
  }
@@ -102,8 +102,8 @@ export class Trail{
  }
 }
 // All four effects plus contact shadows share one indexed, preallocated draw.
-export function trails(world,quality,wet){
- const trail=new Trail(quality,wet),n=trail.pool.length*2
+export function trails(world,quality,wet,capacity){
+ const trail=new Trail(quality,wet,capacity),n=trail.pool.length*2
  const g=new T.BufferGeometry(),indices=[]
  const attribute=(name,size)=>{
    const a=new T.BufferAttribute(new Float32Array(4*n*size),size).setUsage(T.DynamicDrawUsage)
@@ -130,7 +130,8 @@ export function trails(world,quality,wet){
   }
  }
  let owner
- return (r,cam,inside)=>{
+ return (r,cam,inside,density)=>{
+  if(density!==undefined)trail.scale=density
   if(owner!==r){if(owner)owner.effects=null;owner=r;r.effects=trail;trail.reset()}
   used=0
   if(!inside)for(const p of trail.pool){
@@ -162,6 +163,10 @@ export function trails(world,quality,wet){
    quad(p.x,p.y,p.z,e[0]*q,e[1]*q,e[2]*q,e[4]*q,e[5]*q,e[6]*q,dust?.72:.11,dust?.48:.074,dust?.28:.055,dust?.74*p.k*alpha:1-t*t)
   }
   mesh.visible=used>0;g.setDrawRange(0,used*1.5)
-  if(used){pos.needsUpdate=true;color.needsUpdate=true}
+  if(used)for(const a of [pos,color]){
+    a.clearUpdateRanges()
+    a.addUpdateRange(0,used*a.itemSize)
+    a.needsUpdate=true
+  }
  }
 }
