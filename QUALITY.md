@@ -83,3 +83,9 @@ For the 0.12.15 review, five seconds of driving on Chromium SwiftShader at 844 �
 ## 0.12.17 · Falkengrat light and shade
 
 The renderer projects surveyed cutting rims into sun space as each terrain block is prepared. Nearby receivers use the highest occlusion, preserving cool ambient fill and a softer overcast response. One chassis sample modulates the vehicle finish. This is an approximation with a 48 m light path limit, not per-panel ray tracing. No physics or road geometry changes. Run `node --test sunlight.test.js` for projected light direction, penumbra, stream order and join coverage. For visual checks compare both sides of the cut at 2720 m and 3470 m in dry and wet conditions.
+
+## 0.12.18 · Rolling resistance
+
+A wheel with a sliver of support used to get the full 95 N road or 230 N shoulder resistance. Baseline rolling resistance now scales with individual normal force. At the nominal 2,746.8 N corner load, both calibrations stay unchanged. Water and loose material retain their own losses. These are synthetic effective coefficients, not measured tire data. Existing times are retained. Run `node --test rolling.test.js` for unloading, split shoulder coasting and bidirectional wheel spin-down at 120, 240 and 480 Hz.
+
+Steering diagnostics on software Chromium found sizeable delays before keyboard and touch dispatch and between pad sampling and the next physics update. A full steering step at 12 m/s with no aligning moment reached half the requested rack angle in 58 ms at all three rates. No changes to rack rate, tire grip, clock or input scheduling. Render submission and the following animation callback cannot establish display latency.

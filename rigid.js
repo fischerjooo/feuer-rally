@@ -27,6 +27,12 @@ import {
 const { sin, cos, abs, min, max } = Math,
   D = R.ColliderDesc,
   mass = 1120;
+// Synthetic rolling resistance in N. Preserve the original level-road
+// calibration at static quarter weight, then follow actual corner support.
+// Loose-soil displacement and water drag remain separate losses.
+export function rollingForce(load,off){
+  return (off ? 230 : 95)*load/(mass*9.81/4)
+}
 export const ready = R.init();
 
 function pos(q, d) {
@@ -396,7 +402,7 @@ export class Rigid {
           (patch?.mu ?? (off ? 0.43 : p.gravel ? 0.76 - p.loose * 0.14 : 1.08))*(wet?.scale??1),
           camber+(wheel.incline||0),
           drive,
-          braking + radius * ((patch?.drag??0) + (wet?.drag??0) + (off ? 230 : 95)) * (load ? 1 : 0),
+          braking + radius * ((patch?.drag??0) + (wet?.drag??0) + rollingForce(load,off)),
         );
         if(this.discs)cool(wheel,dt)
         wheel.align = normal.clone().multiplyScalar(wheel.mz * dt);
@@ -415,7 +421,7 @@ export class Rigid {
             ((reverse
               ? 0
               : brake * 6200 * (front ? this.bias : 1 - this.bias)) +
-              (off ? 230 : 95) +
+              rollingForce(load,off) +
               (!front && slide ? 2900 : 0));
         let fy =
           -Math.tanh((vel.dot(side) * 9) / max(4, abs(u))) *
