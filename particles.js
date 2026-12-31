@@ -13,11 +13,11 @@ export class Trail{
  }
  reset(){
   this.seed=3257;this.cursor=0;this.credit.fill(0)
-  this.count={dust:0,chip:0,mark:0,debris:0}
+  this.count={dust:0,chip:0,mark:0,debris:0,spray:0}
   for(const p of this.pool)p.life=0
  }
  rand(){return (this.seed=this.seed*16807%2147483647)/2147483647}
- spawn(kind,pos,heading,velocity,k){
+ spawn(kind,pos,heading,velocity,k,side=0,shear=0,cross=0){
   const p=this.pool[this.cursor++%this.pool.length]
   this.count[kind]++
   const dust=kind==='dust'||kind==='spray',mark=kind==='mark'
@@ -27,6 +27,14 @@ export class Trail{
   p.dx=velocity*sin(heading)+lateral*cos(heading)
   p.dz=-velocity*cos(heading)+lateral*sin(heading)
   p.dy=dust?1.07+.72*this.rand():1+2.6*this.rand()
+  if(kind==='spray'){
+   p.fine=this.rand()
+   p.life=.36+.34*p.fine
+   p.side=Math.sign(side)
+   const out=p.side*(.7+1.6*this.rand()+.9*shear)+max(-1,min(1,cross*.24))
+   p.dx+=out*cos(heading);p.dz+=out*sin(heading)
+   p.dy=.95+1.3*k+.65*shear+.45*this.rand()
+  }
  }
  impact(pos,energy){
   const n=min(12,Math.floor(Math.sqrt(max(0,energy)/1100)*this.scale))
@@ -38,7 +46,12 @@ export class Trail{
    p.age+=dt
    if(p.age>=p.life){p.life=0;continue}
    if(p.kind==='mark')continue
-   if(p.kind==='dust'||p.kind==='spray'){
+   if(p.kind==='spray'){
+    // Coarse drops fall back sooner than the mist entrained in the wake.
+    const drag=3+3*p.fine
+    p.dx+=(.48-p.dx)*dt*drag;p.dz+=(-.18-p.dz)*dt*drag
+    p.dy+=dt*(-9.81*(1-.88*p.fine)-drag*p.dy)
+   }else if(p.kind==='dust'){
     p.dx+=(.61-p.dx)*dt*4;p.dz+=(-.22-p.dz)*dt*4
    }else p.dy-=9.81*dt
    p.x+=dt*p.dx;p.y+=dt*p.dy;p.z+=dt*p.dz
@@ -53,11 +66,11 @@ export class Trail{
    const power=unit(w.load/3400)*this.scale*(1-this.wet)*(1-water)
    const a=r.a+(w.delta||0)
    if(water&&speed>2){
-    const k=unit((speed-2)/18)*water*unit(w.load/3000)
-    if((this.credit[j]+=dt*this.scale*k*21)>=1){
+    const k=unit((speed-2)/22)*water*unit(w.load/3000)
+    const shear=unit(slip/9)
+    if((this.credit[j]+=dt*this.scale*k*(19+7*shear))>=1){
       this.credit[j]--
-      this.count.spray??=0
-      this.spawn('spray',w.contact,a,u*.14,k)
+      this.spawn('spray',w.contact,a,u*.19,k,w.side,shear,v)
     }
     continue
    }
@@ -128,10 +141,25 @@ export function trails(world,quality,wet){
     quad(p.x,p.y,p.z,.196*x,.196*p.bank,.196*z,.78*z,.78*p.slope,-.78*x,.009,.006,.004,.98*p.k*(1-t*t))
     continue
    }
-   const spray=p.kind==='spray',dust=p.kind==='dust'||spray,q=spray?.21+1.1*Math.sqrt(t):dust?.46+1.75*Math.sqrt(t):p.kind==='chip'?.057:.096
+   if(p.kind==='spray'){
+    // Two crossed directions in the camera plane. Diffuse sky light catches
+    // the raised mist while dense spray stays darker near the surface.
+    const e=cam.matrixWorld.elements
+    const w=.16+(.64+.53*p.fine)*Math.sqrt(t)
+    const h=.09+(.33+.42*p.fine)*Math.sqrt(t)
+    const lean=h*.36*p.side
+    const lift=unit((p.y-p.floor)*2.4)
+    const fade=alpha*unit((p.y-p.floor)*10)*unit(p.age*28)
+    // Keep the billboard footprint above the road as it expands.
+    quad(p.x,max(p.y,p.floor+h+.065),p.z,e[0]*w,e[1]*w,e[2]*w,
+      e[4]*h+e[0]*lean,e[5]*h+e[1]*lean,e[6]*h+e[2]*lean,
+      .44+.34*lift,.54+.33*lift,.62+.32*lift,.95*p.k*fade)
+    continue
+   }
+   const dust=p.kind==='dust',q=dust?.46+1.75*Math.sqrt(t):p.kind==='chip'?.057:.096
    if(!dust&&p.kind!=='debris')quad(p.x,p.floor+.016,p.z,.066,0,0,0,0,.07,.04,.025,.02,.55*alpha)
    const e=cam.matrixWorld.elements
-   quad(p.x,p.y,p.z,e[0]*q,e[1]*q,e[2]*q,e[4]*q,e[5]*q,e[6]*q,spray?.7:dust?.72:.11,spray?.84:dust?.48:.074,spray?.93:dust?.28:.055,dust?.74*p.k*alpha:1-t*t)
+   quad(p.x,p.y,p.z,e[0]*q,e[1]*q,e[2]*q,e[4]*q,e[5]*q,e[6]*q,dust?.72:.11,dust?.48:.074,dust?.28:.055,dust?.74*p.k*alpha:1-t*t)
   }
   mesh.visible=used>0;g.setDrawRange(0,used*1.5)
   if(used){pos.needsUpdate=true;color.needsUpdate=true}

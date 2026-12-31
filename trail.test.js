@@ -40,3 +40,22 @@ test('spray requires moving wetted support and replaces dust within the same bud
  for(const w of [{roadSpeed:0},{load:0},{hit:null},{film:0}])
    assert.ok(!sample({film:.8,...w}).count.spray)
 })
+test('wet plume responds to film, speed, shear and load',()=>{
+ const rate=w=>sample({film:.55,roadSpeed:24,omega:70,...w}).count.spray
+ const rolling=rate({})
+ for(const change of [{film:.12},{roadSpeed:9},{load:1000}])assert.ok(rate(change)<rolling)
+ assert.ok(rate({omega:0})>rolling)
+ assert.ok(rate({crossSpeed:8})>rolling)
+})
+test('spray fans outward, disperses and expires inside the fixed pool',()=>{
+ const t=new Trail('low'),origin={x:0,y:0,z:0}
+ for(let i=0;i<90;i++)t.spawn('spray',origin,0,4,1,i%2?1:-1)
+ assert.equal(t.pool.length,31)
+ assert.ok(t.pool.every(p=>p.side*p.dx>0&&Number.isFinite(p.dy)))
+ for(let i=0;i<48;i++)t.step({wheels:[]},1/120)
+ assert.ok(t.pool.some(p=>p.life&&p.fine>.7))
+ assert.ok(t.pool.every(p=>p.fine>.1||!p.life))
+ for(let i=0;i<48;i++)t.step({wheels:[]},1/120)
+ assert.ok(t.pool.every(p=>!p.life))
+ t.reset();assert.equal(t.count.spray,0)
+})

@@ -107,3 +107,7 @@ The opaque aggregate tile uses one bulk pixel write. RGB values go directly into
 ## Contact-driven surface deposits · 0.12.22
 
 The paint shader receives four exposure values in wheel order. The visual model integrates loaded travel and slip on gravel, with faster deposition on wet loose surfaces and gradual wash on wet pavement. It leaves handling, tire grip and scoring unchanged. Compare clean launch, gravel, recovery and restart in Chase. Rates are artistic approximations. Tests cover individual wheel contact, reverse, washing and convergence across 120, 240 and 480 Hz.
+
+## Wet spray · 0.12.23
+
+Replay wet Falkengrat in Chase at speed, then brake to a stop. Loaded moving wheels eject water in proportion to local film, speed, load and slip. Large drops descend first and fine mist spreads in the wake. The spray uses the existing particle batch and radial texture. Its lower edge follows the emission height as each plume expands, so the ground cuts through fewer sprites. This is an optical approximation with no effect on grip. Check Driver and Hood for unobstructed views and repeat in dry conditions. The trail tests cover emission, lateral spread, expiry and pool limits.
