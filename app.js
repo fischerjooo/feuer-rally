@@ -1,3 +1,5 @@
+import { digital } from "./digital.js";
+
 import { version } from "./package.json";
 import { updates } from "./update.js";
 import { poll, resetPad, forgetPad } from "./pad.js";
@@ -14,10 +16,11 @@ import {
   limits,
 } from "./stage.js";
 import { scene } from "./view.js";
+const buttons = digital(),
+  touches = new Map();
 const $ = (s) => document.querySelector(s),
   draw = scene($("canvas"));
 let r = new Run(),
-  keys = {},
   mode = "ready",
   inside = 0,
   manual = false,
@@ -132,7 +135,8 @@ for (const event of ["gamepadconnected", "gamepaddisconnected", "focus"]) {
 function clear() {
   padChoice = undefined;
   resetPad();
-  keys = {};
+  buttons.clear();
+  touches.clear();
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
 function controller() {
@@ -319,7 +323,7 @@ window.onkeydown = (e) => {
   if (mode !== "play") return;
   if (e.code === "Tab" || e.code === "Enter") return;
   e.preventDefault();
-  keys[e.code] = true;
+  if (!e.repeat) buttons.put(e.code, e.code, e.timeStamp);
   if (e.repeat) return;
   if (e.code === "Escape") pause();
   if (e.code === "KeyC") $("#view").click();
@@ -330,17 +334,23 @@ window.onkeydown = (e) => {
       Math.min(5, r.gear + (e.code === "KeyE") - (e.code === "KeyQ")),
     );
 };
-window.onkeyup = (e) => (keys[e.code] = false);
+window.onkeyup = (e) => buttons.put(e.code, null, e.timeStamp);
 for (const b of document.querySelectorAll("[data-key]")) {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
-    keys[b.dataset.key] = true;
+    touches.set(e.pointerId, b);
+    buttons.put(e.pointerId, b.dataset.key, e.timeStamp);
     b.classList.add("down");
   };
-  b.onlostpointercapture = () => {
-    keys[b.dataset.key] = false;
-    b.classList.remove("down");
-  };
+  b.onpointerup =
+    b.onpointercancel =
+    b.onlostpointercapture =
+      (e) => {
+        if (touches.get(e.pointerId) !== b) return;
+        touches.delete(e.pointerId);
+        buttons.put(e.pointerId, null, e.timeStamp);
+        if (![...touches.values()].includes(b)) b.classList.remove("down");
+      };
 }
 const clock = $("#clock span"),
   metres = $("#clock small"),
@@ -355,7 +365,8 @@ function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 function render(dt) {
-  const brake = +!!(keys.ArrowDown || keys.KeyS) || pad.brake || 0;
+  const brake =
+    +!!(buttons.keys("ArrowDown") || buttons.keys("KeyS")) || pad.brake || 0;
   const p = point(r.s),
     {
       current: n,
@@ -426,18 +437,20 @@ function loop(now) {
   const dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
   last = now;
   acc += dt;
-  const input = {
-    gas: +!!(keys.ArrowUp || keys.KeyW) || pad.gas || 0,
-    brake: +!!(keys.ArrowDown || keys.KeyS) || pad.brake || 0,
-    turn:
-      !!(keys.ArrowRight || keys.KeyD) - !!(keys.ArrowLeft || keys.KeyA) ||
-      pad.turn ||
-      0,
-    slide: +!!(keys.Space || pad.slide),
-    manual,
-  };
   while (acc >= 1 / 120) {
     acc -= 1 / 120;
+    const down = buttons.at(now - acc * 1000);
+    const input = {
+      gas: +!!(down("ArrowUp") || down("KeyW")) || pad.gas || 0,
+      brake: +!!(down("ArrowDown") || down("KeyS")) || pad.brake || 0,
+      turn:
+        !!(down("ArrowRight") || down("KeyD")) -
+          !!(down("ArrowLeft") || down("KeyA")) ||
+        pad.turn ||
+        0,
+      slide: +!!(down("Space") || pad.slide),
+      manual,
+    };
     ttl -= 1 / 120;
     if (count > 0) {
       count -= 1 / 120;
@@ -460,7 +473,7 @@ function loop(now) {
   if (mode === "play")
     sound(
       0.01 + Math.abs(r.u) / limits[r.gear],
-      input.gas,
+      +!!(buttons.keys("ArrowUp") || buttons.keys("KeyW")) || pad.gas || 0,
       Math.abs(r.v) + (point(r.s).gravel ? Math.abs(r.u) * 0.1 : 0),
     );
   render(dt);

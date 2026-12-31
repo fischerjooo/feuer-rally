@@ -11,23 +11,29 @@ const code = buildSync({
       read("app.js") +
       `
 import {drive} from './driver.js'
+// The gallery advances physics itself, so consume each transition before rendering.
+function press(code,held){
+ const now=performance.now()
+ buttons.put(code,held?code:null,now)
+ buttons.at(now)
+}
 window.finishStage=()=>{
  start(true);count=0
  while(r.s<finish-.6&&r.time<210)drive(r)
- keys.KeyW=true
+ press('KeyW',true)
 }
 window.feather=()=>{
  const trace=[]
  for(let i=0;i<180;i++){
   const brake=+(i>=58&&i<110||i>=116&&i<121||i>=127&&i<133)
-  keys.KeyS=!!brake
+  press('KeyS',!!brake)
   r.step(1/120,{brake})
   if(i%12===0){render(0);trace.push(call.action)}
  }
  return trace
 }
 window.brakeTrace=()=>{
- keys.KeyS=true
+ press('KeyS',true)
  for(let i=0;i<120;i++){
   r.step(1/120,{brake:1})
   if(i%4===0){render(0);if(call.action==="EASE")return r.u}
