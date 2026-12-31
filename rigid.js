@@ -277,7 +277,7 @@ export class Rigid {
       brake > 0.5 && u < 0.1 && this.s > 1 ? this.brakeTime + dt : 0;
     if(this.crash&&this.steering)this.wheels.forEach((w,i)=>w.delta+=Math.sign(w.side)*.045*this.crash.corners[i])
     const torque=this.motor?transmit(this,dt,gas*(1-.18*(this.crash?.cooling||0)),brake,manual,slide):null;
-    if(this.lsd&&this.motor){this.diff=split(this.wheels,torque,dt,this.motor.reverse);this.diffHeat+=this.diff.loss}
+    if(this.lsd&&this.motor){this.diff=split(this.wheels,torque,dt,this.motor.reverse,this.rearPack);this.diffHeat+=this.diff.loss}
     if(this.motor)brake=this.motor.service;
     // Forward service braking is independent of the stopped reverse latch.
     this.pedalTime = brake > .08 && u > 3 ? this.pedalTime + dt : 0;

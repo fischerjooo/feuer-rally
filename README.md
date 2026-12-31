@@ -1,6 +1,6 @@
-# Feuer Rally · 0.12.29
+# Feuer Rally · 0.12.30
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.29) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.30) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 
@@ -27,6 +27,8 @@ In wet Falkengrat races, Driver view has an automatic windshield wiper. It pause
 | Fullscreen if available | F | On-screen button |
 
 Before starting, select **Brakes** to cycle the front and rear torque split. Stock is 74.6% front. Try 70% for more rotation under braking or 78% for more stability at the risk of front lock. Your selection stays on this device and locks for the run. All three setups share the same stage and weather best.
+
+Before starting, cycle **Rear diff** from Stock to Loose or Tight. Loose helps the car turn on lift-off but allows more wheelspin on uneven grip. Tight resists rotation. The setting persists locally, locks at launch and shares the stage and weather best.
 
 Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message by the gear explains a blocked paddle request. Overrev risk means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Touch pedals return on disconnect.
 

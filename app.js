@@ -18,6 +18,7 @@ import {
   limits,
 } from "./stage.js";
 import { scene } from "./view.js";
+import {rearPacks} from "./diff.js";
 import {share} from "./brake.js";
 import {createCar} from "./car.js";
 import { primeContacts } from "./rigid.js";
@@ -219,7 +220,7 @@ function controller() {
         $("#start"),
         ...choices, $("#recover"),
         $("#gear"),
-        ...document.querySelectorAll("#abs,#balance,#weather,#mute"),
+        ...document.querySelectorAll("#abs,#balance,#rearDiff,#weather,#mute"),
         $("#restart"),
         full,
         $("#update"),
@@ -279,7 +280,7 @@ function menuInfo(){
     (mode!=="finish" && best ? "<br>Best　" + time(best) : "");
 }
 function menu() {
-  $("#balance").hidden=mode==="paused"
+  $("#rearDiff").hidden=$("#balance").hidden=mode==="paused"
   if($("#weather"))$("#weather").hidden=mode==="paused"
   refreshUpdate();
   armed = false;
@@ -312,6 +313,7 @@ function start(fresh) {
   if (fresh) {
     const previousRun = menuRun ? null : r;
     r = makeStage();
+    r.rearPack = rearPacks[rearSetting];
     r.brakeShare = brakeSplits[balance];
     previousRun?.dispose();
     draw.cleanBody()
@@ -642,6 +644,23 @@ if(falke){
    }
  }
 }
+const rearSettings=Object.keys(rearPacks)
+let rearSetting="Stock"
+try{
+  const saved=localStorage.feuerRearDiff
+  if(rearSettings.includes(saved))rearSetting=saved
+}catch{}
+const rearButton=$("#rearDiff")
+function showDiff(){
+  rearButton.textContent="Rear diff · "+rearSetting
+}
+rearButton.onclick=()=>{
+  if(mode!=="ready"&&mode!=="finish")return
+  rearSetting=rearSettings[(rearSettings.indexOf(rearSetting)+1)%rearSettings.length]
+  try{localStorage.feuerRearDiff=rearSetting}catch{}
+  showDiff()
+}
+showDiff()
 // Only change the split at the start of a fresh timed run.
 const brakeSplits=[share,.70,.78]
 let balance=0
@@ -661,7 +680,7 @@ $("#balance").onclick=()=>{
   showBalance()
 }
 showBalance()
-if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);button.after($("#balance"));const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
+if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);button.after($("#balance"),$("#rearDiff"));const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
 // Context loss can leave timers and the gamepad pump running behind a blank canvas.
 // Freeze the run and require an explicit start after Three has rebuilt the scene.
 $("canvas").addEventListener("webglcontextlost", event=>{
