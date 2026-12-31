@@ -89,3 +89,9 @@ The renderer projects surveyed cutting rims into sun space as each terrain block
 A wheel with a sliver of support used to get the full 95 N road or 230 N shoulder resistance. Baseline rolling resistance now scales with individual normal force. At the nominal 2,746.8 N corner load, both calibrations stay unchanged. Water and loose material retain their own losses. These are synthetic effective coefficients, not measured tire data. Existing times are retained. Run `node --test rolling.test.js` for unloading, split shoulder coasting and bidirectional wheel spin-down at 120, 240 and 480 Hz.
 
 Steering diagnostics on software Chromium found sizeable delays before keyboard and touch dispatch and between pad sampling and the next physics update. A full steering step at 12 m/s with no aligning moment reached half the requested rack angle in 58 ms at all three rates. No changes to rack rate, tire grip, clock or input scheduling. Render submission and the following animation callback cannot establish display latency.
+
+## 0.12.19 · Driver instruments
+
+The static dial insert shares the chassis, with separate moving needles. The speed scale reads magnitude in either direction up to 200 km/h. The tachometer has an 8,000 rpm scale, distinct from the 7,450 rpm engine torque cutoff. The digital pod remains primary where the hands obscure the lower dials. Run `node --test cluster.test.js instrument57.test.js sightline38.test.js` to check calibration, framing and hand clearance.
+
+The experimental earlier controller poll did not establish a consistent response gain across both simulated layouts. Retain the existing timing and clock. Software-browser event and submission times cannot measure physical controller or display latency.

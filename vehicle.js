@@ -405,22 +405,17 @@ export function vehicle() {
     needle.position.set(x, 0.819, -0.356);
     needles.push(needle);
     chassis.add(needle);
-    add(new T.CircleGeometry(0.077, 24).translate(x, 0.819, -0.366), 0x354354);
-    for (let j = 0; j <= 12; j++) {
-      const a = -2.15 + j * 0.36;
-      box(
-        x + 0.063 * sin(a),
-        0.819 + 0.063 * cos(a),
-        -0.362,
-        0.006,
-        0.015,
-        0.003,
-        j > 9 ? red : white,
-        0,
-        -a,
-      );
-    }
+    add(new T.CircleGeometry(.084,24).translate(x,.819,-.366),0x141921)
   }
+  // Recessed matte instrument hood with folded edge and two side cheeks.
+  box(-.368,.912,-.422,.406,.012,.152,0x252d36)
+  for(const side of [-1,1]){
+    box(-.368+side*.186,.826,-.419,.012,.161,.143,0x242930)
+    box(-.138+side*.09,1.05,-.641,.008,.091,.012,0x475563,-.22)
+  }
+  // Folded dash rail with a contrasting welt.
+  box(.267,.858,-.494,.785,.006,.006,0x98432b)
+
   for (let j = 0; j < 6; j++)
     box(0.047, 0.803 - j * 0.015, -0.386, 0.177, 0.009, 0.038, black);
   rod([0.29, 0.718, -0.345], [0.596, 0.718, -0.345], 0.021, alloy);
@@ -451,6 +446,16 @@ export function vehicle() {
     moving,
   );
   box(0, 0, 0.023, 0.057, 0.013, 0.008, red, 0, 0, moving);
+  // Brushed boss, six recessed fasteners and leather thumb rests.
+  add(new T.RingGeometry(.046,.055,24).translate(0,0,.023),0x687381,moving)
+  for(let j=0;j<6;j++){
+    const a=Math.PI*j/3
+    add(new T.CircleGeometry(.005,6).translate(.041*sin(a),.041*cos(a),.0235),alloy,moving)
+  }
+  for(const side of [-1,1]){
+    box(.157*side,.009,.005,.035,.068,.031,0x202634,0,-side*.19,moving)
+    box(.126*side,-.025,.009,.012,.022,.004,red,0,-side*.19,moving)
+  }
   const material = bodyFinish();
   const wheel = new T.Mesh(mergeGeometries(moving), material);
   column.add(wheel);

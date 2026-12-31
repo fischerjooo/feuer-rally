@@ -1,3 +1,4 @@
+import {cluster,speedAngle,tachAngle} from './cluster.js'
 import {skyline} from './sunlight.js'
 import {treadRise} from './footprint.js'
 import {scree} from './scree.js'
@@ -26,7 +27,6 @@ import { vehicle } from "./vehicle.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
-  limits,
   lake,
   sierra,
   rocks,
@@ -945,6 +945,7 @@ export function scene(canvas) {
   const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
   const hub = new T.Object3D();
   world.add(car, cam);
+  const gauges=cluster(car)
   const animate=crew(car,wheel)
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
@@ -1000,8 +1001,9 @@ export function scene(canvas) {
       });
       tyres.instanceMatrix.needsUpdate = true;
     }
-    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, r.motor?r.motor.rpm/7450:r.u / limits[r.gear]);
-    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / 56);
+    gauges.visible=inside===1
+    needles[0].rotation.z=tachAngle(r.motor?.rpm||0)
+    needles[1].rotation.z=speedAngle(r.u)
     wheel.rotation.z = -(r.steering?rackRatio:4) * r.steer;
     animate(r,inside===1)
     car.userData.deform(r.crash?.panels??r.dent, r.damage);
