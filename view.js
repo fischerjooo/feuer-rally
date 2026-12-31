@@ -1,3 +1,4 @@
+import {collectFilm} from './roadFilm.js'
 import {mineralBase,packRGB} from './terrainBuffers.js'
 import {windshield} from './windshield.js'
 import {cluster,speedAngle,tachAngle} from './cluster.js'
@@ -1043,7 +1044,11 @@ export function scene(canvas) {
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
   draw.resetCamera=()=>{rig.owner=null}
-  draw.observe=(r,dt,blocked)=>rig.tick(r,dt,blocked)
+  draw.cleanBody=()=>car.userData.roadFilm.fill(0)
+  draw.observe=(r,dt,blocked)=>{
+    rig.tick(r,dt,blocked)
+    collectFilm(car.userData.roadFilm,r.wheels,dt)
+  }
   draw.backing=()=>rig.backing
   return draw
 }

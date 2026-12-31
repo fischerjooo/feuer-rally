@@ -103,3 +103,7 @@ Falkengrat’s wet Driver view uses a chassis-mounted automatic blade and one in
 ## Terrain preparation · 0.12.21
 
 The opaque aggregate tile uses one bulk pixel write. RGB values go directly into the final normalized buffer during terrain preparation. Tests preserve seeded placement, clamping and rounding. Compare cold scene preparation separately from first Driver shader and texture uploads and warm camera cycling. WebGL method timings describe CPU submission, not displayed frames.
+
+## Contact-driven surface deposits · 0.12.22
+
+The paint shader receives four exposure values in wheel order. The visual model integrates loaded travel and slip on gravel, with faster deposition on wet loose surfaces and gradual wash on wet pavement. It leaves handling, tire grip and scoring unchanged. Compare clean launch, gravel, recovery and restart in Chase. Rates are artistic approximations. Tests cover individual wheel contact, reverse, washing and convergence across 120, 240 and 480 Hz.

@@ -52,21 +52,30 @@ export function finish(g,values){
 }
 export function paint(){
  const m=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,clearcoat:1,clearcoatRoughness:.21})
+ const film=m.userData.roadFilm=new Float32Array(4)
  m.onBeforeCompile=s=>{
+  s.uniforms.roadFilm={value:film}
   s.vertexShader='attribute vec4 finish; varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoat=finish; localP=position; upward=normal.y;')
-  s.fragmentShader='varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.fragmentShader
+  s.fragmentShader='uniform vec4 roadFilm; varying vec4 coat; varying vec3 localP; varying float upward;\n'+s.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
       // Bonnet surfaces are double-sided and mirrored. Darken the exposed underside.
       bool liner=localP.z<-.72 && localP.y>.62 && abs(localP.x)<.712 && coat.r>.28 && (gl_FrontFacing?upward:-upward)<-.12;
+      float mud=0.;
       if(liner)diffuseColor.rgb=vec3(.009,.011,.016);
       else if(coat.a>0.0){
         vec3 cell=floor(localP*104.);
         float fleck=fract(dot(fract(cell*.1031),fract(cell.yzx*.0973))*47.);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.135,.072),coat.a*(.21+.44*step(.78,fleck)));
+        // Rear wake spreads inward. Keep the flanks biased toward the nearest wheel.
+        vec2 side=mix(roadFilm.xy,roadFilm.zw,smoothstep(-.54,.54,localP.x));
+        float pickup=mix(side.x,side.y,smoothstep(-1.16,1.39,localP.z));
+        float plume=.34+.55*abs(localP.x)+.19*smoothstep(1.4,1.9,localP.z);
+        float wash=clamp(coat.a*(.16+pickup*2.6*plume),0.,1.);
+        mud=wash*(.30+.68*smoothstep(.42,.86,fleck));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.085,.038),mud);
       }`)
-    .replace('#include <roughnessmap_fragment>','float roughnessFactor=liner?.96:coat.g;')
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=liner?.96:mix(coat.g,.94,mud);')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=coat.b;')
-    .replace('#include <lights_physical_fragment>',T.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;', 'material.clearcoat = liner?0.0:coat.r;'))
+    .replace('#include <lights_physical_fragment>',T.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;', 'material.clearcoat = liner?0.0:coat.r*(1.-mud);'))
     .replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);
       vec3 reflected=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
