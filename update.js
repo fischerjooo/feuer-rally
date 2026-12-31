@@ -1,48 +1,51 @@
 // Only packaged HTTPS builds carry the version meta tag.
-export function updates(mode, unavailable = () => false) {
+export function updates(unavailable = () => false, lock = () => {}) {
 
   const button = document.querySelector("#update");
   const sw = navigator.serviceWorker;
   if (!document.querySelector('meta[name="version"]') || !sw) return () => {};
-  let ready,
-    queued = false,
-    applying = false;
-  const active = () => ["play", "paused"].includes(mode());
+  let ready, timer, applying = false, reloading = false, failed = false;
   function display() {
     document.querySelector("#start").disabled = applying || unavailable();
     button.hidden = !ready;
+    button.disabled = applying;
     if (!ready) return;
-    button.textContent = applying
-      ? "Updating…"
-      : queued
-        ? "Update queued · Cancel"
-        : (active() ? "Update after finish" : "Update now") +
-          " · v" +
-          ready.version;
+    button.textContent = applying ? "Updating…" :
+      (failed ? "Retry update" : "Update now") + " · v" + ready.version;
   }
-  function apply() {
-    if (!ready || applying || active()) return;
-    applying = true;
+  function reload() {
+    if (reloading) return;
+    reloading = true;
+    clearTimeout(timer);
+    location.reload();
+  }
+  function retry() {
+    if (reloading) return;
+    clearTimeout(timer);
+    applying = false;
+    lock(false);
+    failed = true;
     display();
-    ready.worker.postMessage("apply");
-    setTimeout(() => {
-      applying = queued = false;
-      display();
-    }, 15000);
   }
   button.onclick = () => {
-    if (applying) return;
-    if (active()) {
-      queued = !queued;
-      display();
-    } else apply();
+    if (!ready || applying || reloading) return;
+    applying = true;
+    lock(true);
+    display();
+    if (ready.worker === sw.controller) return reload();
+    timer = setTimeout(retry, 15000);
+    try {
+      ready.worker.postMessage("apply");
+    } catch {
+      retry();
+    }
   };
   sw.addEventListener("controllerchange", () => {
-    if (applying && !active()) location.reload();
-    else {
-      applying = false;
-      ready = null;
-      queued = false;
+    if (applying) reload();
+    else if (ready) {
+      // Another tab activated the build. Leave this run alone until tapped.
+      if (sw.controller !== ready.worker) ready = null;
+      else failed = false;
       display();
     }
   });
@@ -60,6 +63,7 @@ export function updates(mode, unavailable = () => false) {
             data === document.querySelector('meta[name="version"]').content
           )
             return;
+          failed = false;
           ready = { worker, version: data };
           display();
         };
@@ -83,8 +87,5 @@ export function updates(mode, unavailable = () => false) {
       window.addEventListener("pageshow", check);
     })
     .catch(console.warn);
-  return () => {
-    display();
-    if (queued && mode() === "finish") apply();
-  };
+  return display;
 }
