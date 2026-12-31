@@ -135,3 +135,9 @@ Run `node --test scrape69.test.js vehicle.test.js` for the 1,120 kg guided rig a
 Run `node --test oblique.test.js vehicle.test.js`. Free Kesselpass strikes use the production rock, rail and terrain at 120, 240 and 480 Hz. At 30 m, a 0.75 rad approach at 10 m/s hits the front right. Rotating the starting chassis by π and reversing its velocity relative to the body puts the rear left into the rail. A second fixture hits a rock then a rail. The solver can retire a contact manifold before the force event. In that case the nearest point on the chassis for that collider pair approximates the strike. Unlocated events retain their energy and penalty without inventing a central dent.
 
 The rear quarter frame follows the wheel tub. The tyre cylinder cleared the shell by 18.97 mm at minimum in 30 sampled rear poses including combined damage. This is a geometry check. Wheels still use suspension rays. At 20 m/s secondary contacts can vary with timestep, including the number of separate penalties.
+
+### 0.12.29 · Brake balance
+
+Cycle the brake button before a stage. Front share is 70%, the original (1.39 + 0.64 × 0.8) / 2.55, or 78%. All share the same 4,650 N·m nominal service torque before ABS and fade. The rear handbrake is independent. Run `node --test balance.test.js interlock61.test.js` for torque, ABS, yaw and reverse checks. Controller replay cycles all splits and verifies pause lockout.
+
+A 120 Hz coast then brake sample on Falkengrat started at 25 m and 20 m/s, coasting for 19 ticks before 66% pedal without ABS. From pedal application to 0.3 m/s, integrated horizontal speed gave 20.40 / 19.98 / 19.76 m dry and 23.57 / 23.61 / 24.17 m wet in ascending front share order. Entry speeds were equal across setups within each surface (18.69 m/s dry and 18.96 wet). These are simulation comparisons, not measured vehicle data or universal setup advice.

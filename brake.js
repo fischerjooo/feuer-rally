@@ -1,6 +1,6 @@
 // Synthetic per-corner disc, SI. Nominal axle share under 0.8 g at level ride height.
 export const share=(1.39+.64*.8)/2.55
-export function brakes(wheels,pedal,hand,dt,abs){
+export function brakes(wheels,pedal,hand,dt,abs,frontShare=share){
  for(const w of wheels){
  const speed=w.patchSpeed||0
  const slip=1-w.omega*.375/speed
@@ -13,7 +13,7 @@ export function brakes(wheels,pedal,hand,dt,abs){
  const front=w.forward>0
  w.temp??=25
  w.fade=Math.max(.55,1-Math.max(0,w.temp-450)*.0015)
- w.service=2325*pedal*(front?share*w.pressure:(1-share)*rear)*w.fade
+ w.service=2325*pedal*(front?frontShare*w.pressure:(1-frontShare)*rear)*w.fade
  w.hand=!front&&hand?1087.5:0
  w.startOmega=w.omega
  w.patchSpeed=0
