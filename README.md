@@ -1,8 +1,11 @@
-# Feuer Rally · 0.12.19
+# Feuer Rally · 0.12.20
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.19) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.20) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
+
+
+In wet Falkengrat races, Driver view has an automatic windshield wiper. It pauses longer at low speed. Enable reduced motion on your device before loading to keep the glass clear.
 
 ![Falkengrat Chase](gallery/chase.jpg)
 

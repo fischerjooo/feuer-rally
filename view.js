@@ -1,3 +1,4 @@
+import {windshield} from './windshield.js'
 import {cluster,speedAngle,tachAngle} from './cluster.js'
 import {skyline} from './sunlight.js'
 import {treadRise} from './footprint.js'
@@ -13,7 +14,7 @@ import {CameraRig} from './camera.js'
 import {crew} from './crew.js'
 import {trails} from './particles.js'
 import {horizon,valley} from './horizon.js'
-import {rain,water} from './weather.js'
+import {rain,water,minutes} from './weather.js'
 import {aggregate} from './finishes.js'
 import {growth as canopy} from "./canopy.js"
 import {growth as legacyGrowth,habitat} from "./woodland.js"
@@ -945,6 +946,7 @@ export function scene(canvas) {
   const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
   const hub = new T.Object3D();
   world.add(car, cam);
+  const glass=falke&&rain&&!minutes&&!matchMedia('(prefers-reduced-motion: reduce)').matches?windshield(car,lean):null
   const gauges=cluster(car)
   const animate=crew(car,wheel)
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0)
@@ -1001,6 +1003,7 @@ export function scene(canvas) {
       });
       tyres.instanceMatrix.needsUpdate = true;
     }
+    glass?.(r,inside)
     gauges.visible=inside===1
     needles[0].rotation.z=tachAngle(r.motor?.rpm||0)
     needles[1].rotation.z=speedAngle(r.u)

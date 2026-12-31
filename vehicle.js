@@ -1,3 +1,4 @@
+import {sill,header} from './windshield.js'
 import {finish,paint as bodyFinish} from './finishes.js'
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -164,8 +165,8 @@ export function vehicle() {
       lastRow = points;
     }
     // Cabin, tapered window frames and rear quarter glass.
-    const A = [s * 0.72, 0.88, -0.73],
-      B = [s * 0.567, 1.356, -0.055],
+    const A = [s*sill[0],sill[1],sill[2]],
+      B = [s*header[0],header[1],header[2]],
       C = [s * 0.572, roof, roofEnd],
       D = [s * 0.727, 0.879, tail];
     const E = [s * 0.755, 0.868, 0.72],
@@ -384,8 +385,8 @@ export function vehicle() {
   }
   rod([-.676,1.34,.78],[.676,1.34,.78],.027,alloy)
   // Raked instrument pod and its foot share the dashboard, clear of the column.
-  box(-.138,1.05,-.68,.184,.096,.073,black,-.22)
-  box(-.138,.928,-.68,.098,.167,.067,black)
+  box(-.21873,1.11006,-.28376,.11224,.05856,.04453,black,-.22)
+  rod([-.19,.904,-.4],[-.19,1.089,-.298],.013,black)
   // Instrument binnacle, mesh vents, tachometer and passenger grab rail.
   box(0, 0.703, -0.549, 1.486, 0.267, 0.313, 0x212735);
   box(0, 0.837, -0.546, 1.444, 0.038, 0.319, black);
@@ -411,7 +412,7 @@ export function vehicle() {
   box(-.368,.912,-.422,.406,.012,.152,0x252d36)
   for(const side of [-1,1]){
     box(-.368+side*.186,.826,-.419,.012,.161,.143,0x242930)
-    box(-.138+side*.09,1.05,-.641,.008,.091,.012,0x475563,-.22)
+    box(-.21873+side*.055,1.11006,-.26,.005,.055,.007,0x475563,-.22)
   }
   // Folded dash rail with a contrasting welt.
   box(.267,.858,-.494,.785,.006,.006,0x98432b)
