@@ -725,12 +725,17 @@ export function scene(canvas) {
       }
       if (water) continue;
       if (lake && (i + side * 4) % 22 === 0) {
-        const d = side * 10;
-        solid(box(0.28, 7, 0.28), 0xddd3be, ...at(p, d, 3.5));
+        const neighbour = stands.get(i + side * 0.5);
+        const stagger = 0.65 * sin(i * 0.37 + side);
+        const distance = (neighbour && abs(neighbour.d) < 11.5 ? 13.2 : 9.5) + stagger;
+        const d = side * distance;
+        const base = bankHeight(i, side, distance);
+        // Bury the lower edge across the slope without lifting the crown.
+        solid(box(0.28, 7.3, 0.28), 0xddd3be, ...at(p, d, base + 3.35));
         solid(
-          new T.IcosahedronGeometry(1).scale(2.1, 3.4, 1.8),
+          new T.IcosahedronGeometry(1).scale(2.1, 3.4 + stagger * 0.5, 1.8),
           sin(i) > 0 ? 0xe68a28 : 0xf5bc41,
-          ...at(p, d, 6.4),
+          ...at(p, d, base + 6.4),
         );
       }
       if (p.gravel && !lake) {
