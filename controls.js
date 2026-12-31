@@ -27,7 +27,7 @@ try {
                 )
                 .replace(
                   "last = performance.now();",
-                  "window.arm=()=>{last=performance.now();acc=0;trace.length=0};arm();",
+                  "window.arm=(now=performance.now())=>{last=now;acc=0;trace.length=0};arm();",
                 ),
             }));
           },
@@ -81,12 +81,35 @@ try {
   const last = async () => (await tick()).at(-1);
   const neutral = (x) =>
     assert.equal(x.gas + Math.abs(x.turn) + x.brake + x.slide, 0);
-  await p.keyboard.down("d");
-  await p.waitForTimeout(65);
-  await p.keyboard.up("d");
-  const pulse = await tick();
+  // Wall-clock stalls after keyup can legitimately age a pulse out of
+  // the 500 ms catch-up window. Replay both cases on the same timeline.
+  await p.waitForFunction(() => performance.now() >= 660);
+  const [pulse, expired] = await p.evaluate(() =>
+    [0, 550].map((delay) => {
+      const end = performance.now(),
+        start = end - 110 - delay;
+      arm(start);
+      for (const [type, offset] of [
+        ["keydown", 10],
+        ["keyup", 75],
+      ]) {
+        const event = new KeyboardEvent(type, {
+          code: "KeyD",
+          key: "d",
+          bubbles: true,
+        });
+        Object.defineProperty(event, "timeStamp", { value: start + offset });
+        window.dispatchEvent(event);
+      }
+      frame(end);
+      return trace.splice(0);
+    }),
+  );
   assert.ok(pulse.some((v) => v.turn === 1));
+  assert.equal(pulse.filter((v) => v.turn === 1).length, 7);
   neutral(pulse.at(-1));
+  assert.ok(expired.length > 0);
+  expired.forEach(neutral);
   const c = await p.context().newCDPSession(p);
   const points = await p.evaluate(() =>
     ["#gas", "[data-key=ArrowRight]", "[data-key=ArrowDown]"].map((sel, id) => {
