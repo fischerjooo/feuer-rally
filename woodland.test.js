@@ -49,3 +49,22 @@ test('verge drainage darkens existing clumps without moving roots or changing se
  assert.ok(wet.detail[1].every((v,i)=>v>0 && v<dry.detail[1][i]))
  assert.ok(verge(1646,1,0,3).cover>verge(1646,1,160,3).cover)
 })
+
+test('Default forest changes crown silhouette with exposure while keeping ground cover and seed stable',()=>{
+ for(const wet of [.24,.65]){
+  function sample(exposure){
+   const v=[],c=[],u=[],detail=[[],[],[]]
+   let n=0
+   grass(v,c,u,(_,d,y)=>[d,y,0],{s:120,h:20,width:4},1,{d:9,h:10,base:.4},
+     {wet,grove:.25,exposure},()=>((++n*37)%113)/113,detail)
+   assert.equal(n,(wet>.46?249:158)+14*(1+Math.floor(4*wet+.75)))
+   assert.equal(v.length/9,wet>.46?69:42)
+   assert.ok(v.every(Number.isFinite)&&c.every(Number.isFinite))
+   for(let i=0;i<v.length;i+=3)assert.ok(v[i]>4)
+   return {v,detail}
+  }
+  const sheltered=sample(.1),exposed=sample(.62)
+  assert.notDeepEqual(sheltered.v,exposed.v)
+  assert.deepEqual(sheltered.detail,exposed.detail)
+ }
+})

@@ -27,16 +27,36 @@ export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
   const tip=[x+lean,y+h,z+.14*r]
   for(let j=0;j<n;j++)tri(ring[j],ring[(j+1)%n],tip,tone,.56+.33*cos(start+j*6.28/n)+.22*rand())
  }
- if(stand){
+ if(stand)tree(tri,at,p,stand,env,rand)
+ ;[verts,colors,uv]=detail
+ const grasses=1+Math.floor(4*wet+grove*3)
+ for(let j=0;j<grasses;j++){
+  const d=side*(p.width+1.18+rand()*1.57)
+  const v=at(p,d,-.03)
+  const h=.09+.26*wet+.14*rand()
+  const w=.09+rand()*.17,angle=rand()*6.28, gust=(rand()-.5)*.18
+  for(let k=0;k<3;k++){
+   const a=angle+k*2.09,r=w*(.46+rand()*.54)
+   const [x,y,z]=v,dx=r*cos(a),dz=r*sin(a)
+   tri(v,[x+dx,y,z+dz],[x+dx*.86+gust,y+h*(.49+rand()*.59),z+dz],
+     wet>.38?[.26,.3,.075]:[.54,.375,.15],.48+.18*k+.2*rand())
+  }
+ }
+ if(grove>.47&&rand()<.58){
+  const d=p.width+4.13
+  tuft(at(p,side*d,footing(p.s,side,d)),.87,.44+wet*.86,[.21,.29,.078],6)
+ }
+}
+
+export function tree(tri,at,p,stand,{wet,grove,exposure},rand){
   const {d,base,h}=stand
   const [x,y,z]=at(p,d,base)
   const deciduous=wet>.46&&exposure<.69
   // Preserve the shared scenery stream. Use the old per-tree random budget
   // for this tree only, so its shape cannot move the plants downstream.
   const budget=deciduous?249:158
-  const samples=Array.from({length:budget},()=>rand())
   let cursor=0
-  const next=()=>samples[cursor++]
+  const next=()=>{cursor++;return rand()}
   const phase=next()*6.283,wind=(next()-.5)*h*(.06+.09*exposure)
   const radius=.095+.009*h+.045*next()
   const stem=[.115,.064,.033]
@@ -91,23 +111,6 @@ export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
     for(let k=0;k<7;k++)tri(rim[k],rim[(k+1)%7],tip,tone,.53+.57*next())
    }
   }
- }
- ;[verts,colors,uv]=detail
- const grasses=1+Math.floor(4*wet+grove*3)
- for(let j=0;j<grasses;j++){
-  const d=side*(p.width+1.18+rand()*1.57)
-  const v=at(p,d,-.03)
-  const h=.09+.26*wet+.14*rand()
-  const w=.09+rand()*.17,angle=rand()*6.28, gust=(rand()-.5)*.18
-  for(let k=0;k<3;k++){
-   const a=angle+k*2.09,r=w*(.46+rand()*.54)
-   const [x,y,z]=v,dx=r*cos(a),dz=r*sin(a)
-   tri(v,[x+dx,y,z+dz],[x+dx*.86+gust,y+h*(.49+rand()*.59),z+dz],
-     wet>.38?[.26,.3,.075]:[.54,.375,.15],.48+.18*k+.2*rand())
-  }
- }
- if(grove>.47&&rand()<.58){
-  const d=p.width+4.13
-  tuft(at(p,side*d,footing(p.s,side,d)),.87,.44+wet*.86,[.21,.29,.078],6)
- }
+  // Advance past unused samples so the next stand stays in place.
+  while(cursor++<budget)rand()
 }
