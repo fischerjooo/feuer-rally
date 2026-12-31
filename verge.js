@@ -80,3 +80,11 @@ export function boundaries(pos,vs,fs,rail,faces,weld=false){
  strip(vs,fs,t=>falke?section(t,side).slice(0,9):sierra?cutting(t,side).slice(0,7):lake&&i>=764&&i<1042?[[road[t].width+3,0],[8,-1.55],[14,-1.55]]:bank(t,side).slice(0,4))
  }
 }
+
+// Trees sit on station rows. Interpolate the same cross-section used by the terrain mesh.
+export function bankHeight(i,side,d){
+    const points=bank(i,side)
+    const k=points.findIndex(([x])=>x>=d)
+    const [u,a]=points[k-1],[v,b]=points[k]
+    return a+(d-u)*(b-a)/(v-u)
+  }
