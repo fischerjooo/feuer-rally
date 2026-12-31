@@ -1,3 +1,4 @@
+import {scree} from './scree.js'
 import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
@@ -592,6 +593,7 @@ export function scene(canvas) {
       sierra ? 0xc38a61 : lake ? 0xb58d6e : 0xb2987a,
     ).lerp(new T.Color(sierra ? 0xf6c691 : 0xdabf98), p.loose);
     // The opt-in baked shader retains its original world UVs and palette.
+    const shoulderStart=verts.length
     if(falke&&mobile)slope(1,t=>strip(road[t]).map((d,k)=>{
       const edge=Math.abs(d)>=road[t].width
       const worn=k===5||k===9
@@ -786,11 +788,15 @@ export function scene(canvas) {
             3.8 + sin(i),
             -p.a + 0.13 * cos(i),
           );
-        const chip = 0.045 + 0.13 * rand();
-        solid(
+        const chip = 0.045 + 0.13 * rand(), scatter=rand();
+        if(falke){
+          // Strip intervals 1–2 and 12–13 lie 45–140 cm off the road.
+          const face=shoulderStart+(side<0?1:12)*18+(scatter<.5?0:9)
+          scree(verts,colors,uv,face,chip,scatter,cloud)
+        }else solid(
           new T.OctahedronGeometry(chip).scale(1.3, 0.61, 0.87),
           0x695846,
-          ...at(p, side * (w + 0.4 + rand()), chip * 0.35),
+          ...at(p, side * (w + 0.4 + scatter), chip * 0.35),
         );
       }
       const stand = stands.get(i + side * 0.5);

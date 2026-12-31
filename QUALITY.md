@@ -58,3 +58,6 @@ On Balanced and Detail, the road and first 45 cm of verge use a procedural 512 �
 
 ### v0.12.12 · Falkengrat on phones
 The default phone preset (Low) now uses the same surveyed material boundaries, wheel paths and pooled water response as Balanced. On Low the original mineral texture follows distance along the road and lateral offset, with wear baked into vertex colors. The optional quality=mobile baked shader preserves its previous colors and UVs. The detailed atlas remains exclusive to Balanced and Detail. Road triangles share position, light and water calculations within each two-metre span (30 unique samples across 84 emitted corners). UVs stay independent across the verge seam. Check wet Low and dry Mobile at 628 and 3,470 m in all three cameras. The road87 tests check the wear footprint and bounds along the full route.
+
+### v0.12.13 · Falkengrat gravel contact
+Each decorative chip is cut into its surveyed shoulder triangle, 45–140 cm beyond the road. Six surrounding faces carry baked contact shade and three form the stone, retaining the previous nine triangles including ground. The small relief is decorative. Collision rocks keep their matching 3D hulls. Three splayed grass blades reuse each tuft’s geometry budget and random sample count. Run node --test scree.test.js to check projected area, contact height, verge bounds and triangle count.
