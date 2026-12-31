@@ -119,3 +119,7 @@ Inspect the descent around 3,710 m in Chase, Driver and Hood. Three layers of di
 ## Falkengrat limestone · 0.12.25
 
 Compare the parked view around 2,720 m and the descent at 3,710 m. Rock beds follow world elevation and fold along the survey. Rust tint varies around joints, and damp rock darkens more toward the drainage channel. The existing shoulder and cliff triangles share the terrain batch. The joint pattern uses a 128 × 128 RGBA texture (64 KiB before mipmaps on Balanced and Detail, packed into existing alpha on Low and Mobile). Distant ridges retain their existing texture size and use broken ledges to interrupt long vertical shading. These effects leave collision geometry and road grip unchanged. Run the fracture, horizon and road tests to check material selection and coordinate continuity.
+
+### 0.12.26 · Falkengrat verges
+
+Soil cover now blends into exposed limestone using the gradient on both sides of each bank vertex. Altitude and drainage vary the grass and soil together. The wet preset darkens both according to the shoulder film at the selected drying time. This is visual habitat shading. It adds no collision surfaces, plants, textures or draw passes. The joint texture still switches by triangle on steep cuts. Run `node --test woodland.test.js` to check the former one-metre boundary, grass roots and sampling budget. Inspect the right bank from 1,646 m and the shallow banks around 2,986 m in both weather settings.

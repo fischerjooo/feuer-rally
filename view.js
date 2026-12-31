@@ -19,7 +19,7 @@ import {horizon,valley} from './horizon.js'
 import {rain,water,minutes} from './weather.js'
 import {aggregate} from './finishes.js'
 import {growth as canopy} from "./canopy.js"
-import {growth as legacyGrowth,habitat} from "./woodland.js"
+import {growth as legacyGrowth,habitat,verge,exposed} from "./woodland.js"
 import {section,footing} from "./geology.js"
 import {strip} from "./falke.js"
 import {falke} from "./stage.js"
@@ -71,6 +71,7 @@ export function scene(canvas) {
   resize();
   addEventListener("resize", resize);
   const cloud=falke&&(rain||new URLSearchParams(location.search).get("sky")==="overcast")
+  const saturation=falke&&rain?road.map(p=>Math.min(1,water(p,p.s,p.width+3,true).film/.92)):null
   world.fog = falke ? valley(cloud,lean) : new T.FogExp2(
     sierra ? 0xffe7c7 : lake ? 0xffc3aa : 0xbec9d6,
     lake ? 0.007 : 0.0048,
@@ -542,14 +543,29 @@ export function scene(canvas) {
               rgb.b+=sky
             }
           }
-          if(strata && n>=3 && n<=7 && Math.max(near[7][1],far[7][1])>1){
-            const [u,bed,shade,oxide]=bedding(i+2*j,side,v[1],d,k)
-            uv[uv.length-2]=u
-            uv[uv.length-1]=bed
-            // Exposed grey limestone, rusty fractures and damp drainage below.
-            const damp=rain?1-.24*(1-k/8):1
-            rgb.setRGB(.43+.11*oxide,.39-.056*oxide,.36-.14*oxide)
-              .multiplyScalar(shade*damp)
+          if(falke && ((strata && k<=8)||(lanes && abs(d)>road[i+2*j].width+1))){
+            const t=i+2*j,bank=j?far:near
+            const offset=abs(d)-road[t].width
+            const field=verge(t,strata?side:Math.sign(d),road[t].h,offset,saturation?.[t])
+            const {cover,green}=field
+            // Same soil and grass at the shared outer shoulder endpoint.
+            const growth=cover*Math.max(0,Math.min(1,(offset-.45)/2.1))
+            const shade=field.light*(strata && k===1?.52:1)
+            rgb.setRGB(.17+growth*(.12-.18*green),.103+growth*(.083+.082*green),.055+.017*growth)
+               .multiplyScalar(shade)
+            if(strata && k>=2 && k<=7){
+              const rock=exposed(bank,k,cover)
+              const [u,bed,tone,oxide]=bedding(t,side,v[1],d,k)
+              // Tag whole triangles only. Never interpolate between samplers.
+              if(n>=3 && n<=7 && Math.max(near[7][1],far[7][1])>1){
+                uv[uv.length-2]=u
+                uv[uv.length-1]=bed
+              }
+              const l=tone*(1-.24*(saturation?.[t]??0)*(1-k/8))
+              rgb.r+=rock*((.43+.11*oxide)*l-rgb.r)
+              rgb.g+=rock*((.39-.056*oxide)*l-rgb.g)
+              rgb.b+=rock*((.36-.14*oxide)*l-rgb.b)
+            }
           }
           if(falke){
             // Direct sunlight disappears behind the rim or tree canopy.
@@ -803,7 +819,7 @@ export function scene(canvas) {
       }
       const stand = stands.get(i + side * 0.5);
       if(falke){
-        growth(verts,colors,uv,at,p,side,stand,habitat(i,side),rand,batch.detail??=[[],[],[]])
+        growth(verts,colors,uv,at,p,side,stand,{...habitat(i,side),damp:saturation?.[i]},rand,batch.detail??=[[],[],[]])
         if(i%100===0&&side===1){
           solid(box(.16,1.35,.16),0xe6dfc7,...at(p,rail,.65))
           solid(box(.17,.26,.17),0xb12d16,...at(p,rail,1.15))
