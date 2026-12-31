@@ -21,6 +21,7 @@ export function vehicle() {
     cos = Math.cos,
     sin = Math.sin;
   const interp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+  let exterior=true
   function add(g, c, target = rigid) {
     if (g.index) g = g.toNonIndexed();
     g.deleteAttribute("uv");
@@ -28,10 +29,10 @@ export function vehicle() {
     const rgb = new T.Color(c),
       colors = new Float32Array(g.attributes.position.count * 3);
     // Bake lower-panel road film and a cool skylight gradient into paint.
-    const paint = target === rigid && (c === white || c === red);
+    const paint = exterior && target === rigid && (c === white || c === red);
     for (let i = 0; i < colors.length; i += 3) {
       const y = g.attributes.position.getY(i / 3);
-      const film = paint ? clamp((0.91 - y) * 1.2) : 0;
+      const film = paint ? clamp((0.91 - y) * 0.36) : 0;
       colors[i] = rgb.r * (1 - 0.42 * film);
       colors[i + 1] = rgb.g * (1 - 0.55 * film);
       colors[i + 2] = rgb.b * (1 - 0.64 * film);
@@ -373,6 +374,7 @@ export function vehicle() {
     box(0, 0.94 + j * 0.071, 1.955 - j * 0.032, 1.05, 0.004, 0.004, 0x4d4750);
   rod([-0.39, 0.905, 1.994], [0.22, 0.968, 1.966], 0.013, black);
   box(0, 1.337, 1.788, 0.51, 0.032, 0.042, red);
+  exterior=false // Keep harnesses, instruments and rear badge legible.
   for(const side of [-1,1]){
     const x=side*.39
     for(const offset of [-.105,.105]){
@@ -458,6 +460,7 @@ export function vehicle() {
     box(.126*side,-.025,.009,.012,.022,.004,red,0,-side*.19,moving)
   }
   const material = bodyFinish();
+  chassis.userData.roadFilm=material.userData.roadFilm
   const wheel = new T.Mesh(mergeGeometries(moving), material);
   column.add(wheel);
   // Alloy belly pan, boxed sills and a twin-stripe alpine crest.

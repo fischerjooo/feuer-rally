@@ -312,6 +312,7 @@ function start(fresh) {
     const previousRun = menuRun ? null : r;
     r = makeStage();
     previousRun?.dispose();
+    draw.cleanBody()
     prepareReset(r); // Immediate Start can beat the deferred menu task.
     blocked=escapeCue(null); backing=false; call = null;
     count = 360;
