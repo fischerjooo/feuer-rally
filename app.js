@@ -471,7 +471,7 @@ function render(dt) {
       time: r.time,
     }));
   r.manual=manual
-  draw(r, inside, dt, brake);
+  draw(r, inside, dt, brake, count > 0);
   note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);
@@ -617,6 +617,8 @@ if(falke){
  }
 }
 if(r.discs){const button=document.createElement("button");button.id="abs";$("#gear").after(button);const refresh=()=>{button.textContent=absOption?"ABS on":"ABS off";button.setAttribute("aria-pressed",String(absOption))};button.onclick=()=>{r.absEnabled=absOption=!absOption;refresh()};refresh()}
+// A canvas resize clears the presented frame even while the driving loop is paused.
+addEventListener("resize",()=>{if(mode!=="play")render(0)});
 menu();
 render(0);
 if (r.power) {

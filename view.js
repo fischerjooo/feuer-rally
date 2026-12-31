@@ -46,7 +46,13 @@ export function scene(canvas) {
   const lean=mobile||quality==="low"
   const adapt=renderScale(lean)
   let scale=adapt(0);
+  // The browser retains the last presented canvas until it is redrawn or resized.
+  let stationary = null;
+  const invalidate = () => { stationary = null; };
+  canvas.addEventListener("webglcontextrestored", invalidate);
+  document.addEventListener("visibilitychange", invalidate);
   function resize() {
+    invalidate();
     renderer.setPixelRatio(
       scale * Math.min(1, Math.sqrt(950000 / (innerWidth * innerHeight))),
     );
@@ -859,11 +865,14 @@ export function scene(canvas) {
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
-  const draw=(r, inside, dt, braking) => {
+  const draw=(r, inside, dt, braking, countdown=false) => {
     if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
-    const nextScale=adapt(dt)
-    if(nextScale!==scale){scale=nextScale;resize()}
+    // Keep prefetch running and ignore idle RAFs in the driving resolution budget.
     if(falke)stream(r.s)
+    if(countdown && stationary?.run===r && stationary.view===inside &&
+       stationary.brake===!!braking && stationary.manual===r.manual) return
+    const nextScale=adapt(countdown?0:dt)
+    if(nextScale!==scale){scale=nextScale;resize()}
     for (const { mesh, atS, fine } of chunks) {
       if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>(lean?93:158)?fine:0))
       mesh.renderOrder = abs(atS - r.s);
@@ -943,6 +952,7 @@ export function scene(canvas) {
     car.userData.range(cam.position.distanceTo(car.position),lean);
     if(falke)trimTerrain(cam)
     renderer.render(world, cam);
+    stationary=countdown ? {run:r,view:inside,brake:!!braking,manual:r.manual} : null;
     if(r.audit14)r.audit14(renderer,world)
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };

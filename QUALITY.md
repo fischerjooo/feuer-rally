@@ -16,3 +16,7 @@ Run `npm run verify` from a clean checkout after installing dependencies as desc
 Stage survey and cuts live in stage.js, falke.js and geology.js. Rigid.js (lowercase filename) owns the Rapier world. Spring, tire, differential, brake, steering and engine forces are in spring.js, tyre.js, diff.js, brake.js, rack.js and motor.js. View, camera and vehicle code are independent of the fixed physics clock. Engine.js (lowercase filename) synthesizes vehicle sounds. Calls.js contains synthetic speech generated offline by voice25.py using FFmpeg and CMU Flite RMS. No music is bundled.
 
 The release workflow builds and tests the PR head and main revision separately. Pages checks the revision after deployment. Dispatch Validate with release on the green main revision to tag it and attach the verified build.
+
+## Countdown rendering
+
+The countdown reuses the presented scene while the car is stationary. Terrain prefetch, controller polling, audio and clock updates continue. Changing view, brake lights, transmission mode, stage instance or viewport invalidates the frame. The artifact check counts WebGL clears over four unchanged frames after restart and requires a redraw on switching to Driver. The reported RAF distribution excludes countdown callbacks. It does not measure display latency.
