@@ -39,3 +39,6 @@ The bonnet uses the front wing stations. Driver and Hood mounts, axle centres, t
 
 ### v0.12.6 · Blind crests
 At Falkengrat 3,251 m the next right starts only 16 m beyond the summit. Give closely paired crests up to 4.1 s in the existing hazard slot and voice queue. Late speech still yields to the turn. Test at 4/30/60/120 polls per second and 15–38 m/s with actual clip durations and a busy channel. Wet 120 Hz full-brake checks from 26 and 28 m/s after 58 reaction ticks reached turn-in at 8.09 and 8.88 m/s against the advisory 13.31 m/s. These are simulated approaches, not safe-speed guarantees. Braking physics, camera mounts and records are unchanged.
+
+### v0.12.7 · Brake release
+The existing EASE cue read the stopped reverse timer. Track forward service-pedal time on physics ticks and keep the 90 ms tap filter. At 3,490 m on wet Falkengrat (7.61% descent), a 23 m/s approach with 58 reaction ticks and sustained full braking locked all four wheels. A simulated driver releasing 24 ticks after EASE at 3,473.54 m reached turn-in with absolute wheel slip ratios 0.035–0.430. This is one controlled 120 Hz case with ABS off. No pedal input or tyre forces are overridden.
