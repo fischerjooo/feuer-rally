@@ -49,3 +49,20 @@ test('The two approach triangles agree at both surface changes',async()=>{
   })
  }
 })
+
+test('Phone wear varies only at surveyed wheel paths and edge vertices',async()=>{
+ const {wear}=await import('./road87.js')
+ const samples=strip({width:3.18}).map(()=>new Set())
+ for(let t=0;t<=5444;t+=2){
+  const offsets=strip({width:3.18+.62*Math.sin(t/200)**2})
+  offsets.forEach((d,k)=>{
+   const shade=wear(t,k)
+   samples[k].add(shade)
+   const distance=Math.abs(d)
+   if(distance===.92||distance===offsets[11]){
+    assert.ok(shade>=.63&&shade<=1.05)
+   }else assert.equal(shade,1)
+  })
+ }
+ assert.deepEqual(samples.flatMap((set,k)=>set.size>1?[k]:[]),[3,5,9,11])
+})
