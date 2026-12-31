@@ -226,3 +226,9 @@ The 120 Hz chassis now limits free extension by balancing the spring and anti-ro
 A local straight rig started at 12 m/s and coasted over mirrored cosine profiles sampled every 50 mm. At 120/240/480 Hz a 75 mm high, 1.6 m long bump gave 3.8–4.0 mm peak separation. A 160 mm deep, 1.2 m long rut gave 65.7–67.4 mm. Left and right landing impulses matched to 0.1 N·s. The first 50 ms after recontact measured 155–163 and 439–457 N·s respectively. Individual samples remain step-sensitive and the deep rut reaches the existing 11 kN ceiling. Changing the initial station by up to 75 mm at 120 Hz widened the rut impulse range to 439–470 N·s. The opposite wheel stays coupled through the bar, whose prior load is approximated during separation.
 
 Run `node --test rebound.test.js` for free return, stored energy, detachment, visual timing, recontact and reset. Full-stage checks use the default driver. These synthetic checks do not establish real spring calibration or wheel-hop fidelity.
+
+## 0.12.41 · Handbrake and rebound timing
+
+The handbrake can switch a 120 Hz tick to two half steps. Suspension rays sample the pose reached over the preceding interval, so free travel and its rate now use that elapsed time. The upcoming step still determines force integration.
+
+A 160 mm deep cosine rut under the right wheels with a nine-tick handbrake pulse previously gave 2.11 mm disagreement with the post-step hub. This fell to zero in the replay. Across switching 120 Hz and fixed 240/480 Hz, the first 50 ms of front-right landing impulse changed from 501/475/473 to 468/475/473 N·s. Peak roll in the switching run rose from 1.62° to 1.77°. The static anti-roll test checks equal transfers at the lighter spring limit. Individual force caps can still change the total supported load. An extreme 450 mm ditch caused a chassis impact at fixed 240 Hz on both builds, outside the ordinary bump cases. Full impact energy convergence remains unproven.
