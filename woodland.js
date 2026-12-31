@@ -56,7 +56,20 @@ export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
   const d=side*(p.width+1.18+rand()*1.57)
   const v=at(p,d,-.03)
   const h=.09+.26*wet+.14*rand()
-  tuft(v,.09+rand()*.17,h,wet>.38?[.28,.33,.089]:[.58,.39,.15],3)
+  // Keep the same eleven tuft samples so later stands stay in place.
+  // Three splayed blades instead of a closed pyramid. Bases intersect
+  // the shoulder, with dark roots grading into sunlit tips.
+  const width=.09+rand()*.17,phase=rand()*6.28,lean=(rand()-.5)*.18
+  const [x,y,z]=v,tone=wet>.38?[.28,.33,.089]:[.58,.39,.15]
+  for(let k=0;k<3;k++){
+   const a=phase+k*2.094,r=width*(.55+rand()*.45)
+   const dx=r*cos(a),dz=r*sin(a)
+   const tip=[x+dx*1.19+lean,y+h*(.62+rand()*.59),z+dz*1.19]
+   verts.push(x,y-.055,z,x+dx,y-.045,z+dz,...tip)
+   uv.push(0,0,.14,0,.07,.12)
+   const sun=.84+rand()*.42
+   for(const shade of [.22,.37,sun])for(const channel of tone)colors.push(channel*shade)
+  }
  }
  if(grove>.47&&rand()<.58){
   const d=p.width+4.13
