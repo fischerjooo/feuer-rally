@@ -1,3 +1,4 @@
+import {adaptiveRelief} from './relief.js'
 import {collectFilm} from './roadFilm.js'
 import {mineralBase,packRGB} from './terrainBuffers.js'
 import {windshield} from './windshield.js'
@@ -167,6 +168,7 @@ export function scene(canvas) {
     if(lean)packBeds(staticMat,baked,tile)
     else bedrock(staticMat,tile)
   }
+  const relief=lean&&!mobile&&requested!=="low"?adaptiveRelief(staticMat,falke&&rain):null
   const roadDetail=falke&&!lean
   if(roadDetail){
     const lanes=surfaceTile()
@@ -953,6 +955,7 @@ export function scene(canvas) {
     }
     const next=observe(countdown?0:dt)
     if(next!==budget){budget=next;resize()}
+    relief?.(budget.level)
     for (const { mesh, atS, fine } of chunks) {
       if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>budget.detail?fine:0))
       mesh.renderOrder = abs(atS - r.s);
