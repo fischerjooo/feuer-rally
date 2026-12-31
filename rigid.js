@@ -254,7 +254,19 @@ export class Rigid {
     if (dt !== 1 / 120) throw new RangeError("120 Hz input required");
     this.floorNs = 0;
     this.peakImpulse = 0;
-    for (let j = 0; j < this.substeps; j++)
+    // Refresh shaft torque and contact loads at least twice per input tick
+    // while the rear disconnect opens or re-engages. Keep the tyre rate at 480 Hz.
+    const refine=this.lsd && this.motor && this.substeps===1 &&
+      (input.slide || this.motor.disconnect>0)
+    if(refine){
+      const world=this.sim.world
+      world.timestep=dt/2
+      try{
+        this.integrate(dt/2,input)
+        if(this.sim.world!==world)this.sim.world.timestep=dt/2
+        this.integrate(dt/2,input)
+      }finally{this.sim.world.timestep=dt}
+    }else for (let j = 0; j < this.substeps; j++)
       this.integrate(dt / this.substeps, input);
   }
   integrate(
