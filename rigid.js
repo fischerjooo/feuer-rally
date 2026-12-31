@@ -54,7 +54,8 @@ function build(hz, edges, aligned,finite) {
       const row=strip(p),n=row.length
       for(const d of row){
         const i=vs.length/3
-        vs.push(...pos(p,d).toArray())
+        const q=pos(p,d)
+        vs.push(q.x,q.y,q.z)
         if(i>=n&&i%n)fs.push(i-n-1,i-n,i-1,i-1,i-n,i)
       }
     }else for (const d of [-w - 3, -w, -1.4, -0.92, -0.4, 0.4, 0.92, 1.4, w, w + 3]) {
@@ -69,7 +70,7 @@ function build(hz, edges, aligned,finite) {
       if (i >= 4) faces.push(i - 4, i - 3, i, i, i - 3, i + 1);
     }
   }
-  if(finite)boundaries(pos,vs,fs,rail,faces)
+  if(finite)boundaries(pos,vs,fs,rail,faces,edges)
   function mesh(v, f) {
     return world.createCollider(
       D.trimesh(

@@ -20,3 +20,7 @@ The release workflow builds and tests the PR head and main revision separately. 
 ## Countdown rendering
 
 The countdown reuses the presented scene while the car is stationary. Terrain prefetch, controller polling, audio and clock updates continue. Changing view, brake lights, transmission mode, stage instance or viewport invalidates the frame. The artifact check counts WebGL clears over four unchanged frames after restart and requires a redraw on switching to Driver. The reported RAF distribution excludes countdown callbacks. It does not measure display latency.
+
+## Collider construction
+
+On Falkengrat with internal edge correction enabled, consecutive hillside strips share a row on each side. Rows are local to one world build. Rail beams, posts and triangle order are unchanged. The boundary test walks every triangle in both representations, checks every coordinate and compares the rail and post buffers. The terrain ray test independently checks the cooked Rapier collider.
