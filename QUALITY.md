@@ -61,3 +61,9 @@ The default phone preset (Low) now uses the same surveyed material boundaries, w
 
 ### v0.12.13 · Falkengrat gravel contact
 Each decorative chip is cut into its surveyed shoulder triangle, 45–140 cm beyond the road. Six surrounding faces carry baked contact shade and three form the stone, retaining the previous nine triangles including ground. The small relief is decorative. Collision rocks keep their matching 3D hulls. Three splayed grass blades reuse each tuft’s geometry budget and random sample count. Run node --test scree.test.js to check projected area, contact height, verge bounds and triangle count.
+
+### 0.12.14 · Suspension contact at launch and recovery
+
+Rapier indexes the static stage before chassis creation. Previously the first suspension rays queried an empty index, including after snapshot restore. The new test checks four loads on a level start, split road/shoulder contact under braking and a fresh restart. On steep grades a level spawn can still leave an axle at full droop. No extra grip or forced support is applied.
+
+The renderer now samples hub travel and the contact plane together after integration. A local tire-profile approximation accounts for bank and camber within bump travel. Across nine 1 s braking approaches per weather at 16 m/s with ABS on Falkengrat (25, 2720 and 3470 m, centre and both edges), the 95th percentile mesh correction on loaded tires was 4.3 mm dry and 4.1 mm wet. This does not simulate tire carcass flex or finite-width physical collision.
