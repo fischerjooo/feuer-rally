@@ -497,19 +497,44 @@ export function vehicle() {
     if (dent === last) return;
     last = dent;
     positions.array.set(rest);
+    // Bumper and its grille, number plate and lamps share one affine
+    // displacement across their width. Long unsplit faces cannot follow
+    // a curved field sampled independently by their smaller fittings.
+    const caps = Array.isArray(dent) && dent.length ? [-1,1].map(side=>
+      [-.8,.8].map(x=>{
+        const z=side*2.07
+        const [a,b,c]=bend(x,.61,z,true)
+        return [a-x,b-.61,c-z]
+      })) : null
     // One continuous displacement field across trim, lights and shell.
-    function bend(x, y, z) {
+    function bend(x, y, z, anchor=false) {
+      if(Array.isArray(dent) && !dent.length)return [x,y,z]
+      const end=clamp((Math.abs(z)-1.84)/.16)*clamp((1.28-y)/.32)
+      if(!anchor && end && caps){
+        const [a,b]=caps[z>0?1:0],t=(x+.8)/1.6
+        const local=end===1?[x,y,z]:bend(x,y,z,true)
+        return [x,y,z].map((v,i)=>mix(local[i],v+mix(a[i],b[i],t),end))
+      }
       if(Array.isArray(dent)){
-        let dx=0,dy=0,dz=0
+        let dx=0,dy=0,dz=0,weight=0
+        const axle=z<0?-1.16:1.39
+        const freedom=clamp((Math.abs(z-axle)-.43)/.22)*.9
         for(const d of dent)if(d){
-          const k=d.severity*Math.exp(-((x-d.x)**2+(z-d.z)**2+(.7*(y-d.y-.64))**2)/.94)
-          dx-=k*.105*d.x
-          dy+=k*(.044+.022*Math.cos(15*z+6*x))
-          dz-=k*.105*d.z
+          const r2=(x-d.x)**2+(z-d.z)**2+(.86*(y-d.y-.64))**2
+          const k=d.severity*Math.exp(-r2/.64)
+          const nx=d.nx??-d.x,nz=d.nz??-.5*d.z
+          weight+=k
+          dx+=k*.125*nx
+          dz+=k*.21*nz
+          // Buckle the upper fender outward from the swept tyre envelope.
+          // Preserve the aperture and never push the arch down onto a tyre.
+          const arch=clamp((y-.91)/.14)*clamp((Math.abs(x)-.55)/.22)
+          const fold=.65+.35*Math.cos(17*(z-d.z)+9*(x-d.x))
+          dy+=k*fold*(freedom*.067+arch*(1-freedom)*.098)*
+            Math.min(1,Math.hypot(nx,nz))
         }
-        const axle=z<0?-1.16:1.39;
-        const freedom=clamp((Math.abs(z-axle)-.43)/.22)*.9;
-        return [x+dx*freedom,y+dy*freedom,z+dz*freedom]
+        const scale=1/Math.max(1,weight)
+        return [x+dx*freedom*scale,y+dy*scale,z+dz*freedom*scale]
       }
       const k = dent
         ? severity *

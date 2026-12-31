@@ -500,7 +500,8 @@ export class Rigid {
         if(normal.dot(lever)>0)normal.negate()
         const approach=Math.max(0,-normal.dot(new V().copy(spin).cross(lever).add(velocity)))
         const work=approach>.5?j*approach:0
-        hits.set(id,{point:lever.applyQuaternion(q.clone().invert()),work})
+        const inverse=q.clone().invert()
+        hits.set(id,{point:lever.applyQuaternion(inverse),normal:normal.applyQuaternion(inverse),work})
       }
       if (j > impulse) {
         impulse = j;
