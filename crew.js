@@ -24,8 +24,8 @@ export function crew(car,wheel){
  canvas.width=184;canvas.height=80
  const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
- const display=new T.Mesh(new T.PlaneGeometry(.235*184/256,.073),new T.MeshBasicMaterial({map}))
- display.position.set(-.137953125,1.059,-.639);display.rotation.x=-.22
+ const display=new T.Mesh(new T.PlaneGeometry(.235*184/256*.61,.073*.61),new T.MeshBasicMaterial({map}))
+ display.position.set(-.21870,1.11555,-.25875);display.rotation.x=-.22
  car.add(display)
  let last='',prev=Infinity,i
  function link(a,b,width,color){

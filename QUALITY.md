@@ -95,3 +95,7 @@ Steering diagnostics on software Chromium found sizeable delays before keyboard 
 The static dial insert shares the chassis, with separate moving needles. The speed scale reads magnitude in either direction up to 200 km/h. The tachometer has an 8,000 rpm scale, distinct from the 7,450 rpm engine torque cutoff. The digital pod remains primary where the hands obscure the lower dials. Run `node --test cluster.test.js instrument57.test.js sightline38.test.js` to check calibration, framing and hand clearance.
 
 The experimental earlier controller poll did not establish a consistent response gain across both simulated layouts. Retain the existing timing and clock. Software-browser event and submission times cannot measure physical controller or display latency.
+
+## Wet windshield · 0.12.20
+
+Falkengrat’s wet Driver view uses a chassis-mounted automatic blade and one instanced droplet batch. The 30 Hz visual approximation uses forward speed for runoff and sweep dwell. It assumes fresh spray and does not change available grip or simulate fluid optics. Reduced motion skips the effect at scene creation. The test suite exercises both sweep directions, droplet bounds, airflow and actual display clearance. Check portrait and landscape at rest and under throttle, including when the blade passes behind the gear display. Desktop software rendering cannot establish physical Android frame rates.
