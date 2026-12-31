@@ -1,3 +1,4 @@
+import {placement} from './recovery.js'
 import {tread} from './tread.js'
 import {rain,flooded} from "./weather.js"
 import {strip} from "./falke.js"
@@ -160,6 +161,18 @@ export class Rigid {
   dispose() {
     this.sim.events.free();
     this.sim.world.free();
+  }
+  recover() {
+    const pose=placement(this.sim,this.wheels,this.s)
+    if(!pose)return false
+    this.reset(pose.station)
+    this.penalty+=5
+    const {body}=this.sim
+    body.setTranslation(pose.x,true)
+    body.setRotation(pose.q,true)
+    this.pose={height:pose.x.y-.64,pitch:pose.pitch,roll:pose.roll}
+    this.wheels.forEach((w,i)=>{w.travel=pose.travel[i];w.jounce=droop-w.travel})
+    return true
   }
   reset(s = this.s, yaw = 0, d = 0, speed = 0) {
     const old=this.wheels

@@ -67,3 +67,9 @@ Each decorative chip is cut into its surveyed shoulder triangle, 45–140 cm bey
 Rapier indexes the static stage before chassis creation. Previously the first suspension rays queried an empty index, including after snapshot restore. The new test checks four loads on a level start, split road/shoulder contact under braking and a fresh restart. On steep grades a level spawn can still leave an axle at full droop. No extra grip or forced support is applied.
 
 The renderer now samples hub travel and the contact plane together after integration. A local tire-profile approximation accounts for bank and camber within bump travel. Across nine 1 s braking approaches per weather at 16 m/s with ABS on Falkengrat (25, 2720 and 3470 m, centre and both edges), the 95th percentile mesh correction on loaded tires was 4.3 mm dry and 4.1 mm wet. This does not simulate tire carcass flex or finite-width physical collision.
+
+### 0.12.15 · Confirmed recovery on grades
+
+Recovery fits chassis pitch, bank and height to four terrain rays and the spring curve at rest. It checks chassis clearance and usable suspension travel before charging five seconds. A blocked spot permits up to six metres back along the road. If none is clear the pause menu stays open without charging. Ordinary driving, the out-of-bounds safeguard and stage starts retain their previous behavior.
+
+The four-stage survey found support at each of 12,635 whole-metre positions before the finish. Wet Falkengrat tests cover grades near ±7.4%, banking, repeated confirmation and drive-away at 120, 240 and 480 Hz. A synthetic obstruction checks retreat and refusal. This is an initial pose estimate. Gravity and normal driver inputs apply immediately on resume.
