@@ -1,3 +1,4 @@
+import {skyline} from './sunlight.js'
 import {treadRise} from './footprint.js'
 import {scree} from './scree.js'
 import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
@@ -71,9 +72,9 @@ export function scene(canvas) {
     sierra ? 0xffe7c7 : lake ? 0xffc3aa : 0xbec9d6,
     lake ? 0.007 : 0.0048,
   );
-  const skyLight=new T.HemisphereLight(cloud?0xe1edfa:0xddeaff, 0x987864, cloud?2.35:1.67);world.add(skyLight);
-  const sun = new T.DirectionalLight(cloud?0xedeff8:0xffdda9, cloud?1.19:2.68);
-  sun.position.set(-80, lake ? 48 : 70, -45);
+  const skyLight=new T.HemisphereLight(cloud?0xdceeff:falke?0xc4ddff:0xddeaff, 0x987864, cloud?2.65:falke?1.86:1.67);world.add(skyLight);
+  const sun = new T.DirectionalLight(cloud?0xedeff8:0xffdda9, cloud?1.02:falke?3.55:2.68);
+  sun.position.set(-80, lake ? 48 : falke ? 54 : 70, -45);
   world.add(sun);
   const sky = document.createElement("canvas");
   sky.width = 4;
@@ -386,6 +387,21 @@ export function scene(canvas) {
           shade[j].push(crown);
       }
     }
+  const ridge=skyline(sun.position)
+  const built=new Set()
+  function prepareRim(block){
+    if(block<0||built.has(block))return
+    built.add(block)
+    for(const side of [-1,1]){
+      let last
+      for(let t=block*80;t<=block*80+80&&t<road.length;t+=2){
+        const [d,h]=section(t,side)[7]
+        const tip=at(road[t],side*d,h)
+        if(last)ridge.edge(last,tip,t-1)
+        last=tip
+      }
+    }
+  }
   function undergrowth(t,side,d){
     let shade=0
     for(const delta of [-2,0,2]){
@@ -515,7 +531,7 @@ export function scene(canvas) {
             (0.92 +
               0.14 * sin((i + j * 2) * 1.31 + k) +
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
-              light(v[0], v[2], i + j * 2),
+              (falke?1:light(v[0], v[2], i + j * 2)),
           );
           if(lanes && lean && !mobile)rgb.multiplyScalar(wear(i+2*j,k))
           if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
@@ -545,7 +561,7 @@ export function scene(canvas) {
             const shelf=ledge<.9 && n>3
             const tone=.88+.16*sin(i*1.91+n*2.8+(verts.length%18<9?0:2.5))+.17*sin(split*17.2+n*.84)+.11*cos(station*3.4+k*2.1)
             rgb.setHex(shelf&&sin(i*.43+n+side)>.66?0x8c805c:n===3?0x877562:0xac9987)
-            rgb.multiplyScalar(tone*light(v[0],v[2],station)*(n===5?.8:1))
+            rgb.multiplyScalar(tone*(n===5?.8:1))
             uv[uv.length-2]=16384+run/4.9
             uv[uv.length-1]=(level+17*cos(station*.011+side))/(n===3?1.35:4.7)
           }
@@ -558,6 +574,15 @@ export function scene(canvas) {
             if(n===5||n===6)rgb.lerp(new T.Color(n===5?0x292427:0x857967),n===5?.57:.19)
             uv[uv.length-2]=(v[0]+v[2])*0.53
             uv[uv.length-1]=(v[1]-.12*v[2])*1.3
+          }
+          if(falke){
+            // Direct sunlight disappears behind the rim or tree canopy.
+            // Keep diffuse skylight and avoid multiplying overlapping shadows.
+            const cover=Math.max(ridge.shade(v,i+2*j),(1-light(v[0],v[2],i+2*j))/(cloud?.19:.49))
+            const loss=cover*(cloud?.28:.68)
+            rgb.r*=1-loss
+            rgb.g*=1-.84*loss
+            rgb.b*=1-.54*loss
           }
           if(lanes)row[3]=[...v,rgb.r,rgb.g,rgb.b]
           colors.push(rgb.r, rgb.g, rgb.b);
@@ -865,6 +890,7 @@ export function scene(canvas) {
       if(k<0||k*80>=road.length-2||chunks.some(c=>c.atS===center))continue
       const urgent=abs(center-s)<(lean?200:265)
       if(!urgent&&!budget)continue
+      if(!jobs.has(k))for(let j=k-1;j<=k+1;j++)prepareRim(j)
       const job=jobs.get(k)||{i:k*80,seed:772+997*k,parts:[]}
       seed=job.seed;batch=job.parts
       const end=Math.min(k*80+80,road.length-2)
@@ -985,6 +1011,11 @@ export function scene(canvas) {
       car.position.y += 0.64;
       car.translateY(-0.64);
 
+    }
+    if(falke){
+      const cover=ridge.shade([r.x,height+.72,-r.y],r.s)
+      const loss=cover*(cloud?.22:.59)
+      wheel.material.color.setRGB(1-loss,1-.82*loss,1-.51*loss)
     }
     contactShade.update(car,r.rig?patches:r.wheels,inside)
     for (const lamp of lamps)
