@@ -8,29 +8,36 @@ export const roadU=(k,gravel)=>-4096+(gravel? .5:0)+pixels[k]/512
 export function surfaceTile(){
  const size=512, height=256, data=new Uint8ClampedArray(size*height*4)
  let seed=87
- const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>0)/4294967296
  for(let y=0;y<height;y++){
   const phase=y*Math.PI/128
   const sway=2.8*Math.sin(phase)+1.3*Math.sin(phase*3)
-  for(let x=0;x<size;x++){
-   const grit=x>=256, lateral=(x&255)-127.5, side=Math.sign(lateral)
-   const a=Math.abs(lateral), t=phase+side
-   const rut=Math.abs(lateral-sway-side*(29+Math.cos(t*4)))
-   const edge=a-102+1.6*Math.sin(5*t)+1.3*Math.cos(11*t)+5*(rand()-.5)
-   const broken=Math.max(0,1-Math.abs(edge)*.17)
-   const pressed=Math.max(0,1-rut/10)
-   const streak=Math.sin(rut*1.7+.32*Math.cos(t*12))*.09+.06*Math.cos(rut*.87)
-   const grain=rand()-.5
-   const loose=grit?1-pressed*.77:edge>0?1:.26
-   const stone=rand()<loose*(.08+broken*.27)?rand()-.74:0
-   const base=.79+grain*(.17+.33*loose)+stone*.87
-     +pressed*(streak-.13+.09*Math.sin(3*t))-.29*broken
-     +.048*Math.cos(.82*a+Math.sin(t*4))+.045*Math.sin(t*6+a*.32)
-   const dust=grit?grain*.06:broken*.18
-   const i=(x+y*size)*4
-   data[i]=255*(base+dust)
-   data[i+1]=255*base
-   data[i+2]=255*(base-dust)
+  // Hoist the side profiles out of the texel loop without changing
+  // the seed sequence or the relative wear between the two materials.
+  for(let block=0;block<4;block++){
+   const side=block%2?1:-1,t=phase+side
+   const center=side*(29+Math.cos(t*4)), edgeA=1.6*Math.sin(5*t), edgeB=1.3*Math.cos(11*t)
+   const offset=.32*Math.cos(t*12), groove=.09*Math.sin(3*t), drift=Math.sin(t*4)
+   for(let x=block*128;x<(block+1)*128;x++){
+    const grit=x>=256, lateral=(x&255)-127.5
+    const a=Math.abs(lateral)
+    const rut=Math.abs(lateral-sway-center)
+    const edge=a-102+edgeA+edgeB+5*(rand()-.5)
+    const broken=Math.max(0,1-Math.abs(edge)*.17)
+    const pressed=Math.max(0,1-rut/10)
+    const streak=pressed?Math.sin(rut*1.7+offset)*.09+.06*Math.cos(rut*.87):0
+    const grain=rand()-.5
+    const loose=grit?1-pressed*.77:edge>0?1:.26
+    const stone=rand()<loose*(.08+broken*.27)?rand()-.74:0
+    const base=.79+grain*(.17+.33*loose)+stone*.87
+      +pressed*(streak-.13+groove)-.29*broken
+      +.048*Math.cos(.82*a+drift)+.045*Math.sin(t*6+a*.32)
+    const dust=grit?grain*.06:broken*.18
+    const i=(x+y*size)*4
+    data[i]=255*(base+dust)
+    data[i+1]=255*base
+    data[i+2]=255*(base-dust)
+   }
   }
  }
  // Prefilter small-scale relief along the same mip chain as the albedo.
