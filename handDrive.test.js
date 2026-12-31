@@ -24,6 +24,7 @@ for(const substeps of [1,2,4])test('powered handbrake and re-engagement at '+sub
   for(const wet of [false,true])for(const turn of [.22,-.22]){
    c.reset(25,0,0,12)
    c.rain=wet
+   const started=c.time
    let locked=0,front=0,yaw=0
    for(let i=0;i<180;i++){
     const slide=i>=30&&i<96
@@ -39,9 +40,27 @@ for(const substeps of [1,2,4])test('powered handbrake and re-engagement at '+sub
     }
     if(i>=96)assert.ok(Math.abs(c.motor.disconnect-Math.max(0,1-(i-95)/18))<1e-8)
    }
+   // 120 Hz input samples. Bound dry onset against the 480 Hz reference.
+   if(!wet)assert.ok(Math.abs(locked-16)<=4, "dry lock duration "+locked)
+   assert.ok(Math.abs(c.time-started-1.5)<1e-8)
+   assert.ok(Math.abs(c.sim.world.timestep-1/(120*substeps))<1e-8)
    assert.ok(locked>=10&&front>0&&yaw*turn<0)
    assert.ok(c.u>9&&c.wheels.every(w=>w.omega>0)&&Math.abs(c.sim.body.angvel().y)<.1)
    assert.equal(c.impacts,0)
   }
  }finally{c.dispose()}
+})
+
+test('rear disconnect restores the current world step even on recovery',()=>{
+ const car={motor:{disconnect:0},lsd:true,substeps:1,sim:{world:{timestep:1/120}}}
+ const calls=[]
+ car.integrate=dt=>{
+  assert.equal(dt,car.sim.world.timestep)
+  calls.push(dt)
+  if(calls.length===1)car.sim={world:{timestep:1/120}}
+ }
+ Rigid.prototype.step.call(car,1/120,{slide:1})
+ Rigid.prototype.step.call(car,1/120,{brake:1})
+ assert.deepEqual(calls,[1/240,1/240,1/120])
+ assert.equal(car.sim.world.timestep,1/120)
 })

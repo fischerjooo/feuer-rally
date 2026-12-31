@@ -153,3 +153,9 @@ Run `node route.mjs 'falke&weather=wet' Tight` or `node route.mjs falke Loose` f
 Run `node --test handDrive.test.js` for mirrored wet and dry entries at 120, 240 and 480 Hz. A simulated rear disconnect routes torque through the front axle, reflecting the same weights into clutch speed, inertia and work. A linear 150 ms return approximates hydraulic engagement. There is no direct yaw input.
 
 At 12 m/s and 35% throttle in the wet, both rear wheels locked for 36–37 of 48 samples during a 400 ms pull, previously zero. Dry lock onset varies with timestep. A 550 ms dry pull produced 26, 19 and 16 locked samples at the three respective rates, sampled at 120 Hz. All recovered with countersteer. This is synthetic calibration without hardware or real-car validation.
+
+### 0.12.32 · Rear lock convergence
+
+During a handbrake pull and centre clutch return, the default car refreshes shaft torque, strut loads and rigid-body contact at 240 Hz. Normal driving and input stay at 120 Hz. Tire integration stays at 480 Hz. Run `node --test handDrive.test.js` for mirrored lock, recovery, elapsed time and timestep restoration.
+
+At 12 m/s with 35% throttle the dry 550 ms pull changed from 26 to 19 locked samples, versus 16 at 480 Hz. The 400 ms pull changed from eight to one, versus zero. These are samples at 120 Hz, with both rear wheels near zero speed. The model remains timestep-sensitive. Local warm median active tick cost increased from about 0.18 to 0.33 ms. Browser presentation latency and controller sampling remain separate limitations.
