@@ -94,6 +94,9 @@ function build(hz, edges, aligned,finite) {
         .setFriction(0.6),
     );
   }
+  // Populate the spatial index before suspension rays or the reset snapshot.
+  // Only static colliders exist here, so no vehicle time elapses.
+  world.step();
   body = world.createRigidBody(
     R.RigidBodyDesc.dynamic()
       .setCcdEnabled(true)
@@ -215,12 +218,18 @@ export class Rigid {
       ),
     });
   }
-  hubTravel(w) {
+  hubTravel(w, sample) {
     const {world,body,floor,shape}=this.sim
     const q=new Q().copy(body.rotation()),down=new V(0,-1,0).applyQuaternion(q)
     const at=new V(w.side,0,-w.forward).applyQuaternion(q).add(body.translation())
-    if(this.crash)return supportRay(this.sim,new R.Ray(at,down),droop)?.timeOfImpact??droop
-    return world.castRay(new R.Ray(at,down),droop,true,undefined,undefined,shape,undefined,c=>c.handle===floor.handle)?.timeOfImpact??droop
+    const ray=new R.Ray(at,down)
+    const hit=this.crash?supportRay(this.sim,ray,droop):
+      world.castRayAndGetNormal(ray,droop,true,undefined,undefined,shape,undefined,c=>c.handle===floor.handle)
+    if(sample){
+      sample.hit=hit
+      if(hit)sample.local.copy(hit.normal).applyQuaternion(q.invert()).normalize()
+    }
+    return hit?.timeOfImpact??droop
   }
   step(dt, input = {}) {
     if (dt !== 1 / 120) throw new RangeError("120 Hz input required");

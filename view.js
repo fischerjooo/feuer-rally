@@ -1,3 +1,4 @@
+import {treadRise} from './footprint.js'
 import {scree} from './scree.js'
 import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
@@ -915,6 +916,7 @@ export function scene(canvas) {
   }
   if(!falke){signs(0,Infinity);flush()}
   const { needles, chassis: car, tyres, lamps, wheel, mounts } = vehicle();
+  const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
   const hub = new T.Object3D();
   world.add(car, cam);
   const animate=crew(car,wheel)
@@ -948,14 +950,18 @@ export function scene(canvas) {
         // Solve local hub height after chassis pitch and roll.
         const y =
           w.travel != null
-            ? 0.64 + 0.375 - (r.rig ? r.hubTravel(w) : w.travel)
+            ? 0.64 + 0.375 - (r.rig ? r.hubTravel(w, patches[i]) : w.travel)
             : (0.375 +
                 w.ground -
                 height -
                 w.side * sin(roll) * cos(pitch) -
                 w.forward * sin(pitch)) /
               (cos(roll) * cos(pitch));
-        hub.position.set(w.side, y, -w.forward);
+        const patch=patches[i]
+        patch.load=w.load
+        patch.delta=w.delta
+        const rise=r.rig && patch.hit ? treadRise(w,patch.local,1.015-y) : 0
+        hub.position.set(w.side, y+rise, -w.forward);
         contactShade.points[i].set(w.side,y-.375,-w.forward);
         hub.rotation.set(
           r.brushModel ? -w.spin : -r.s / 0.375,
@@ -980,7 +986,7 @@ export function scene(canvas) {
       car.translateY(-0.64);
 
     }
-    contactShade.update(car,r.wheels,inside)
+    contactShade.update(car,r.rig?patches:r.wheels,inside)
     for (const lamp of lamps)
       lamp.material.color.set(braking ? 0xff3512 : 0xa72012);
     const parent = mounts[inside] || world;
