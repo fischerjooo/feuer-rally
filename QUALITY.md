@@ -159,3 +159,9 @@ At 12 m/s and 35% throttle in the wet, both rear wheels locked for 36–37 of 48
 During a handbrake pull and centre clutch return, the default car refreshes shaft torque, strut loads and rigid-body contact at 240 Hz. Normal driving and input stay at 120 Hz. Tire integration stays at 480 Hz. Run `node --test handDrive.test.js` for mirrored lock, recovery, elapsed time and timestep restoration.
 
 At 12 m/s with 35% throttle the dry 550 ms pull changed from 26 to 19 locked samples, versus 16 at 480 Hz. The 400 ms pull changed from eight to one, versus zero. These are samples at 120 Hz, with both rear wheels near zero speed. The model remains timestep-sensitive. Local warm median active tick cost increased from about 0.18 to 0.33 ms. Browser presentation latency and controller sampling remain separate limitations.
+
+### 0.12.33 · Rear glass and stop lamps
+
+The formed pane follows the rear pillars. A directional sky gradient and Fresnel term approximate reflection without rendering a second scene. The painted shell uses roughness to soften the reflected horizon. The high stop and two outer clusters share one brake signal and one draw. The glass, wiper, seals and lamps follow the existing panel deformation field.
+
+On the Falkengrat moving inspection at 1,653 m, wet 844×390 Low and dry 1280×720 Detail retained 15 and 16 Chase draws respectively. The final assembly adds 268 triangles and 17,928 geometry buffer bytes. Software Chromium frame times varied substantially. No hardware speedup is claimed. The hatch tests check pillar fit, weather, braking, camera visibility, deformation and restoration.

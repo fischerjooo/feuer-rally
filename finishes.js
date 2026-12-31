@@ -81,9 +81,9 @@ export function paint(){
     .replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);
       vec3 reflected=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-      vec3 environment=mix(vec3(.09,.058,.038),vec3(.41,.59,.78),smoothstep(-.08,.19,reflected.y));
+      vec3 environment=mix(vec3(.09,.058,.038),vec3(.41,.59,.78),smoothstep(-.04-coat.g*.32,.09+coat.g*.44,reflected.y));
       float grazing=pow(1.-clamp(dot(eye,normal),0.,1.),4.);
-      outgoingLight+=environment*(material.clearcoat*(.055+.41*grazing)+coat.b*.25);
+      outgoingLight+=environment*(material.clearcoat*(.055+.41*grazing)+coat.b*(.44-.32*coat.g));
       #include <opaque_fragment>`)
  }
  return m
