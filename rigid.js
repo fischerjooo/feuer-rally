@@ -374,7 +374,7 @@ export class Rigid {
           (patch?.mu ?? (off ? 0.43 : p.gravel ? 0.76 - p.loose * 0.14 : 1.08))*(wet?.scale??1),
           camber+(wheel.incline||0),
           drive,
-          braking + radius * ((patch?.drag??0) + (wet?.drag??0) + (off ? 230 : 95) + 0.84 * u * u) * (load ? 1 : 0),
+          braking + radius * ((patch?.drag??0) + (wet?.drag??0) + (off ? 230 : 95)) * (load ? 1 : 0),
         );
         if(this.discs)cool(wheel,dt)
         wheel.align = normal.clone().multiplyScalar(wheel.mz * dt);
@@ -394,7 +394,6 @@ export class Rigid {
               ? 0
               : brake * 6200 * (front ? this.bias : 1 - this.bias)) +
               (off ? 230 : 95) +
-              0.84 * u * u +
               (!front && slide ? 2900 : 0));
         let fy =
           -Math.tanh((vel.dot(side) * 9) / max(4, abs(u))) *
@@ -430,6 +429,11 @@ export class Rigid {
     if (this.brushModel)
       for (const w of this.wheels)
         if (w.impulse) body.applyTorqueImpulse(w.align, true);
+    // Horizontal air drag acts once at the mass centre, including in flight.
+    // Synthetic 0.5 * air density * CdA = 0.84 kg/m. No axle torque.
+    const wind = body.linvel()
+    const drag = -0.84 * Math.hypot(wind.x, wind.z) * dt
+    body.applyImpulse({x:wind.x*drag, y:0, z:wind.z*drag}, true)
     // Lab A/B only. Wheel damping must not bleed angular momentum in flight.
     if (this.freeFlight)
       body.setAngularDamping(this.wheels.some((w) => w.load > 0) ? 0.68 : 0);
