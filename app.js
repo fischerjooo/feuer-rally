@@ -271,7 +271,7 @@ function menuInfo(){
         (finish / 1000).toFixed(2) +
         " KM<br>" +
         surface +
-        "<br>HP = hairpin · 2 tight → 5 fast") +
+        '<br><span id="recoveryStatus" role="status">HP = hairpin · 2 tight → 5 fast</span>') +
     (mode!=="finish" && best ? "<br>Best　" + time(best) : "");
 }
 function menu() {
@@ -355,7 +355,11 @@ $("#recover").onclick = () => {
   if (mode === "paused" && count <= 0) {
     clear();
     pad = {};
-    r.reset();
+    if (!r.recover()) {
+      $("#recoveryStatus").textContent = "No clear spot · No penalty"
+      $("#recover").focus()
+      return
+    }
     draw.resetCamera()
     recover()
     blocked=escapeCue(null); backing=false; call = null;
