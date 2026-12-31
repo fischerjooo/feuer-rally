@@ -82,3 +82,10 @@ export function wear(t,k){
  if(k===3||k===11)return .81+.15*Math.cos(t*1.21+k)
  return 1
 }
+
+// Use the existing water-depth mask. Sealed wheel paths reflect more
+// diffuse sky than porous gravel. Keep the original verge response.
+export function poolReturn(pool,bed,d){
+ const gain=Math.abs(d)>=bed.width?.29:bed.gravel?.42:.54
+ return (pool-.46)**2*gain
+}

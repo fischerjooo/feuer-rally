@@ -6,7 +6,7 @@ import {cluster,speedAngle,tachAngle} from './cluster.js'
 import {skyline} from './sunlight.js'
 import {treadRise} from './footprint.js'
 import {scree} from './scree.js'
-import {pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
+import {poolReturn,pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
@@ -538,7 +538,7 @@ export function scene(canvas) {
             rgb.g*=1+.06*pool
             // Diffuse sky return in the deeper portions of the wheel paths.
             if(lanes&&!mobile&&pool>.46){
-              const sky=(pool-.46)**2*.29
+              const sky=poolReturn(pool,bed,d)
               rgb.r+=sky*.6
               rgb.g+=sky*.81
               rgb.b+=sky
