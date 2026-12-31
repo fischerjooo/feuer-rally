@@ -44,17 +44,31 @@ export function beam(t,side,paint){const x = road[t].width + railFace;
           [x + 0.16, 0.71, paint],
         ];
       }
-export function boundaries(pos,vs,fs,rail,faces){
+export function boundaries(pos,vs,fs,rail,faces,weld=false){
+ // Rapier merges duplicate floor vertices when correcting internal edges.
+ // Reuse the outgoing nine-point hillside row, preserving face and vertex order.
+ const previous = new Map()
  for(let i=0;i<road.length-2;i+=2)for(const side of [-1,1]){
  function strip(v,f,section,closed=false){
- const start=v.length/3
- const n=section(i).length
- for(const t of [i,i+2])for(const [d,h] of section(t)){
+ const reuse = weld && falke && v===vs
+ const shared = reuse ? previous.get(side) : undefined
+ const start = shared ?? v.length/3
+ const first = shared===undefined ? section(i) : null
+ const last = section(i+2)
+ const n=last.length
+ function append(t,row){
+ for(const [d,h] of row){
  const p=pos(road[t],side*d);v.push(p.x,p.y+h,p.z)
  }
+ }
+ if(first)append(i,first)
+ const end=v.length/3
+ if(reuse)previous.set(side,end)
+ append(i+2,last)
  for(let j=0;j<n-1+Number(closed);j++){
  const a=start+j,b=start+(j+1)%n
- f.push(a,b,a+n,a+n,b,b+n)
+ const c=end+j
+ f.push(a,b,c,c,b,end+(j+1)%n)
  }
  }
  strip(rail,faces,t=>[...beam(t,side),[road[t].width+railFace+.16,.36]],true)
