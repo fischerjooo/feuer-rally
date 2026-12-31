@@ -287,3 +287,18 @@ Each gap precedes the work on its row. Compare it with the **previous** row. Ski
 At DPR ≥1.3 Auto can try 1.30× after ten stable half-second windows at level 6 following cooldown. It keeps the 950,000-pixel ceiling and existing particle budget. The extra decorative draw range uses existing geometry. At the Falkengrat start in a controlled 844×390 touch viewport, Chase changed from 35,885 to 36,905 triangles at the same 14 calls. Driver and Hood also added 1,020 triangles each with unchanged call counts. Holding resolution constant showed a small distant verge difference. Other courses without this batch gained resolution only. A sustained slowdown returns to level 6, or level 5 for severe overload.
 
 Three warmed FALKE-01 software Chromium trials per arm reached the same endpoint as the reference above. Fixed interval p95 was 183.3 / 133.4 / 150 ms and p99 was 316.6 / 250 / 233.2 ms. Auto p95 was 66.7 / 100 / 83.3 ms and p99 was 116.7 / 133.3 / 133.3 ms. Auto measured only levels 0–1 on this host. Host variability rules out attributing a speedup to the new tier. Scripted cadence tests exercise promotion, fallback and recovery at measured 30/50/60 Hz ceilings. Real high-tier frame cost and sustained device performance require another on-device benchmark.
+
+### 0.12.46 · Streaming across known destinations
+
+FALKE-01 supplies the next section's station to the ordinary terrain queue. One spare 8 m construction slice per rendered frame is available after the current neighbourhood. Up to five extra mobile or seven desktop strips can be retained. Unanticipated jumps still finish visible strips synchronously. The simulation, visibility radii, replay clock, inputs and sampling remain unchanged.
+
+Three warmed trials per arm on software Chromium 141 at 844×390 CSS pixels and DPR 2 compared 0.12.45 with the candidate. Fixed held 607×280. Boundaries below cover ±500 ms around each transition, grouping each callback gap with the previous frame's work. All samples are included.
+
+|Mode|Median stream at nine cuts, ms|Median submit at cuts, ms|Boundary gap p95 / p99, ms|Other gap p95 / p99, ms|
+|---|---|---|---|---|
+|Fixed before|138.4|8.3|283.3 / 466.7|150 / 266.7|
+|Fixed after|2.9|4.8|100 / 150|83.4 / 150|
+|Auto before|75.2|5.6|150 / 233.3|83.4 / 150|
+|Auto after|2.2|4.6|99.9 / 149.9|66.7 / 133.3|
+
+The stream measurement brackets stream(r.s) in view.js. Reset plus the first simulation tick still peaked at 178 ms on Auto. Host load varied, so steady-state gains cannot be attributed to prefetch. All 12 fixed replay PNG pairs matched byte for byte. Peak completed terrain attribute storage in that separate capture rose from 4,154,628 to 5,985,267 bytes, excluding in-progress allocations and GPU copies. No hardware timing claim.

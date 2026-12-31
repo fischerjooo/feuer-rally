@@ -318,6 +318,7 @@ function loop(now) {
       gaps.push(dt);
     }
     const targetTick = ticksAt(elapsed);
+    draw.prepare(scenes[Math.ceil(targetTick / 1800) || 1]?.[1]);
     while (tick < targetTick) {
       if (tick > 0 && tick % 1800 === 0) draw.resetCamera();
       driveTick(car, tick++, true);

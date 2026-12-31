@@ -1,3 +1,4 @@
+import {terrainQueue} from './stream.js'
 import {adaptiveRelief} from './relief.js'
 import {collectFilm} from './roadFilm.js'
 import {mineralBase,packRGB} from './terrainBuffers.js'
@@ -873,30 +874,20 @@ export function scene(canvas) {
   else flush()
   // Prepare strips ahead of the visibility boundary. Finish synchronously on jumps.
   const jobs=new Map()
-  function stream(s){
-    const block=Math.floor(s/80)
-    for(let i=chunks.length-1;i>=0;i--){
-      const {mesh,atS}=chunks[i]
-      if(abs(atS-s)>408){world.remove(mesh);mesh.geometry.dispose();chunks.splice(i,1)}
-    }
-    for(const k of jobs.keys())if(abs(k-block)>4)jobs.delete(k)
-    let budget=1
-    for(const offset of [0,1,-1,2,-2,3,-3,4,-4]){
-      const k=block+offset,center=k*80+39
-      if(k<0||k*80>=road.length-2||chunks.some(c=>c.atS===center))continue
-      const urgent=abs(center-s)<(lean?200:265)
-      if(!urgent&&!budget)continue
+  const queue=terrainQueue(road.length,lean?200:265)
+  function disposeChunk({mesh}){world.remove(mesh);mesh.geometry.dispose()}
+  function stream(s){queue.advance(s,chunks,jobs,disposeChunk,buildStrip)}
+  function buildStrip(k,urgent){
+      const center=k*80+39
       if(!jobs.has(k))for(let j=k-1;j<=k+1;j++)prepareRim(j)
       const job=jobs.get(k)||{i:k*80,seed:772+997*k,parts:[]}
       seed=job.seed;batch=job.parts
       const end=Math.min(k*80+80,road.length-2)
       const next=urgent?end:Math.min(end,job.i+8)
       terrain(job.i,next,true)
-      if(!urgent)budget--
       if(next===end){signs(k*80,k*80+80);flush(center);jobs.delete(k)}
       else jobs.set(k,{i:next,seed,parts:batch})
       batch=[]
-    }
   }
   function signs(begin,end){
   for (const n of notes) {
@@ -1052,6 +1043,7 @@ export function scene(canvas) {
     if(r.audit14)r.audit14(renderer,world,budget)
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
+  draw.prepare=queue.prepare
   draw.idle=idle
   draw.resetCamera=()=>{rig.owner=null;observe(0)}
   draw.cleanBody=()=>car.userData.roadFilm.fill(0)
