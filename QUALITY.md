@@ -36,3 +36,6 @@ Kesselpass and Saarijärvi use the bank cross-section for roadside trees and bak
 ## v0.12.5 · Front bodywork
 
 The bonnet uses the front wing stations. Driver and Hood mounts, axle centres, tyre size and physics are unchanged. Run `node --test vehicle.test.js` to check forward sightlines and the front tyre envelope against body triangles, including the dashboard and belly pan. The fixture uses five rack settings, five suspension ray distances (0.40–0.73 m), and intact and damaged bodywork. The 0.40 m sample is a test case, not a hard suspension limit. More extreme impacts remain unqualified.
+
+### v0.12.6 · Blind crests
+At Falkengrat 3,251 m the next right starts only 16 m beyond the summit. Give closely paired crests up to 4.1 s in the existing hazard slot and voice queue. Late speech still yields to the turn. Test at 4/30/60/120 polls per second and 15–38 m/s with actual clip durations and a busy channel. Wet 120 Hz full-brake checks from 26 and 28 m/s after 58 reaction ticks reached turn-in at 8.09 and 8.88 m/s against the advisory 13.31 m/s. These are simulated approaches, not safe-speed guarantees. Braking physics, camera mounts and records are unchanged.

@@ -11,7 +11,11 @@ export function caller(list=survey){
    if(u<2||now<free)return
    while(index<list.length){
     const c=list[index],eta=(c.s-s)/u
-    if(eta>(c.turn?3.5:2.7))return
+    // Reserve a short speech slot before an otherwise suppressed crest.
+    // If that slot has passed, the normal bend priority below still wins.
+    const bend=list[index+1]
+    const paired=c.name==='crest'&&bend?.turn&&bend.s-c.s<1.8*u
+    if(eta>(c.turn?3.5:paired?4.1:2.7))return
     index++
     if(spoken.has(c)||eta<1.15)continue
     if(!c.turn&&list.slice(index,index+3).some(n=>n.turn&&(n.s-s)/u<3.8))continue
