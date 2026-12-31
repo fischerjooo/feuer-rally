@@ -1,3 +1,4 @@
+import {finish,paint as bodyFinish} from './finishes.js'
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -34,7 +35,10 @@ export function vehicle() {
       colors[i + 1] = rgb.g * (1 - 0.55 * film);
       colors[i + 2] = rgb.b * (1 - 0.64 * film);
     }
-    g.setAttribute("color", new T.BufferAttribute(colors, 3));
+    g.setAttribute("color", new T.Uint16BufferAttribute(Uint16Array.from(colors,v=>Math.round(v*65535)),3,true));
+    const metal=c===alloy||c===0x646b71||c===0x414955||target===rims&&c===amber;
+    const glass=c==="#5d5056"||c===0x1c303d;
+    finish(g,glass?[1,.09,.13]:metal?[.08,.34,.74]:paint?[.8,.33,.035]:target===rims&&c===white?[.38,.42,.28]:[0,.89,0]);
     target.push(g);
   }
   function box(x, y, z, w, h, d, c, rx = 0, rz = 0, target) {
@@ -79,18 +83,30 @@ export function vehicle() {
   for (const s of [-1, 1]) {
     let arch = [];
     for (const zc of [-1.16, 1.39]) {
-      arch.push([zc - 0.41, 0.159, 0.788], [zc - 0.414, 0.326, 0.861]);
+      arch.push([zc - 0.45, 0.159, 0.86], [zc - 0.45, 0.55, 0.945]);
       for (let j = 1; j <= 11; j++) {
         let angle = (Math.PI * j) / 12;
-        arch.push([zc - 0.414 * cos(angle), 0.375 + 0.405 * sin(angle), 0.877]);
+        arch.push([zc - 0.45 * cos(angle), 0.55 + 0.50 * sin(angle), 0.949]);
       }
-      arch.push([zc + 0.414, 0.326, 0.861], [zc + 0.41, 0.159, 0.788]);
+      arch.push([zc + 0.45, 0.55, 0.945], [zc + 0.45, 0.159, 0.86]);
+    }
+    // Close the inner tub behind the full swept tyre envelope.
+    for(const axle of [-1.16,1.39]){
+      const x=s*.335
+      const row=arch.slice(axle<0?0:15,axle<0?15:30)
+      for(let j=1;j<row.length;j++){
+        const [a,h]=row[j-1],[b,k]=row[j]
+        // Taper the inner tub toward the engine without lowering the outer arch.
+        const inner=y=>axle<0?Math.min(.795,y):y
+        quad([x,inner(h),a],[x,inner(k),b],[s*.6,k,b],[s*.6,h,a],0x23242a)
+        quad([x,inner(h),a],[x,inner(k),b],[x,.17,b],[x,.17,a],0x101217)
+      }
     }
     const contour = [
       [-2.06, 0.165, 0.775],
       [-1.88, 0.159, 0.776],
       ...arch.slice(0, 15),
-      [-0.78, 0.154, 0.794],
+      [-0.704, 0.154, 0.794],
       [-0.7, 0.154, 0.794],
       [0.62, 0.154, 0.794],
       ...arch.slice(15),
@@ -107,32 +123,43 @@ export function vehicle() {
       // Centre the Club flares on the simulation wheelbase.
       const shoulder =
         clamp((0.59 - Math.abs(Math.abs(z - 0.115) - 1.275)) / 0.19) * flare;
+      const lip=Math.max(top(z),y+.052);
       const points = [
         [s * (x + shoulder * 0.56), y, z],
-        [s * (x + 0.004 + shoulder), mix(y, top(z), 0.16), z],
-        [s * (waist + 0.015 + shoulder), mix(y, top(z), 0.73), z],
-        [s * waist, top(z), z],
-        [s * 0.696, top(z) + 0.014, z],
+        [s * (x + 0.004 + shoulder), mix(y, lip, 0.16), z],
+        [s * (waist + 0.015 + shoulder), mix(y, lip, 0.73), z],
+        [s * waist, lip, z],
+        [s * 0.696, lip + 0.014, z],
       ];
       if (lastRow) {
-        for (let l = 0; l < 4; l++)
+        for (let l = 0; l < 4; l++){
+          if(l===1 && z===.62 && lastRow[0][2]===-.7){
+            // Split the actual skin at the livery seams, with no floating decals.
+            let a=lastRow[1],b=points[1]
+            for(const [u,v,tone] of [[.04,.70,white],[.08,.74,amber],[.11,.77,white],[.31,.97,red],[1,1,white]]){
+              const c=interp(points[1],points[2],v),d=interp(lastRow[1],lastRow[2],u)
+              quad(a,b,c,d,tone);a=d;b=c
+            }
+            continue
+          }
           quad(
             lastRow[l],
             points[l],
             points[l + 1],
             lastRow[l + 1],
-            [black, white, white, white][l],
+            [black,white,inarch?0xb4ae9e:white,inarch?0x35383c:white][l],
           );
+        }
         let a = lastRow[0],
           b = points[0];
         quad(a, b, [s * 0.6, y, z], [s * 0.6, a[1], a[2]], "#120e13");
-        if (inarch) rod(a, b, 0.006, "#2b1f21");
+        if (inarch) rod(a, b, 0.009, "#26262b");
       }
       lastRow = points;
     }
     // Cabin, tapered window frames and rear quarter glass.
     const A = [s * 0.72, 0.88, -0.73],
-      B = [s * 0.567, 1.293, -0.055],
+      B = [s * 0.567, 1.356, -0.055],
       C = [s * 0.572, roof, roofEnd],
       D = [s * 0.727, 0.879, tail];
     const E = [s * 0.755, 0.868, 0.72],
@@ -182,16 +209,18 @@ export function vehicle() {
     rod(B, C, 0.034, black);
     rod(C, D, 0.064, white);
     rod(F, E, 0.047, black);
+    quad(F,C,interp(C,D,.45),interp(F,E,.45),0x1c303d);
+    rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
     rod(A, D, 0.037, black);
-    rod([s * 0.58, 1.29, 1.69], [-s * 0.63, 0.78, 1.66], 0.024, alloy);
+    rod([s * 0.58, 1.29, 1.69], [-s * 0.288, 0.78, 1.66], 0.024, alloy);
     box(s * 0.39, 0.69, 0.61, 0.45, 0.69, 0.14, black, -0.12);
     box(s * 0.39, 1.09, 0.67, 0.29, 0.24, 0.16, black);
     box(s * 0.39, 1.12, 0.757, 0.19, 0.035, 0.02, red);
-    box(s * 0.745, 0.6, 0.36, 0.074, 0.49, 2.1, black);
-    for (const z of [-1.16, 1.39])
-      box(0.8 * s, 0.2, z + 0.435, 0.31, 0.31, 0.031, red);
-    rod([s * 0.86, 0.28, -0.7], [s * 0.86, 0.68, 0.85], 0.055, red);
-    rod([s * 0.86, 0.21, -0.62], [s * 0.86, 0.61, 0.93], 0.018, amber);
+    box(s * 0.745, 0.6, 0.12, 0.074, 0.49, 1.57, black);
+    for (const z of [-1.16])
+      box(0.8 * s, 0.2, z + 0.46, 0.31, 0.31, 0.031, red);
+    box(s*.837,.754,.43,.038,.036,.158,black)
+    box(s*.858,.761,.43,.008,.009,.119,alloy)
     box(s * 0.72, 1.395, 1.825, 0.053, 0.18, 0.35, black);
     box(s * 0.93, 1.45, 1.89, 0.042, 0.17, 0.35, red);
     box(s * 0.608, 0.692, 2.082, 0.346, 0.204, 0.055, black);
@@ -215,9 +244,9 @@ export function vehicle() {
     for (let j = 0; j < 4; j++)
       box(s * (0.23 + j * 0.086), 0.22, 2.052, 0.023, 0.127, 0.16, black);
     // Mudflaps and their alloy retainers sit behind the rear tyres.
-    box(s * 0.767, 0.263, 1.72, 0.302, 0.358, 0.032, 0x29252a, -0.14);
-    box(s * 0.767, 0.196, 1.754, 0.282, 0.036, 0.014, red, -0.14);
-    box(s * 0.767, 0.322, 1.734, 0.277, 0.018, 0.014, alloy, -0.14);
+    box(s * 0.767, 0.263, 1.827, 0.302, 0.358, 0.032, 0x29252a, -0.14);
+    box(s * 0.767, 0.196, 1.861, 0.282, 0.036, 0.014, red, -0.14);
+    box(s * 0.767, 0.322, 1.841, 0.277, 0.018, 0.014, alloy, -0.14);
     // Tailgate latch, reflector strip and slatted rear brake ducts.
     box(s * 0.59, 0.797, 2.122, 0.334, 0.013, 0.019, alloy);
     for (let k = 0; k < 4; k++)
@@ -240,21 +269,28 @@ export function vehicle() {
     lamp.position.set(s * 0.61, 0.77, 2.132);
     lamps.push(lamp);
     chassis.add(lamp);
-    box(0.475 * s, 1.388, 0.858, 0.097, 0.009, 1.8, red);
-    box(0.38 * s, 1.388, 0.858, 0.038, 0.01, 1.8, black);
+    box(0.475 * s, 1.388, 0.91, 0.097, 0.009, 1.696, red);
+    box(0.38 * s, 1.388, 0.91, 0.038, 0.01, 1.696, black);
     box(s * 0.52, 0.607, -2.062, 0.412, 0.105, 0.036, 0xffdf9e);
     // Bonnet and painted flash in a single shared coordinate system.
-    const h = (x, z) => [s * x, top(z) + 0.019, z];
+    const h = (x,z) => {
+      const u=(z+1.16)/.45;
+      const raised=.602+.50*Math.sqrt(Math.max(0,1-u*u));
+      return [s*x,Math.max(top(z),raised-.29*clamp((.63-x)/.31))+.019,z];
+    };
     for (const [a, b, c] of [
-      [0, 0.369, white],
+      [0,.15,white],[.15,.332,white],[.332,.369,white],
       [0.369, 0.409, black],
-      [0.409, 0.506, red],
-      [0.506, 0.71, white],
+      [0.409, 0.475, red],
+      [0.475, 0.55, white], [0.55, 0.71, white],
     ])
-      quad(h(a, -0.72), h(b, -0.72), h(b, -2.06), h(a, -2.06), c);
+      for(let j=0;j<20;j++){
+        const z=-.72-j*.067;
+        quad(h(a,z),h(b,z),h(b,z-.067),h(a,z-.067),c)
+      }
     for (let j = 0; j < 4; j++)
       box(
-        s * 0.598,
+        s * 0.29,
         0.85 - j * 0.014,
         -1.01 - j * 0.094,
         0.137,
@@ -289,8 +325,9 @@ export function vehicle() {
   box(0, 0.472, -2.073, 0.901, 0.234, 0.028, black);
   box(0, 0.795, -1.397, 0.34, 0.088, 0.396, white, -0.147);
   box(0, 0.828, -1.192, 0.308, 0.055, 0.026, black);
-  box(0, 0.2, 0.09, 1.29, 0.091, 3.91, black);
-  box(0, 1.342, 0.858, 1.165, 0.081, 1.8, white);
+  box(0, 0.2, 0.09, 0.99, 0.091, 3.91, black);
+  box(0, 1.372, 0.91, 1.165, 0.021, 1.696, white);
+  box(0,1.355,.266,1.15,.012,.413,black)
   box(0, 1.42, 0.32, 0.457, 0.105, 0.44, black);
   box(0, 1.463, 0.309, 0.484, 0.04, 0.471, red);
   box(0, 1.444, 1.881, 1.86, 0.067, 0.295, black);
@@ -325,6 +362,20 @@ export function vehicle() {
     box(0, 0.94 + j * 0.071, 1.955 - j * 0.032, 1.05, 0.004, 0.004, 0x4d4750);
   rod([-0.39, 0.905, 1.994], [0.22, 0.968, 1.966], 0.013, black);
   box(0, 1.337, 1.788, 0.51, 0.032, 0.042, red);
+  for(const side of [-1,1]){
+    const x=side*.39
+    for(const offset of [-.105,.105]){
+      rod([x+offset,.51,.50],[x+offset,1.03,.495],.024,red)
+      rod([x+offset,1.03,.495],[x+offset,.91,1.37],.024,red)
+    }
+    rod([side*.676,.35,.84],[side*.676,1.34,.78],.027,alloy)
+    rod([side*.676,1.34,.78],[side*.635,1.34,-.28],.027,alloy)
+    box(x,.46,.33,.45,.12,.46,black)
+  }
+  rod([-.676,1.34,.78],[.676,1.34,.78],.027,alloy)
+  // Raked instrument pod and its foot share the dashboard, clear of the column.
+  box(-.138,1.05,-.68,.184,.096,.073,black,-.22)
+  box(-.138,.928,-.68,.098,.167,.067,black)
   // Instrument binnacle, mesh vents, tachometer and passenger grab rail.
   box(0, 0.703, -0.583, 1.486, 0.267, 0.381, 0x212735);
   box(0, 0.837, -0.58, 1.444, 0.038, 0.387, black);
@@ -363,10 +414,10 @@ export function vehicle() {
   for (let j = 0; j < 6; j++)
     box(0.047, 0.803 - j * 0.015, -0.386, 0.177, 0.009, 0.038, black);
   rod([0.29, 0.718, -0.345], [0.596, 0.718, -0.345], 0.021, alloy);
-  rod([-0.365, 0.763, -0.465], [-0.365, 0.827, -0.231], 0.045, black);
+  rod([-0.365, 0.763, -0.465], [-0.365, 0.872, -0.231], 0.045, black);
   // Rally & Chill cockpit.js: 360 mm rim, raked column and centre tape.
   const column = new T.Group();
-  column.position.set(-0.365, 0.827, -0.231);
+  column.position.set(-0.365, 0.872, -0.231);
   column.rotation.x = -0.278;
   chassis.add(column);
   add(new T.TorusGeometry(0.18, 0.018, 7, 40), 0x10121a, moving);
@@ -390,50 +441,108 @@ export function vehicle() {
     moving,
   );
   box(0, 0, 0.023, 0.057, 0.013, 0.008, red, 0, 0, moving);
-  const material = new T.MeshLambertMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-  });
+  const material = bodyFinish();
   const wheel = new T.Mesh(mergeGeometries(moving), material);
   column.add(wheel);
-  chassis.add(new T.Mesh(mergeGeometries(rigid), material));
-  add(
-    new T.CylinderGeometry(0.375, 0.375, 0.32, 16).rotateZ(Math.PI / 2),
-    0x16151b,
-    rims,
-  );
-  for (const s of [-1, 1]) {
-    add(
-      new T.CylinderGeometry(0.246, 0.246, 0.016, 16)
-        .rotateZ(Math.PI / 2)
-        .translate(0.163 * s, 0, 0),
-      0x424350,
-      rims,
-    );
-    add(
-      new T.CylinderGeometry(0.078, 0.078, 0.034, 10)
-        .rotateZ(Math.PI / 2)
-        .translate(0.204 * s, 0, 0),
-      amber,
-      rims,
-    );
-    for (let i = 0; i < 6; i++)
-      add(
-        new T.BoxGeometry(0.023, 0.051, 0.467)
-          .rotateX((i * Math.PI) / 6)
-          .translate(0.18 * s, 0, 0),
-        white,
-        rims,
-      );
+  // Alloy belly pan, boxed sills and a twin-stripe alpine crest.
+  box(0,.206,.02,1.02,.032,3.76,0x414955);
+  for(const s of [-1,1]){
+    box(s*.42,.181,.12,.045,.02,3.12,alloy);
+    box(s*.833,.188,.11,.078,.064,1.58,black);
+    box(s*.845,.238,.11,.056,.023,1.54,amber);
+    box(s*.929,.906,-.613,.105,.011,.009,amber);
+    for(let j=0;j<3;j++){
+      box(s*(.49+j*.087),.625,-2.086,.071,.017,.01,0xfff6e0);
+      box(s*(.52+j*.086),.665,2.135,.047,.009,.012,0xff8441);
+    }
+    box(s*.335,.176,-1.37,.085,.018,.8,black);
   }
-  const tyres = new T.InstancedMesh(mergeGeometries(rims), material, 4);
+  box(0,.413,2.103,.49,.126,.024,black);
+  for(let i=-2;i<=2;i++)box(.077*i,.413,2.12,.039,.079,.012,i===0?amber:white,0,-.38);
+  // Group whole components by forward extent once. Keep every straddling part.
+  const cutoff=g=>{g.computeBoundingBox();return g.boundingBox.min.z}
+  const ordered=rigid.map(g=>[g,cutoff(g)]).sort((a,b)=>a[1]-b[1])
+  const shell = new T.Mesh(mergeGeometries(ordered.map(([g])=>g)), material);
+  const limits=[Infinity,.48,-.65].map(z=>ordered.reduce((n,[g,start])=>n+(start<z?g.attributes.position.count:0),0))
+  chassis.userData.cutaway=view=>{
+    shell.geometry.setDrawRange(0,limits[view]??limits[0])
+    column.visible=view!==2
+    for(const n of needles)n.visible=view!==2
+    for(const lamp of lamps)lamp.visible=!view
+  }
+  chassis.add(shell);
+  const positions = shell.geometry.attributes.position,
+    rest = positions.array.slice();
+  let last = null;
+  chassis.userData.deform = (dent, severity) => {
+    if (dent === last) return;
+    last = dent;
+    positions.array.set(rest);
+    // One continuous displacement field across trim, lights and shell.
+    function bend(x, y, z) {
+      if(Array.isArray(dent)){
+        let dx=0,dy=0,dz=0
+        for(const d of dent)if(d){
+          const k=d.severity*Math.exp(-((x-d.x)**2+(z-d.z)**2+(.7*(y-d.y-.64))**2)/.94)
+          dx-=k*.105*d.x
+          dy+=k*(.044+.022*Math.cos(15*z+6*x))
+          dz-=k*.105*d.z
+        }
+        const axle=z<0?-1.16:1.39;
+        const freedom=clamp((Math.abs(z-axle)-.43)/.22)*.9;
+        return [x+dx*freedom,y+dy*freedom,z+dz*freedom]
+      }
+      const k = dent
+        ? severity *
+          Math.exp(-((x - dent.x) ** 2 + (z - dent.z) ** 2) / 0.86) *
+          clamp((1.45 - y) * 1.8)
+        : 0;
+      return [x * (1 - 0.06 * k), y + 0.04 * k, z * (1 - 0.052 * k)];
+    }
+    if (dent)
+      for (let i = 0; i < rest.length; i += 3)
+        positions.array.set(bend(rest[i], rest[i + 1], rest[i + 2]), i);
+    lamps.forEach((l) =>
+      l.position.set(...bend(Math.sign(l.position.x) * 0.61, 0.77, 2.132)),
+    );
+    positions.needsUpdate = true;
+  };
+  // Revolve the radial profile around the axle. Draw both faces in one wheel instance.
+  function wheelMesh(n,close){
+    rims.length=0;
+    function lathe(profile,tone){
+      add(new T.LatheGeometry(profile.map(([x,r])=>new T.Vector2(r,x)),n).rotateZ(-Math.PI/2),tone,rims);
+    }
+    lathe([[-.16,.226],[-.16,.327],[-.127,.375],[.127,.375],[.16,.327],[.16,.226],[-.16,.226]],0x181b21);
+    lathe([[-.156,.229],[-.156,.208],[.156,.208],[.156,.229]],white);
+    add(new T.CylinderGeometry(.184,.184,.026,n).rotateZ(Math.PI/2),0x646b71,rims);
+    add(new T.CylinderGeometry(.061,.061,.316,10).rotateZ(Math.PI/2),amber,rims);
+    for(const side of [-1,1]){
+      for(let j=0;j<(close?8:5);j++){
+        const a=j*2*Math.PI/(close?8:5);
+        add(new T.BoxGeometry(.031,.034,.19).rotateX(.17).translate(side*.133,0,.132).rotateX(a),white,rims);
+        if(close)add(new T.BoxGeometry(.013,.015,.015).translate(side*.154,0,.049).rotateX(a),black,rims);
+      }
+      if(close){
+        lathe([[side*.161,.264],[side*.161,.274]],0x3c4047);
+        for(let j=0;j<n;j++){
+          const a=j*2*Math.PI/n;
+          add(new T.PlaneGeometry(.126,.026).rotateZ(side*.36).translate(side*.063,0,.374).rotateX(a),0x353436,rims);
+        }
+      }
+    }
+    return mergeGeometries(rims);
+  }
+  const near=wheelMesh(20,true),far=wheelMesh(12,false);
+  const tyres=new T.InstancedMesh(near,material,4);
+  chassis.userData.range=(d,lean=false)=>{tyres.geometry=d>(lean?4.5:14)?far:near};
   tyres.frustumCulled = false;
   chassis.add(tyres);
   const mounts = [
     null,
     ...[
-      [-0.365, 1.17, 0.284, 0.087],
-      [0, 1.097, -0.812, 0.075],
+      [-0.345, 1.204, 0.336, 0.091],
+      [0, 1.235, -0.74, 0.089],
     ].map(([x, y, z, dip], i) => {
       const node = new T.Group();
       node.name = ["Driver", "Hood"][i];

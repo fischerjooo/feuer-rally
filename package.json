@@ -1,1 +1,23 @@
-{"type":"module","private":true,"name":"feuer-rally","scripts":{"test":"node --test","build":"node build.js","gallery":"node gallery.js","verify":"npm test && npm run build && node controls.js && node controller.js && node pwa.js --play && npm run gallery"},"dependencies":{"esbuild":"^0.28.2","playwright":"^1.56.1","prettier":"^3.10.3","three":"^0.180.0"},"devDependencies":{"@resvg/resvg-js":"^2.6.2"},"version":"0.11.1"}
+{
+  "type": "module",
+  "private": true,
+  "name": "feuer-rally",
+  "scripts": {
+    "test": "node --test *.test.js && node terrain.mjs",
+    "build": "node build.js",
+    "gallery": "node gallery.mjs",
+    "verify": "npm test && npm run build && node artifact.mjs && node pwa.js && node controller.mjs && node finish.mjs && npm run gallery && npm run routes && node --expose-gc reset.mjs",
+    "routes": "node route.mjs kesselpass && node route.mjs saarijarvi && node route.mjs sierra && node route.mjs falke && node route.mjs 'falke&weather=wet'"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.56.1",
+    "prettier": "^3.10.3",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "version": "0.12.0"
+}

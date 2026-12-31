@@ -1,3 +1,23 @@
+import {packer} from './index53.js'
+import {grounding as packed,compatible} from './packed52.js'
+import {grounding} from './ground51.js'
+import {limestone,bedrock} from './fracture.js'
+import {mobile39,bake39} from './mobile39.js'
+import {renderScale} from './resolution.js'
+import {CameraRig} from './camera.js'
+import {crew} from './crew.js'
+import {trails} from './particles.js'
+import {horizon,valley} from './horizon.js'
+import {rain,water} from './weather.js'
+import {aggregate} from './finishes.js'
+import {growth as canopy} from "./canopy.js"
+import {growth as legacyGrowth,habitat} from "./woodland.js"
+import {section,footing} from "./geology.js"
+import {strip} from "./falke.js"
+import {falke} from "./stage.js"
+import {cutting,bank,beam} from "./verge.js"
+import {stone,lift,railFace} from "./obstacle.js"
+import {ratio as rackRatio} from "./rack.js";
 import { vehicle } from "./vehicle.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -19,8 +39,13 @@ export function scene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
-  let scale = 1,
-    slow = 0;
+  const growth=new URLSearchParams(location.search).has("canopy")?canopy:legacyGrowth
+  const requested=new URLSearchParams(location.search).get("quality")
+  const quality=requested==="mobile"?"low":["low","detail","balanced"].includes(requested)?requested:(matchMedia("(pointer: coarse)").matches?"low":"balanced")
+  const mobile=requested==="mobile"
+  const lean=mobile||quality==="low"
+  const adapt=renderScale(lean)
+  let scale=adapt(0);
   function resize() {
     renderer.setPixelRatio(
       scale * Math.min(1, Math.sqrt(950000 / (innerWidth * innerHeight))),
@@ -32,12 +57,13 @@ export function scene(canvas) {
   }
   resize();
   addEventListener("resize", resize);
-  world.fog = new T.FogExp2(
+  const cloud=falke&&(rain||new URLSearchParams(location.search).get("sky")==="overcast")
+  world.fog = falke ? valley(cloud,lean) : new T.FogExp2(
     sierra ? 0xffe7c7 : lake ? 0xffc3aa : 0xbec9d6,
     lake ? 0.007 : 0.0048,
   );
-  world.add(new T.HemisphereLight(0xfff3ea, 0x93899a, 1.58));
-  const sun = new T.DirectionalLight(0xffe8bd, 2.48);
+  const skyLight=new T.HemisphereLight(cloud?0xe1edfa:0xddeaff, 0x987864, cloud?2.35:1.67);world.add(skyLight);
+  const sun = new T.DirectionalLight(cloud?0xedeff8:0xffdda9, cloud?1.19:2.68);
   sun.position.set(-80, lake ? 48 : 70, -45);
   world.add(sun);
   const sky = document.createElement("canvas");
@@ -45,7 +71,7 @@ export function scene(canvas) {
   sky.height = 512;
   const c = sky.getContext("2d"),
     g = c.createLinearGradient(0, 0, 0, 512);
-  (sierra
+  (falke?(cloud?["#758b9d","#aebdc7","#d2dadc","#c5d0d2","#9caeb9"]:["#3979a5","#87b3ce","#f8dbb6","#ffdbaf","#a8aaba"]):sierra
     ? ["#256da2", "#61b4d6", "#ffe6ae", "#f2aa64", "#b56546"]
     : lake
       ? ["#342857", "#ab6082", "#ffc68a", "#ea7d71", "#713068"]
@@ -93,20 +119,60 @@ export function scene(canvas) {
     ink.fillStyle = "rgba(255,244,212,0.7)";
     ink.fillRect(x - r, y - r, r, 0.7);
   }
-  const texture = new T.CanvasTexture(grain);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  const staticMat = new T.MeshLambertMaterial({
-    map: texture,
-    vertexColors: true,
-    flatShading: true,
-    side: T.DoubleSide,
-  });
+  const staticMat=aggregate(ink,quality,falke&&rain);
   let batch = [],
     chunks = [];
+  const pack=falke&&new URLSearchParams(location.search).has('indexed')?packer():null
+  function blocksFor(pos){
+    const blocks=[]
+    for(let start=0;start<pos.count;start+=768){
+      const limit=Math.min(start+768,pos.count)
+      const box=new T.Box3().setFromArray(pos.array.subarray(start*3,limit*3))
+      blocks.push({start,limit,box:box.expandByScalar(.05)})
+    }
+    return blocks
+  }
+  const clip=new T.Frustum(), vp=new T.Matrix4()
+  // World-space triangle batches. Trim only contiguous, wholly invisible ends.
+  function trimTerrain(camera) {
+    camera.updateWorldMatrix(true,false)
+    clip.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const chunk of chunks){
+      const {mesh,fine}=chunk
+      if(!mesh.visible)continue
+      const g=mesh.geometry, pos=g.attributes.position
+      const end=fine?g.drawRange.count:(g.index?.count??pos.count)
+      if(!chunk.blocks)chunk.blocks=blocksFor(pos)
+      const b=chunk.blocks
+      let i=0,j=b.length-1
+      while(i<=j&&!clip.intersectsBox(b[i].box))i++
+      while(j>=i&&(b[j].start>=end||!clip.intersectsBox(b[j].box)))j--
+      if(i>j)mesh.visible=false
+      else g.setDrawRange(b[i].start,Math.min(end,b[j].limit)-b[i].start)
+    }
+  }
+  const baked=mobile&&mobile39(staticMat.map,world.fog)
+  const fractured=falke && new URLSearchParams(location.search).has("fracture")
+  if(fractured){
+    const tile=limestone(ink)
+    bedrock(staticMat,tile)
+    if(baked)bedrock(baked,tile)
+  }
   function flush(atS) {
+    let fine=0
+    if(batch.detail){
+      const [v,c,u]=batch.detail
+      fine=v.length/3
+      const detail=new T.BufferGeometry()
+      detail.setAttribute("position",new T.Float32BufferAttribute(v,3))
+      detail.setAttribute("color",new T.Float32BufferAttribute(c,3))
+      detail.setAttribute("uv",new T.Float32BufferAttribute(u,2))
+      batch.push(detail)
+    }
     const geo = mergeGeometries(batch);
-    // Flat Lambert lighting derives face normals from screen derivatives.
+    // Flat surface lighting derives face normals from screen derivatives.
     geo.deleteAttribute("normal");
+    if(baked&&atS)bake39(geo,sun,skyLight)
     const colors = geo.attributes.color.array;
     geo.setAttribute(
       "color",
@@ -118,9 +184,15 @@ export function scene(canvas) {
         true,
       ),
     );
-    const mesh = new T.Mesh(geo, staticMat);
+    let blocks
+    if(pack&&atS){
+      blocks=blocksFor(geo.attributes.position)
+      pack(geo)
+      geo.computeBoundingSphere()
+    }
+    const mesh = new T.Mesh(geo, baked&&atS?baked:staticMat);
     world.add(mesh);
-    if (atS) chunks.push({ mesh, atS });
+    if (atS) chunks.push({ mesh, atS, fine, blocks });
     batch = [];
   }
   // Three irregular courses of bedrock. Folded edges catch the sun while the
@@ -220,6 +292,13 @@ export function scene(canvas) {
     ];
   }
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
+  let peaks
+  if(falke){
+    // Preserve the original three random draws per peak for roadside placement.
+    for(let i=0;i<120;i++)rand()
+    peaks=horizon(cloud)
+    world.add(peaks)
+  }else{
   for (let i = 0; i < 40; i++) {
     const t = i * 0.15708,
       r = 240 + rand() * 90;
@@ -238,7 +317,8 @@ export function scene(canvas) {
     );
   }
   flush();
-  const peaks = world.children.at(-1);
+  peaks = world.children.at(-1);
+  }
   // Distant valleys extend below the horizon so the sky cannot show under a bank.
   const basin = new T.Mesh(
     new T.PlaneGeometry(2300, 2300).rotateX(-Math.PI / 2),
@@ -246,6 +326,7 @@ export function scene(canvas) {
   );
   basin.position.y = -34;
   if (lake) world.add(basin);
+  if(!falke){
   peaks.scale.y = lake ? 0.39 : sierra ? 0.62 : 0.7;
   // Place the nearest ridge beyond the visible stage chunks.
   peaks.scale.multiplyScalar(3);
@@ -254,6 +335,8 @@ export function scene(canvas) {
   peaks.material.fog = false;
   peaks.material.emissive.set(sierra ? 0x756b68 : 0x666984);
   peaks.material.color.set(0xffdecf);
+  }
+  peaks.renderOrder=1000
   // Extend the grid behind the car so the chase camera never sees through it.
   solid(box(32, 1, 14), lake ? 0x997557 : 0x515060, 0, road[0].h - 0.59, 6.9);
   // Project crowns toward the ground along the sun vector once per stage.
@@ -265,17 +348,18 @@ export function scene(canvas) {
       if (lake && i >= 764 && i < 1042) continue;
       for (const side of [-1, 1]) {
         const p = road[i],
-          density =
+          density = falke?habitat(i,side).density:
             (lake ? 0.48 : p.gravel ? 0.15 : 0.58) + 0.2 * sin(i / 29 + side);
         if (rand() > density) continue;
         const d = side * (8.6 + rand() * 5.5),
-          h = 4 + rand() * 7,
-          base =
+          h = falke?(5+rand()*8)*(1-.35*habitat(i,side).exposure):4 + rand() * 7,
+          base = falke?footing(i,side,abs(d)):
             ((side === 1 ? 3 : -1) * (abs(d) - p.width - 3)) /
             (15 - p.width - 3);
+        if(falke&&base>1.35) continue;
         stands.set(i + side * 0.5, { d, h, base });
         const [x, , z] = at(p, d);
-        const reach = (h * 0.76) / sun.position.y;
+        const reach = (h * 0.76+base) / sun.position.y;
         const crown = {
           x: x - reach * sun.position.x,
           z: z - reach * sun.position.z,
@@ -296,12 +380,13 @@ export function scene(canvas) {
         dz = z - tree.z;
       occlusion = Math.max(
         occlusion,
-        1 - (dx * dx + dz * dz) / (tree.r * tree.r),
+        1 - (dx * dx + dz * dz) / (tree.r * tree.r) + .12*sin(2.5*x+z)*cos(z*1.4),
       );
     }
-    return 1 - 0.42 * occlusion;
+    return 1 - (cloud?.19:.49) * Math.min(1,occlusion);
   }
-  for (let i = 0; i < road.length - 2; i += 2) {
+  function terrain(begin,end,partial=false){
+  for (let i=begin;i<end;i+=2){
     const p = road[i],
       q = road[i + 2],
       w = p.width;
@@ -370,7 +455,7 @@ export function scene(canvas) {
       }
     }
     // A continuous cross-section uses the same endpoints on adjacent strips.
-    function slope(side, section) {
+    function slope(side, section, strata=false) {
       const near = section(i),
         far = section(i + 2);
       for (let n = 1; n < near.length; n++) {
@@ -385,31 +470,88 @@ export function scene(canvas) {
           const [d, h, color] = (j ? far : near)[k];
           const v = at(j ? q : p, side * d, h);
           verts.push(...v);
-          uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
+          if(strata)uv.push((i+2*j)/4.8,(v[1]*.66+d*.17)/1.24);
+          else uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
             (0.92 +
               0.14 * sin((i + j * 2) * 1.31 + k) +
               0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
               light(v[0], v[2], i + j * 2),
           );
+          if(falke&&rain&&!strata){
+            const t=i+2*j,bed=road[t]
+            const {film}=water(bed,t,d,abs(d)>bed.width)
+            const cover=Math.min(1,film/.6)
+            const pool=Math.min(1,film/2)
+            rgb.multiplyScalar(1-.43*cover-.22*pool)
+            rgb.b*=1+.26*cover
+            rgb.g*=1+.06*pool
+          }
+          if(fractured && strata && n>=3 && n<=7 && near[7][1]>1){
+            // World-height beds dip across the cut instead of following every row.
+            const station=i+2*j
+            const run=station+.28*h, level=v[1]+.27*d
+            const split=Math.floor((i+.34*h+1.4*sin(i*.14))/4)
+            const ledge=(near[n][1]-near[n-1][1])/(near[n][0]-near[n-1][0])
+            const shelf=ledge<.9 && n>3
+            const tone=.88+.16*sin(i*1.91+n*2.8+(verts.length%18<9?0:2.5))+.17*sin(split*17.2+n*.84)+.11*cos(station*3.4+k*2.1)
+            rgb.setHex(shelf&&sin(i*.43+n+side)>.66?0x8c805c:n===3?0x877562:0xac9987)
+            rgb.multiplyScalar(tone*light(v[0],v[2],station)*(n===5?.8:1))
+            uv[uv.length-2]=16384+run/4.9
+            uv[uv.length-1]=(level+17*cos(station*.011+side))/(n===3?1.35:4.7)
+          }
+          else if(strata && n>=3 && n<=7 && near[7][1]>1){
+            // Split bedding planes at erosional joints. Keep all faces on the collision strip.
+            const slice=[1,1,1,.78,1.12,.48,1.03,1.24][n]
+            const block=Math.floor((i+2*sin(i*.18)+n*.8)/6)
+            const fracture=.92+.17*sin(block*43.8+n*.7)+.075*cos(i*4.17+n)
+            rgb.multiplyScalar(slice*fracture)
+            if(n===5||n===6)rgb.lerp(new T.Color(n===5?0x292427:0x857967),n===5?.57:.19)
+            uv[uv.length-2]=(v[0]+v[2])*0.53
+            uv[uv.length-1]=(v[1]-.12*v[2])*1.3
+          }
           colors.push(rgb.r, rgb.g, rgb.b);
+        }
+        // Decorative chips lie inside the actual first triangle at the slope toe.
+        if(fractured && strata && n===3 && near[7][1]>1 && sin(i*2.39+side)>.04){
+          const [v,c,u]=batch.detail??=[[],[],[]]
+          const A=at(p,side*near[2][0],near[2][1]), B=at(p,side*near[3][0],near[3][1])
+          const C=at(q,side*far[2][0],far[2][1])
+          const point=(x,y,r=0)=>A.map((a,k)=>a+(B[k]-a)*x+(C[k]-a)*y+(k===1?r:0))
+          const moss=B[1]-A[1]<.36 && cos(i*.59)>.27
+          const tip=point(.31,.24,moss?.26:.05+.034*cos(i))
+          const corners=[point(.06,.12),point(.6,.08),point(.23,.64)]
+          for(let f=0;f<3;f++){
+            v.push(...corners[f],...corners[(f+1)%3],...tip)
+            u.push(0,0,.23,.06,.12,.18)
+            for(const k of [.44,.78,1.14]){
+              const l=k*(.64+f*.27)
+              c.push(...(moss?[.2*l,.25*l,.065*l]:[.47*l,.365*l,.28*l]))
+            }
+          }
         }
       }
     }
     const rock = rocks.find((b) => b.s === i);
     if (rock)
       solid(
-        new T.DodecahedronGeometry(0.53),
+        stone(),
         0x675950,
-        ...at(p, rock.d, 0.21),
+        ...at(p, rock.d, lift),
         i,
       );
     const dirt = new T.Color(
       sierra ? 0xc38a61 : lake ? 0xb58d6e : 0xb2987a,
     ).lerp(new T.Color(sierra ? 0xf6c691 : 0xdabf98), p.loose);
-    if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
+    if(falke)slope(1,t=>strip(road[t]).map((d,k)=>{
+      const edge=Math.abs(d)>=road[t].width
+      const worn=k===5||k===9
+      return [d,0,edge?(k===3||k===11?0xb59a77:0x705941):p.gravel?(worn?0x917052:0xc6a579):(worn?0x474955:0x565963)]
+    }))
+    else if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
     for (const side of [-1, 1]) {
+      if(!falke){
       const apex = sierra && !p.gravel && side * p.bank < -0.029;
       if (p.gravel || q.gravel) {
         band(side * 0.42, side * 0.92, dirt, 0, 0, true);
@@ -437,32 +579,11 @@ export function scene(canvas) {
           [edge + 3, 0, sierra ? 0x887539 : 0x505732],
         ];
       });
+      }
       const water = lake && i >= 764 && i < 1042;
       if (sierra) {
         slope(side, (t) => {
-          const cut = Math.max(0, side * sin(t / 122 + 0.45));
-          const ledge = cut * (6 + 3 * sin(t / 16) + 1.32 * sin(t * 1.17));
-          const seam = 0.4 + 0.09 * cos(t * 0.22);
-          const toe = 8.8 + 0.46 * sin(t * 0.97);
-          return [
-            [road[t].width + 3, 0, 0x887539],
-            [toe, 0.13 + ledge * 0.17, 0x613d32],
-            [toe + 0.67, ledge * seam + 0.14, cut > 0.15 ? 0xa1694c : 0xb89c46],
-            [
-              toe + 1.09,
-              ledge * (seam + 0.08) + 0.14,
-              cut > 0.15 ? 0xe2b376 : 0xa99346,
-            ],
-            [toe + 1.32, ledge * 0.72 + 0.14, cut > 0.15 ? 0x904730 : 0xa59a49],
-            [
-              toe + 2.6 + 0.44 * cos(t),
-              ledge + 0.18,
-              cut > 0.15 ? 0xd48854 : 0xc2ad50,
-            ],
-            [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
-            [23, -16, 0x956540],
-          ];
-        });
+          return cutting(t,side)});
       } else if (water) {
         band(side * (w + 3), side * 8, 0x56515a, 0, -1.55);
         band(
@@ -502,20 +623,9 @@ export function scene(canvas) {
       } else {
         // Drainage and cut banks start outside the collision rail.
         slope(side, (t) => {
-          const start = road[t].width + 3,
-            rise = side === 1 ? 3 : -1;
-          const swell = sin(t * 0.044 + side) + 0.45 * cos(t * 0.13);
-          return [
-            [start, 0, 0x505732],
-            [start + 0.64, -0.39, 0x483e36],
-            [start + 1.42, 0.2 * swell, lake ? 0x827343 : 0x838355],
-            [15, rise + 0.45 * swell, lake ? 0x696639 : 0x62743e],
-            [21, -8 + 1.4 * swell, 0x544a36],
-            [32, -30, 0x413831],
-          ];
-        });
+          return falke?section(t,side):bank(t,side)},falke);
       }
-      if (!water && i % 4 === 0) {
+      if (!falke && !water && i % 4 === 0) {
         // Three folded blades share the terrain buffer, with no per-blade meshes.
         const d = side * (w + 1.75 + 0.64 * sin(i * 0.83));
         const tone = new T.Color(sierra ? 0xe4bd68 : 0x9f9949);
@@ -552,13 +662,7 @@ export function scene(canvas) {
             ? 0xe64e27
             : 0xd5cbbb;
       slope(side, (t) => {
-        const x = road[t].width + 2.88;
-        return [
-          [x, 0.36, paint],
-          [x, 0.71, paint],
-          [x + 0.16, 0.71, paint],
-        ];
-      });
+        return beam(t,side,paint)});
       if (i % 6 === 0)
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45));
       if (sierra) {
@@ -614,7 +718,7 @@ export function scene(canvas) {
       if (p.gravel && !lake) {
         const height =
           side === 1 ? 3.4 + 1.8 * sin(i * 0.051) : 1.1 + 0.6 * sin(i * 0.065);
-        if (i % 4 === 0)
+        if (!falke && i % 4 === 0)
           outcrop(
             verts,
             uv,
@@ -634,6 +738,14 @@ export function scene(canvas) {
         );
       }
       const stand = stands.get(i + side * 0.5);
+      if(falke){
+        growth(verts,colors,uv,at,p,side,stand,habitat(i,side),rand,batch.detail??=[[],[],[]])
+        if(i%100===0&&side===1){
+          solid(box(.16,1.35,.16),0xe6dfc7,...at(p,rail,.65))
+          solid(box(.17,.26,.17),0xb12d16,...at(p,rail,1.15))
+        }
+        continue
+      }
       if (stand) {
         const { d, h, base } = stand;
         solid(
@@ -669,13 +781,44 @@ export function scene(canvas) {
 
     geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     batch.push(geo);
-    if (i % 80 === 78) flush(i - 39);
+    if (!falke && i % 80 === 78) flush(i - 39);
   }
-  flush(road.length - 20);
+  if(!partial&&batch.length)flush(falke?begin+39:road.length-20);
+  }
+  if(!falke)terrain(0,road.length-2)
+  else flush()
+  // Prepare strips ahead of the visibility boundary. Finish synchronously on jumps.
+  const jobs=new Map()
+  function stream(s){
+    const block=Math.floor(s/80)
+    for(let i=chunks.length-1;i>=0;i--){
+      const {mesh,atS}=chunks[i]
+      if(abs(atS-s)>408){world.remove(mesh);mesh.geometry.dispose();chunks.splice(i,1)}
+    }
+    for(const k of jobs.keys())if(abs(k-block)>4)jobs.delete(k)
+    let budget=1
+    for(const offset of [0,1,-1,2,-2,3,-3,4,-4]){
+      const k=block+offset,center=k*80+39
+      if(k<0||k*80>=road.length-2||chunks.some(c=>c.atS===center))continue
+      const urgent=abs(center-s)<(lean?200:265)
+      if(!urgent&&!budget)continue
+      const job=jobs.get(k)||{i:k*80,seed:772+997*k,parts:[]}
+      seed=job.seed;batch=job.parts
+      const end=Math.min(k*80+80,road.length-2)
+      const next=urgent?end:Math.min(end,job.i+8)
+      terrain(job.i,next,true)
+      if(!urgent)budget--
+      if(next===end){signs(k*80,k*80+80);flush(center);jobs.delete(k)}
+      else jobs.set(k,{i:next,seed,parts:batch})
+      batch=[]
+    }
+  }
+  function signs(begin,end){
   for (const n of notes) {
     if (n.r > 60) continue;
     const side = n.dir === "R" ? -1 : 1;
     for (let j = n.start; j < n.end; j += 10) {
+      if(j<begin||j>=end)continue
       const p = road[j],
         d = side * (p.width + 3);
       solid(box(0.09, 0.92, 1.6), 0x161e28, ...at(p, d, 1.33), -p.a);
@@ -694,6 +837,7 @@ export function scene(canvas) {
     }
   }
   for (const s of [14, ...splits]) {
+    if(s<begin||s>=end)continue
     const p = road[s];
     for (const side of [-1, 1])
       solid(box(0.38, 5, 0.4), 0xff451c, ...at(p, side * 6, 2.5), -p.a);
@@ -706,165 +850,104 @@ export function scene(canvas) {
           -p.a,
         );
   }
-  flush();
+  }
+  if(!falke){signs(0,Infinity);flush()}
   const { needles, chassis: car, tyres, lamps, wheel, mounts } = vehicle();
   const hub = new T.Object3D();
   world.add(car, cam);
-  // One pooled, camera-facing gravel plume. Its footprint follows rear tyre
-  // velocity rather than camera yaw. No simulation state or retained trail on reset.
-  const puff = document.createElement("canvas");
-  puff.width = puff.height = 64;
-  const ctx = puff.getContext("2d"),
-    fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  fade.addColorStop(0, "white");
-  fade.addColorStop(1, "transparent");
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, 64, 64);
-  const mist = new T.MeshBasicMaterial({
-    map: new T.CanvasTexture(puff),
-    color: sierra ? 0xffda9a : 0xdfb992,
-    transparent: true,
-    depthWrite: false,
-  });
-  const plume = new T.InstancedMesh(new T.PlaneGeometry(), mist, 12);
-  plume.frustumCulled = false;
-  world.add(plume);
-  const shadow = new T.Mesh(
-    new T.PlaneGeometry(3.55, 6.2).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({
-      map: mist.map,
-      color: 0x1e1011,
-      opacity: 0.93,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  shadow.renderOrder = -1;
-  world.add(shadow);
-  let yaw = 0;
-  return (r, inside, dt, braking) => {
-    if (dt > 0.055 && ++slow > 8 && scale > 0.61) {
-      scale -= 0.13;
-      slow = 0;
-      resize();
-    }
-    for (const { mesh, atS } of chunks) {
+  const animate=crew(car,wheel)
+  const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0)
+  const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
+  const rig=new CameraRig()
+  const draw=(r, inside, dt, braking) => {
+    if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
+    const nextScale=adapt(dt)
+    if(nextScale!==scale){scale=nextScale;resize()}
+    if(falke)stream(r.s)
+    for (const { mesh, atS, fine } of chunks) {
+      if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>(lean?93:158)?fine:0))
       mesh.renderOrder = abs(atS - r.s);
-      mesh.visible = mesh.renderOrder < 265;
+      mesh.visible = mesh.renderOrder < (lean&&falke?200:265);
     }
     const p = point(r.s),
       [lf, lr, rf, rr] = r.wheels;
     const axlePitch = (lf.body + rf.body - lr.body - rr.body) / 5.1,
-      height = (lf.body + rf.body) / 2 - 1.16 * axlePitch,
-      pitch = axlePitch + 0.004 * r.ax,
-      roll = (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
-    shadow.visible = tyres.visible = !inside;
-    if (!inside) {
-      const grade = (lf.ground + rf.ground - lr.ground - rr.ground) / 5.1;
-      shadow.position.set(
-        r.x,
-        (lf.ground + rf.ground) / 2 - 1.16 * grade + 0.082,
-        -r.y,
-      );
-      shadow.rotation.set(
-        grade,
-        -r.a,
-        (rf.ground + rr.ground - lf.ground - lr.ground) / 3.2,
-        "YXZ",
-      );
-    }
+      height = r.pose?.height ?? (lf.body + rf.body) / 2 - 1.16 * axlePitch,
+      pitch = r.pose?.pitch ?? axlePitch + 0.004 * r.ax,
+      roll =
+        r.pose?.roll ??
+        (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
+    tyres.visible = !inside
     if (!inside) {
       r.wheels.forEach((w, i) => {
         // Solve local hub height after chassis pitch and roll.
         const y =
-          (0.375 +
-            w.ground -
-            height -
-            w.side * sin(roll) * cos(pitch) -
-            w.forward * sin(pitch)) /
-          (cos(roll) * cos(pitch));
+          w.travel != null
+            ? 0.64 + 0.375 - (r.rig ? r.hubTravel(w) : w.travel)
+            : (0.375 +
+                w.ground -
+                height -
+                w.side * sin(roll) * cos(pitch) -
+                w.forward * sin(pitch)) /
+              (cos(roll) * cos(pitch));
         hub.position.set(w.side, y, -w.forward);
-        hub.rotation.set(-r.s / 0.375, w.forward > 0 ? -r.steer : 0, 0, "YXZ");
+        contactShade.points[i].set(w.side,y-.375,-w.forward);
+        hub.rotation.set(
+          r.brushModel ? -w.spin : -r.s / 0.375,
+          r.steering ? -(w.delta||0) : w.forward > 0 ? -r.steer : 0,
+          w.incline ?? 0,
+          "YZX",
+        );
         hub.updateMatrix();
         tyres.setMatrixAt(i, hub.matrix);
       });
       tyres.instanceMatrix.needsUpdate = true;
     }
-    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, abs(r.u) / limits[r.gear]);
-    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, abs(r.u) / 56);
-    wheel.rotation.z = -4 * r.steer;
+    needles[0].rotation.z = 2.15 - 4.3 * Math.min(1, r.motor?r.motor.rpm/7450:r.u / limits[r.gear]);
+    needles[1].rotation.z = 2.15 - 4.3 * Math.min(1, r.u / 56);
+    wheel.rotation.z = -(r.steering?rackRatio:4) * r.steer;
+    animate(r,inside===1)
+    car.userData.deform(r.crash?.panels??r.dent, r.damage);
     car.position.set(r.x, height, -r.y);
     car.rotation.set(pitch, -r.a, roll, "YXZ");
+    if (r.pose) {
+      car.position.y += 0.64;
+      car.translateY(-0.64);
+
+    }
+    contactShade.update(car,r.wheels,inside)
     for (const lamp of lamps)
       lamp.material.color.set(braking ? 0xff3512 : 0xa72012);
-    yaw += (r.a - yaw) * Math.min(1, dt * 8);
-    if (abs(yaw - r.a) > 0.6 || inside || !dt) yaw = r.a;
     const parent = mounts[inside] || world;
     if (cam.parent !== parent) parent.add(cam);
+    const fov=cam.aspect<1?(inside===1?74:77):inside===1?67:60
+    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
     if (inside) {
       cam.position.set(0, 0, 0);
       // Keep the eye fixed to the shell. A small head correction damps
       // transient body roll and looks down a falling road over a crest.
       const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
       const drop = Math.max(0, grade - (point(r.s + 26).h - p.h) / 26);
-      cam.rotation.set(
-        0.28 * (grade * cos(r.a - p.a) - pitch) - Math.min(0.05, drop * 0.4),
-        0,
-        -0.22 * roll,
-      );
+      if(inside===1)cam.rotation.set(...rig.head(grade*cos(r.a-p.a),pitch,roll,drop))
+      else cam.rotation.set(0,0,0)
     } else {
-      const offset = 6.31;
-      // Anticipate a falling horizon without amplifying individual washboard bumps.
-      const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
-      const beyond = (point(r.s + 26).h - p.h) / 26;
-      const crest = Math.min(0.14, Math.max(0, grade - beyond));
-      cam.position.set(
-        r.x - offset * sin(yaw),
-        height + crest * 5 + 3.14 - offset * grade * cos(yaw - p.a),
-        -r.y + offset * cos(yaw),
-      );
-      cam.rotation.set(
-        grade * cos(r.a - p.a) + 0.002 * r.ax - crest * 0.94 - 0.21,
-        -yaw,
-        roll * 0.23,
-        "YXZ",
-      );
+      const grade=(point(r.s+6).h-point(r.s-6).h)/12
+      const crest=Math.min(.14,Math.max(0,grade-(point(r.s+26).h-p.h)/26))
+      rig.chase(cam,r,height,grade,p.a,crest,roll)
     }
-    // Sample each puff at its trailing station so the plume clears progressively on tarmac.
-    plume.visible =
-      !inside &&
-      r.u > 3 &&
-      (p.gravel || road[Math.max(0, Math.floor(r.s - 5))].gravel);
-    if (plume.visible) {
-      mist.opacity =
-        Math.min(0.48, (r.u - 3) * 0.025) *
-        (0.6 + 0.4 * p.loose + Math.min(0.85, abs(r.v) * 0.28));
-      for (let i = 0; i < 12; i++) {
-        const t = (i / 12 + r.time * 1.8) % 1,
-          side = i % 2 ? 1 : -1;
-        const back = 1.54 + 3.1 * t,
-          across =
-            side * (0.81 + 0.45 * t) + 0.23 * t * sin(i * 5) - r.v * t * 0.12;
-        hub.position.set(
-          r.x + across * cos(r.a) - back * sin(r.a),
-          height + 0.19 + 0.62 * t - back * axlePitch,
-          -r.y + across * sin(r.a) + back * cos(r.a),
-        );
-        hub.quaternion.copy(cam.quaternion);
-        hub.scale.setScalar(
-          road[Math.max(0, Math.floor(r.s - back))].gravel
-            ? (1.22 + 2.25 * t) * Math.min(1, (1 - t) * 4, t * 9)
-            : 0,
-        );
-        hub.updateMatrix();
-        plume.setMatrixAt(i, hub.matrix);
-      }
-      plume.instanceMatrix.needsUpdate = true;
-      hub.scale.setScalar(1);
-    }
+    car.userData.cutaway(inside)
     cam.getWorldPosition(peaks.position);
+    drawTrail(r,cam,inside)
     basin.position.x = r.x;
     basin.position.z = -r.y;
+    car.userData.range(cam.position.distanceTo(car.position),lean);
+    if(falke)trimTerrain(cam)
     renderer.render(world, cam);
+    if(r.audit14)r.audit14(renderer,world)
+    if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
+  draw.resetCamera=()=>{rig.owner=null}
+  draw.observe=(r,dt,blocked)=>rig.tick(r,dt,blocked)
+  draw.backing=()=>rig.backing
+  return draw
 }

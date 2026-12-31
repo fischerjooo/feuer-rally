@@ -1,0 +1,54 @@
+import {inertia} from './tyre.js'
+export const spec={gears:[-3.15,3.1,2.18,1.61,1.26,1],final:4.32,I:.22,eff:.91,shift:.1,capacity:395,curve:[[0,0],[850,155],[2200,266],[3900,335],[5500,310],[6900,240],[7450,0]]}
+const rad=Math.PI/30, unit=x=>Math.max(0,Math.min(1,x))
+export function motor(rpm=1100){return {rpm,w:rpm*rad,gear:1,cut:0,hold:0,reverse:false,stalled:rpm<450,heat:0,work:0}}
+export function torque(rpm){
+ const a=spec.curve
+ for(let i=1;i<a.length;i++)if(rpm<a[i][0]){
+ const [x,y]=a[i-1];return y+(a[i][1]-y)*(rpm-x)/(a[i][0]-x)
+ }
+ return 0
+}
+export function shiftReady(rpm,g,axle){
+ return rpm>6600 && g>0 && g<spec.gears.length-1 && axle*spec.final*spec.gears[g]>5600*rad
+}
+export function transmit(c,dt,gas,brake,manual,hand=false){
+ const e=c.motor,{I,eff,gears,final}=spec
+ const axle=c.wheels.reduce((s,w)=>s+w.omega,0)/4
+ e.hold=!hand&&brake>.5&&gas<.05&&Math.abs(c.u)<.35?e.hold+dt:0
+ if(e.hold>=.5-1e-9)e.reverse=true
+ if(hand||gas>.05||brake<=.05)e.reverse=false
+ const reverse=e.reverse
+ const throttle=reverse?brake*.45*unit((5+c.u)/2):gas*(1-brake)*unit(1+c.u)
+ e.service=reverse?0:Math.max(brake,c.u<-.35?gas:0)
+ let g=e.gear
+ if(reverse)g=0
+ else if(!g)g=1
+ else if(!e.cut){
+ if(manual)g+=Math.sign(c.gear-g)
+ else if(shiftReady(e.rpm,g,axle))g++
+ else if(e.rpm<3400&&g>1)g--
+ if(g<e.gear&&axle*final*gears[g]>7100*rad)g=e.gear
+ }
+ if(g!==e.gear){e.cut=spec.shift;e.gear=g}
+ c.gear=g||1
+ const ratio=gears[g]*final
+ const starter=e.stalled&&throttle>.03?65:0
+ const burn=e.stalled?0:torque(e.rpm)*Math.max(unit((1150-e.rpm)/250),e.cut?0:throttle)*(1-.25*c.damage)
+ const friction=(15+.052*e.w)*unit(e.w/30)
+ const free=Math.max(0,e.w+(burn+starter-friction)*dt/I)
+ const slip=free-axle*ratio
+ const efficiency=slip*ratio*axle>=0?eff:1/eff
+ const cap=e.cut||e.stalled||(throttle===0&&axle*ratio<free)?0:spec.capacity*unit((e.rpm-900)/900)*unit((spec.shift-e.cut)/spec.shift)
+ const j=Math.max(-cap*dt,Math.min(cap*dt,slip/(1/I+ratio**2*efficiency/(4*inertia))))
+ const out=j*ratio*efficiency/4
+ e.work+=(free**2-e.w**2)*I/2
+ e.w=free-j/I
+ e.heat+=I*(free**2-e.w**2)/2-4*out*(axle+out/(2*inertia))
+ e.rpm=e.w/rad
+ if(e.rpm<450)e.stalled=true
+ if(e.rpm>850)e.stalled=false
+ e.cut=Math.max(0,e.cut-dt);if(e.cut<1e-9)e.cut=0
+ e.slip=slip;e.drive=out/dt
+ return e.drive
+}

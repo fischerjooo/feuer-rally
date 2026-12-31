@@ -289,3 +289,29 @@ test("resume requires released handbrake and centred steering", () => {
   p.buttons[1] = 1;
   assert.equal(poll().slide, true);
 });
+test('raw XInput hat requires neutral, never borrows triggers',()=>{
+ const p=connect('XInput',[0,0,-1,0,0,-1,0,-1],'')
+ p.buttons.length=11
+ assert.equal(poll().action,undefined)
+ p.axes[7]=1
+ assert.equal(poll().action,undefined)
+ p.axes[7]=0;poll()
+ for(const [i,v,action] of [[7,1,13],[7,-1,12],[6,-1,14],[6,1,15]]){
+   p.axes[i]=v
+   const state=poll()
+   assert.equal(state.action,action)
+   assert.equal(state.gas+state.brake,0)
+   assert.equal(poll().action,undefined)
+   p.axes[i]=0;poll()
+ }
+ p.axes[5]=.5;assert.equal(poll().gas,.75)
+})
+test('same slot layout replacement cannot inherit a live throttle',()=>{
+ const p=connect('Generic',[0,0,0,0],'')
+ poll();p.buttons[7]=.8;assert.equal(poll().gas,.8)
+ p.axes.push(0,0)
+ assert.equal(poll().gas,0)
+ p.buttons[7]=0;poll()
+ p.buttons[7]={pressed:true,value:0}
+ assert.equal(poll().gas,1)
+})
