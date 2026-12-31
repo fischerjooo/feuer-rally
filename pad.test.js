@@ -315,3 +315,31 @@ test('same slot layout replacement cannot inherit a live throttle',()=>{
  p.buttons[7]={pressed:true,value:0}
  assert.equal(poll().gas,1)
 })
+
+for (const [id, mapping] of [
+  ["Razer Junglecat R (Vendor: 1532 Product: 070a)", ""],
+  ["XInput", "standard"],
+]) {
+  test(id + " combines driving edges with handbrake and steering", () => {
+    for (const action of [3, 4, 5, 9]) {
+      const p = connect(id, [0, 0, 0, 0, 0, 0], mapping);
+      const drive = () => poll(false, true);
+      assert.ok(drive().connected);
+      p.axes[0] = -0.7;
+      p.buttons[7] = 0.63;
+      p.buttons[1] = p.buttons[action] = 1;
+      const sample = drive();
+      assert.equal(sample.action, action);
+      assert.equal(sample.slide, true);
+      assert.equal(sample.gas, 0.63);
+      assert.ok(sample.turn < 0);
+      assert.equal(drive().action, undefined);
+      assert.equal(poll().action, undefined); // No Back edge on pause.
+      p.buttons.fill(0);
+      p.axes[0] = 0;
+      poll();
+      p.buttons[1] = p.buttons[3] = 1;
+      assert.equal(poll().action, 1); // Menus retain Back priority.
+    }
+  });
+}

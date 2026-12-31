@@ -155,7 +155,7 @@ function describe(devices, selected, error) {
     "No device exposed. Try the game directly in Chrome, then reconnect and press a button."
   );
 }
-export function poll(inspect = false) {
+export function poll(inspect = false, driving = false) {
   let devices = [],
     error;
   try {
@@ -256,7 +256,9 @@ export function poll(inspect = false) {
   if (strength < 0.35) stick = 0;
   else if (!stick && strength > 0.68) stick = movement;
   if (stick) buttons[stick] = true;
-  const action = [9, 0, 1, 8, 3, 2, 4, 5, 12, 13, 14, 15].find(
+  // In a driving sample, handbrake is continuous and must not consume a shift or camera edge.
+  const order = driving ? [9, 3, 2, 4, 5, 12] : [9, 0, 1, 8, 3, 2, 4, 5, 12, 13, 14, 15];
+  const action = order.find(
     (i) =>
       !changed &&
       buttons[i] &&
