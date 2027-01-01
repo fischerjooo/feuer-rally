@@ -1,3 +1,4 @@
+import {treeline,skerry} from './groves.js'
 import {valleyFloor} from "./valleyFloor.js"
 import {terrainQueue} from './stream.js'
 import {adaptiveRelief} from './relief.js'
@@ -365,7 +366,7 @@ export function scene(canvas) {
         if (rand() > density) continue;
         // Open verges keep irregular groves on the outer surveyed bench.
         const open=!guarded(i,side),seed=rand()
-        const d = side * (open?14.52+.43*seed:8.6+seed*5.5),
+        const d = side * (open?treeline(i,side,seed):8.6+seed*5.5),
           h = falke?(5+rand()*8)*(1-.35*habitat(i,side).exposure):4 + rand() * 7,
           base = falke?footing(i,side,abs(d)):
             bankHeight(i,side,abs(d));
@@ -696,12 +697,25 @@ export function scene(canvas) {
           }
           solid(box(3.25, 2.46, 7.04), 0x482e2a, ...at(p, d, 0.17), -p.a);
         }
-        if (i % 6 === 0)
-          solid(
-            new T.ConeGeometry(4, 6 + rand() * 8, 5),
-            0x20344b,
-            ...at(p, side * 98, 1),
-          );
+        if (i % 6 === 0) {
+          const island=skerry(i,side,rand())
+          if(island){
+            const {depth,half,trees,along}=island
+            const [cx,y,cz]=at(p,side*depth,-1.55)
+            const x=cx-along*sin(p.a),z=cz+along*cos(p.a)
+            // Open bottom under water. Crowns penetrate the flat upper bench.
+            const rock=new T.CylinderGeometry(.76,1,5,6,1,true).scale(9,1,half*1.35)
+            solid(rock,0x544f42,x,y-1,z,-p.a)
+            solid(new T.CircleGeometry(1,6,Math.PI/2).rotateX(-Math.PI/2).scale(9*.76,1,half*1.35*.76),0x424c38,x,y+1.5,z,-p.a)
+            for(const t of trees){
+              const dx=t.x*cos(p.a)-t.z*sin(p.a),dz=t.z*cos(p.a)+t.x*sin(p.a)
+              solid(new T.ConeGeometry(t.radius,t.height,5,1,true),
+                t.height>8?0x173f3e:0x365247,x+dx,y+1+t.height/2,z+dz,t.angle)
+              if(t.height>8)solid(new T.ConeGeometry(t.radius*.82,t.height*.71,4,1,true),
+                0x28493f,x+dx,y+1+t.height*.71,z+dz,t.angle+.4)
+            }
+          }
+        }
       } else {
         // Drainage and cut banks start outside the collision rail.
         slope(side, (t) => {
