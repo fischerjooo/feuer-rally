@@ -121,3 +121,24 @@ export class CameraRig {
   cam.rotateZ(this.roll*.1)
  }
 }
+
+// Eye rotation only. Right and down on a browser stick are positive.
+// The mount and the chassis always stay in their original coordinate frame.
+export class DriverLook {
+ constructor(){this.clear()}
+ clear(){this.yaw=0;this.pitch=0}
+ apply(camera){
+  if(this.yaw)camera.rotateY(this.yaw)
+  if(this.pitch)camera.rotateX(this.pitch)
+ }
+ update(pad,dt,reduced){
+  if(!pad.connected){this.clear();return}
+  const x=pad.lookX||0,y=pad.lookY||0
+  const follow=1-exp(-min(dt,.1)/(reduced ? .045 : .09))
+  const limit=reduced ? .5 : 1
+  this.yaw+=(-x*.96*limit-this.yaw)*follow
+  this.pitch+=(-y*(y>0 ? .34 : .23)*limit-this.pitch)*follow
+  if(!x&&abs(this.yaw)<.0005)this.yaw=0
+  if(!y&&abs(this.pitch)<.0005)this.pitch=0
+ }
+}

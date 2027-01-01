@@ -62,3 +62,36 @@ test('overturned near rail with overlapping sweep start retains a finite externa
  assert.ok(cam.position.y>3&&Number.isFinite(cam.quaternion.x))
  world.free()
 })
+
+import {DriverLook} from './camera.js'
+test('driver look has bounded travel, rate-independent smoothing and neutral return',()=>{
+ const trace=(fps,reduced=false)=>{
+  const look=new DriverLook()
+  const input={connected:true,lookX:1,lookY:-1}
+  for(let i=0;i<fps/2;i++)look.update(input,1/fps,reduced)
+  const yaw=look.yaw,pitch=look.pitch
+  assert.ok(yaw<0&&yaw>=-.96&&pitch>0&&pitch<=.23)
+  for(let i=0;i<fps;i++)look.update({connected:true},1/fps,reduced)
+  assert.deepEqual([look.yaw,look.pitch],[0,0])
+  look.update(input,.1,false);look.update({},.01,false)
+  assert.deepEqual([look.yaw,look.pitch],[0,0])
+  return yaw
+ }
+ assert.ok(Math.abs(trace(30)-trace(120))<1e-9)
+ assert.ok(Math.abs(trace(60,true))<.49)
+})
+
+test('Driver turns toward the stick without moving the eye or its mount',()=>{
+ const cam=new PerspectiveCamera(),look=new DriverLook()
+ cam.position.set(.31,1.15,-.15)
+ const eye=cam.position.clone()
+ for(const sign of [-1,1]){
+  look.clear()
+  cam.rotation.set(0,0,0)
+  for(let i=0;i<30;i++)look.update({connected:true,lookX:sign*.8,lookY:sign*.6},1/60,false)
+  look.apply(cam)
+  const ray=cam.getWorldDirection(new Vector3())
+  assert.ok(sign*ray.x>.6 && sign*ray.y<-.1 && ray.z<0)
+  assert.ok(cam.position.equals(eye))
+ }
+})

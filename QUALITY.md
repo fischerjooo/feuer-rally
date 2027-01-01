@@ -317,3 +317,7 @@ At 1,646 m the revised car removed 130 triangles and 13,260 geometry bytes with 
 | Auto | .47 | 24.7 | 33.4 | 83.3 | 133.3 |
 
 Fixed trials alternated AB, BA, AB with only the vehicle source substituted. All six ended at 2,496.447 m. Peak triangles fell from 36,027 to 35,897. An earlier unpaired fixed comparison against archived .46 gave worse p95 (83.4 to 116.7 ms). Auto had one .47 p99 of 333.3 ms. Timings vary substantially with host load. These runs establish a geometry saving, not a hardware speedup.
+
+### 0.12.48 • Driver view
+
+The seated camera rotates locally around the existing eye anchor. A radial 16% dead zone, neutral latch, bounded yaw (55°) and pitch (13° up, 19° down) keep it independent of steering and pedals. Reduced motion halves the angles. Controller tests cover canonical Android Junglecat and standard layouts, simultaneous input, raw signed-trigger separation, reset and disconnect. Camera tests cover 30/60/120 Hz return and orientation. The browser replay sweeps the packaged Driver view on both simulated layouts. Physical stick mapping varies by browser and remains unverified.

@@ -112,6 +112,28 @@ try {
     { timeout: 30000 },
   );
   await press(7, 0);
+  // Exercise both layouts through the packaged game. Release the throttle
+  // while sweeping so menu actions and camera cycling stay independent.
+  await tap(3)
+  assert.equal(await p.locator("#view").innerText().then(s=>s.toLowerCase()),"driver")
+  for(const layout of ["raw","standard"]){
+    await p.evaluate(layout=>{
+      sim.mapping=layout==="raw"?"":"standard"
+      sim.axes=layout==="raw"?[0,0,0,0,0,0]:[0,0,0,0]
+    },layout)
+    await frames()
+    for(const x of [-1,1,0]){
+      await p.evaluate(x=>{sim.axes[2]=x;sim.axes[3]=x*.2},x)
+      await frames();await frames()
+      assert.ok(await visible("#hud"))
+      await p.screenshot({path:'reports/driver-'+layout+'-'+x+'.jpg'})
+    }
+  }
+  await tap(3)
+  assert.match(await p.locator("#view").innerText(),/hood/i)
+  await tap(3)
+  await p.evaluate(()=>{sim.mapping=""})
+  await frames()
   await tap(2)
   assert.equal(await focused(),"recover")
   assert.ok(await visible('#padBack'))
