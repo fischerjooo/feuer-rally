@@ -1,3 +1,4 @@
+import {DriverLook} from "./camera.js"
 import {escapeHint} from './escape66.js'
 import {requestGear,lamp} from './sequential.js'
 import {budget} from './clock.js'
@@ -161,6 +162,7 @@ $("path").setAttribute(
 $("g").innerHTML = splits
   .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
   .join("");
+const look=new DriverLook(), reducedLook=matchMedia("(prefers-reduced-motion: reduce)")
 let pad = {},
   padChoice;
 // A replacement can occupy the same browser slot between animation frames.
@@ -197,6 +199,7 @@ function selectGear(delta){
 }
 const touches=new Map()
 function clear() {
+  look.clear()
   feedback()
   shift=0
   touches.clear()
@@ -358,6 +361,7 @@ $("#start").onclick = () => start(mode !== "paused");
 $("#restart").onclick = () => start(true);
 $("#pause").onclick = pause;
 $("#view").onclick = () => {
+  look.clear()
   inside = (inside + 1) % 3;
   $("#view").textContent = ["CAM", "Driver", "Hood"][inside];
   $("#view").setAttribute(
@@ -510,7 +514,8 @@ function render(dt,timestamp) {
       time: r.time,
     }));
   r.manual=manual
-  draw(r, inside, dt, brake, count > 0,timestamp);
+  if(inside===1 && mode==="play") look.update(pad,dt,reducedLook.matches)
+  draw(r, inside, dt, brake, count > 0,timestamp,look);
   note.classList.toggle("ease", action === "EASE" && !linked);
   $("#dot").setAttribute("cx", p.x);
   $("#dot").setAttribute("cy", -p.y);

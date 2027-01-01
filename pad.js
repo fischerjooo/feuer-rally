@@ -1,5 +1,6 @@
 // Poll even before a connection event: Chrome can expose the first pad only
 // after a button press. Never keep an event's stale Gamepad object as input.
+let lookReady = false;
 let current,
   previous = [],
   stick = 0,
@@ -8,12 +9,14 @@ let current,
   sonyCandidate = false,
   axes;
 export function resetPad() {
+  lookReady = false;
   neutral = false;
 }
 export function forgetPad() {
   current = undefined;
   previous = [];
   stick = 0;
+  lookReady = false;
   neutral = false;
   hat = false;
   sonyCandidate = false;
@@ -267,9 +270,22 @@ export function poll(inspect = false, driving = false) {
   );
   previous = buttons;
   if (!turn && !buttons[1] && !gas && !brake) neutral = true;
+  // Chromium canonical button triggers (including Android Junglecat)
+  // leave axes 2/3 for the stick. Linux signed LT/RT occupy 2/5 instead.
+  const right = type === "standard" || type === "XInput" ? 2 :
+    type === "xboxRaw" && axes ? 3 : -1;
+  const xLook = a[right], yLook = a[right + 1];
+  const usable = driving && right >= 0 && valid(xLook) && valid(yLook);
+  const radius = usable ? Math.hypot(xLook, yLook) : 0;
+  if (!usable) lookReady = false;
+  else if (radius <= 0.16) lookReady = true;
+  const gain = lookReady && radius > 0.16 ?
+    Math.min(1, (radius - 0.16) / 0.84) / radius : 0;
   return {
     diagnostic: inspect ? describe(devices, p, error) : undefined,
     prompt,
+    lookX: gain ? xLook * gain : 0,
+    lookY: gain ? yLook * gain : 0,
     detected: devices.some((g) => g && g.connected !== false),
     connected: !!p,
     changed,

@@ -343,3 +343,42 @@ for (const [id, mapping] of [
     }
   });
 }
+
+for (const [id, mapping, axes] of [
+  ["Razer Junglecat R (Vendor: 1532 Product: 070a)", "", [0,0,0,0,0,0]],
+  ["Xbox", "standard", [0,0,0,0]]
+]) test(id + " cockpit stick is independent of driving and menu edges", () => {
+  const p = connect(id, axes, mapping);
+  const read = () => poll(false,true);
+  p.axes[2]=1;
+  assert.equal(read().lookX,0);
+  p.axes[2]=.12;
+  assert.equal(read().lookX,0);
+  p.axes[0]=.75;p.axes[2]=-.8;p.axes[3]=.8;p.buttons[7]=.81;p.buttons[5]=1;
+  const r=read();
+  assert.ok(r.turn>.65 && r.gas===.81 && r.action===5 && !r.brake);
+  assert.ok(r.lookX<-.7 && r.lookY>.7 && Math.hypot(r.lookX,r.lookY)<=1.000001);
+  assert.equal(read().action,undefined);
+  assert.equal(poll().lookY,0);
+  assert.equal(read().lookX,0);
+  p.axes.fill(0);read();p.axes[2]=1;
+  assert.equal(read().lookX,1);
+  resetPad();
+  assert.equal(read().lookX,0);
+  slots=[];
+  assert.equal(read().lookX,0);
+});
+
+test("raw Xbox LT/RT and Sony signed triggers cannot pan the camera",()=>{
+  for(const [id,axes,lt,rt] of [
+    ["Xbox Wireless Controller",[0,0,-1,0,0,-1,0,0],2,5],
+    ["Sony Wireless Controller",[0,0,0,-1,-1,0],3,4]
+  ]){
+    const p=connect(id,axes,"");
+    if(lt===2)p.buttons.length=10;
+    poll(false,true);
+    p.axes[lt]=1;p.axes[rt]=.6;
+    const r=poll(false,true);
+    assert.deepEqual([r.lookX,r.lookY,r.brake,r.gas],[0,0,1,.8]);
+  }
+});

@@ -938,12 +938,12 @@ export function scene(canvas) {
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
-  const draw=(r, inside, dt, braking, countdown=false,timestamp) => {
+  const draw=(r, inside, dt, braking, countdown=false,timestamp,look) => {
     if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
     // Keep prefetch running and ignore idle RAFs in the driving resolution budget.
     if(falke)stream(r.s)
     if(countdown && stationary?.run===r && stationary.view===inside &&
-       stationary.brake===!!braking && stationary.manual===r.manual){
+       !(inside===1 && (look?.yaw || look?.pitch || stationary.turned)) && stationary.brake===!!braking && stationary.manual===r.manual){
       if(timestamp!==undefined&&!document.hidden)idle(timestamp)
       return
     }
@@ -1024,7 +1024,10 @@ export function scene(canvas) {
       // transient body roll and looks down a falling road over a crest.
       const grade = (point(r.s + 6).h - point(r.s - 6).h) / 12;
       const drop = Math.max(0, grade - (point(r.s + 26).h - p.h) / 26);
-      if(inside===1)cam.rotation.set(...rig.head(grade*cos(r.a-p.a),pitch,roll,drop))
+      if(inside===1){
+        cam.rotation.set(...rig.head(grade*cos(r.a-p.a),pitch,roll,drop))
+        look?.apply(cam)
+      }
       else cam.rotation.set(0,0,0)
     } else {
       const grade=(point(r.s+6).h-point(r.s-6).h)/12
@@ -1039,7 +1042,7 @@ export function scene(canvas) {
     car.userData.range(cam.position.distanceTo(car.position),lean);
     if(falke)trimTerrain(cam)
     renderer.render(world, cam);
-    stationary=countdown ? {run:r,view:inside,brake:!!braking,manual:r.manual} : null;
+    stationary=countdown ? {turned:!!(look?.yaw||look?.pitch),run:r,view:inside,brake:!!braking,manual:r.manual} : null;
     if(r.audit14)r.audit14(renderer,world,budget)
     if(r.inspectRack)r.inspectRack(tyres.instanceMatrix.array,wheel.rotation.z);
   };
