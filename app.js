@@ -553,6 +553,7 @@ function render(dt,timestamp) {
     String(
       count > 0
         ? Math.ceil(count / 120)
+        : r.returned>0 ? "Back on road +5 s"
         : r.hit
           ? r.damage
             ? "Impact +2 s · Power −" + Math.round(25 * r.damage) + "%"

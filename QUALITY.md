@@ -321,3 +321,18 @@ Fixed trials alternated AB, BA, AB with only the vehicle source substituted. All
 ### 0.12.48 • Driver view
 
 The seated camera rotates locally around the existing eye anchor. A radial 16% dead zone, neutral latch, bounded yaw (55°) and pitch (13° up, 19° down) keep it independent of steering and pedals. Reduced motion halves the angles. Controller tests cover canonical Android Junglecat and standard layouts, simultaneous input, raw signed-trigger separation, reset and disconnect. Camera tests cover 30/60/120 Hz return and orientation. The browser replay sweeps the packaged Driver view on both simulated layouts. Physical stick mapping varies by browser and remains unverified.
+
+### 0.12.49 • Open verges and valley relief
+
+The same 12 m survey spans select rendered and physical guardrails. Beam ends taper into the ground. The 27×27 world grid extends the visible banks and reuses the aggregate map. Its 1,352 triangles are scenery beyond the finite road and collision banks. Tests cover grid overlap and backtracking, four stages with two deliberate exits each, and preventing recovery from awarding a missed split or finish.
+
+Before the final 12 m rail runout extension, FALKE-01 against 0.12.48, three warmed 60 s trials per arm in alternating order, Chromium SwiftShader, touch viewport 844×390 DPR 2. Medians across trials, frame intervals in ms.
+
+| Mode | RAF/s | p50 | p95 | p99 | Frames per trial |
+|---|---:|---:|---:|---:|---|
+| Fixed 1097×507 level 7 before | 8.80 | 100 | 199.9 | 266.7 | 581, 528, 473 |
+| Fixed after | 9.27 | 100 | 183.3 | 216.7 | 557, 506, 639 |
+| Auto before | 27.52 | 33.3 | 83.3 | 150 | 1536, 1652, 1797 |
+| Auto after | 25.60 | 33.3 | 83.3 | 133.3 | 1519, 1695, 1537 |
+
+Peak fixed triangles fell from 36,917 to 34,231, calls increased from 15 to 16 and textures stayed at eight. The endpoint was identical in all trials. Auto median throughput fell despite comparable frame tails. It reached levels 0–1 here versus 0–2 before. These results measure browser callbacks in a shared software environment. GPU timing, phone thermals and sustained 60 FPS remain unverified.

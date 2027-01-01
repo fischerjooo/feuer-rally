@@ -68,6 +68,13 @@ export function horizon(cloud){
    // Glacial bowls cut into the back range. The lower foothills have
    // broader, less jagged saddles than the exposed alpine skyline.
    const bowl=Math.max(0,cos(6*a+sin(3*a)))**4
+   // Uneven forest saddles sit below the pale middle range. Keep
+   // all angular frequencies integral so the ridge wraps at 360°.
+   if(layer===2){
+    const spur=cos(6*a+.8*sin(4*a))
+    heights.push(.053+.44*massif+.031*spur+.027*ridge+.013*sin(51*a)+.008*cos(63*a)-.022*bowl)
+    continue
+   }
    heights.push(.285-layer*.115+massif*(1-.22*layer)
      +(.092-.024*layer)*ridge+teeth*(1-.31*layer)-.042*bowl)
   }
@@ -77,7 +84,7 @@ export function horizon(cloud){
     const a=2*PI*i/n,b=a+layer*1.93
     // Wind the drainage lines obliquely down each flank.
     const flow=(layer===1?-.19:.16)+.086*sin(4*b)+.045*cos(8*b)
-    const angle=a+Math.min(1,t)*flow
+    const angle=a+Math.min(1,t)*flow*(layer===2?.25:1)
     const relief=sin(20*b+sin(7*b)+3*t)+.55*cos(35*b-4*t)
     const radius=r*(1-.09*t-.018*relief*Math.min(1,t))
     const h=j===4?-.82:heights[i]*(1-.64*t)-.24*t+.026*relief*t
@@ -91,15 +98,18 @@ export function horizon(cloud){
     color.lerp(snow,frost*.94)
     color.lerp(haze,unit(.32-.13*layer+.38*t))
     if(layer===2){
-     // Cooler forested gullies and warmer exposed shoulders lose contrast
-     // where the lower slopes disappear into valley mist.
-     const shade=unit(.44-.32*relief+.16*cos(31*b))
-     color.lerp(forest,shade*.45)
-     color.lerp(mist,unit(.48+.38*t-h*.85))
+     // A cooler forest band below exposed brows, broken by gullies
+     // running obliquely across the slope. Fade into the original fog.
+     const spur=sin(11*b+sin(6*b)+3*t)
+     const shade=unit(.56-.22*relief+.19*cos(31*b)+.24*spur)
+     const clearing=unit(.28+.5*face+.21*spur-.38*shade)
+     color.copy(forest).lerp(sun,.11*clearing)
+     color.lerp(dark,.48*shade)
+     color.lerp(mist,unit(.28+.53*t+.19*face+.14*spur))
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
-    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?.75+.25*Math.min(1,t):Math.min(1,.11+.93*t-.42*(heights[i]-.24+layer*.1)+.025*relief))
+    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):Math.min(1,.11+.93*t-.42*(heights[i]-.24+layer*.1)+.025*relief))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){

@@ -169,7 +169,8 @@ export class Rigid {
     this.sim.world.free();
   }
   recover() {
-    const pose=placement(this.sim,this.wheels,this.s)
+    const station=abs(this.d)>point(this.s).width+2?min(this.safeStation,this.s):this.s
+    const pose=placement(this.sim,this.wheels,station)
     if(!pose)return false
     this.reset(pose.station)
     this.penalty+=5
@@ -209,7 +210,7 @@ export class Rigid {
       u: speed,
       v: 0,
       w: 0,
-      hit: 0,
+      hit: 0, safeStation:s, returned:0,
       damage: 0,
       dent: null,
       ax: 0,
@@ -603,12 +604,23 @@ export class Rigid {
     }
     const p = point(this.s);
     this.d = (this.x - p.x) * cos(p.a) - (this.y - p.y) * sin(p.a);
-    if (x.y < p.h - 3 || abs(this.d) > p.width + 6) {
+    this.returned=max(0,this.returned-dt)
+    if(abs(this.d)<p.width-1&&this.wheels.every(w=>w.hit))this.safeStation=this.s
+    // Keep the chassis within the surveyed floor, including a wheelbase
+    // margin. Off-course distance cannot advance the recovery station.
+    const outside=abs(this.d)>p.width+2
+    // Only treat sustained failed attempts to drive out as immobilisation.
+    // A stop, held brake or rocking manoeuvre cancels the timer.
+    this.stuck=outside&&gas>.55&&!brake&&!slide&&v.x*v.x+v.y*v.y+v.z*v.z<.16
+      ? this.stuck+dt : 0
+    if (x.y < p.h - 9 || abs(this.d) > 13 || this.stuck>=4) {
       this.autoRecoveries++;
-      this.reset();
+      this.s=min(this.s,this.safeStation)
+      if(!this.recover())this.reset()
+      this.returned=2
       return;
     }
-    if (this.s >= splits[this.times.length])
+    if (!outside && this.s >= splits[this.times.length])
       this.times.push(this.time + this.penalty);
   }
 }

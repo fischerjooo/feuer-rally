@@ -22,7 +22,7 @@ export function cutting(t,side){const cut = Math.max(0, side * sin(t / 122 + 0.4
               cut > 0.15 ? 0xd48854 : 0xc2ad50,
             ],
             [16, ledge * 0.86 + 1.8 * sin(t * 0.058), 0xaf9948],
-            [23, -16, 0x956540],
+            [25, -32, 0x956540],
           ];
         }
 export function bank(t,side){const start = road[t].width + 3,
@@ -37,13 +37,34 @@ export function bank(t,side){const start = road[t].width + 3,
             [32, -30, 0x413831],
           ];
         }
-export function beam(t,side,paint){const x = road[t].width + railFace;
+// Drop each terminal into the bank over the last four metres.
+export function terminal(t,side){
+ if(t<4||t>=road.length-4)return 0
+ if(guarded(t-2,side)!==guarded(t,side))return .76
+ return guarded(t,side)&&(!guarded(t-4,side)||!guarded(t+2,side))?.37:0
+}
+export function beam(t,side,paint){
+        const drop=terminal(t,side),x = road[t].width + railFace;
         return [
-          [x, 0.36, paint],
-          [x, 0.71, paint],
-          [x + 0.16, 0.71, paint],
+          [x, 0.36-drop, paint],
+          [x, 0.71-drop, paint],
+          [x + 0.16, 0.71-drop, paint],
         ];
       }
+// Decide once per 12 m rail span. Keep bridge approaches, steep drops
+// and exposed outer bends protected. Leave level verges open.
+export function guarded(t,side){
+ const i=Math.floor(t/12)*12
+ if(i<60||i>=road.length-70||lake&&i>=732&&i<1080)return true
+ // Extend protection one span past each outer bend. A sliding car
+ // still travels along the outside shoulder after the apex.
+ for(const s of [i-12,i,i+12])
+   if(side*(road[s+12].a-road[s].a)/12<-.017)return true
+ const p=road[i]
+ const drop=side*15*p.bank+(falke?section(i,side)[8][1]:sierra?cutting(i,side)[6][1]:bank(i,side)[3][1])
+ return drop < -2.1
+}
+
 export function boundaries(pos,vs,fs,rail,faces,weld=false){
  // Rapier merges duplicate floor vertices when correcting internal edges.
  // Reuse the outgoing nine-point hillside row, preserving face and vertex order.
@@ -71,11 +92,13 @@ export function boundaries(pos,vs,fs,rail,faces,weld=false){
  f.push(a,b,c,c,b,end+(j+1)%n)
  }
  }
- strip(rail,faces,t=>[...beam(t,side),[road[t].width+railFace+.16,.36]],true)
- if(i%6===0){
+ if(guarded(i,side)){
+ strip(rail,faces,t=>[...beam(t,side),[road[t].width+railFace+.16,.36-terminal(t,side)]],true)
+ if(i%6===0&&!terminal(i,side)){
  const p=pos(road[i],side*(road[i].width+2.96)),k=rail.length/3
  for(const x of [-.09,.09])for(const y of [-.03,.93])for(const z of [-.09,.09])rail.push(p.x+x,p.y+y,p.z+z)
  for(const [a,b,c] of [[1,2,4],[2,4,1],[4,1,2]])for(const d of [k,k+c])faces.push(d,d+a,d+b,d+b,d+a,d+a+b)
+ }
  }
  strip(vs,fs,t=>falke?section(t,side).slice(0,9):sierra?cutting(t,side).slice(0,7):lake&&i>=764&&i<1042?[[road[t].width+3,0],[8,-1.55],[14,-1.55]]:bank(t,side).slice(0,4))
  }
@@ -97,7 +120,7 @@ export function railDistances(at){
   const lengths=sides[side]=new Float32Array(Math.ceil(road.length/2))
   let previous,total=0
   for(let t=0;t<road.length;t+=2){
-   const p=road[t],point=at(p,side*(p.width+railFace),.71)
+   const p=road[t],point=at(p,side*(p.width+railFace),.71-terminal(t,side))
    if(previous)total+=Math.hypot(point[0]-previous[0],point[1]-previous[1],point[2]-previous[2])
    lengths[t/2]=total
    previous=point

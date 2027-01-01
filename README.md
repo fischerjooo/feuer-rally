@@ -1,6 +1,6 @@
-# Feuer Rally · 0.12.48
+# Feuer Rally · 0.12.49
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.48) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.49) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 
@@ -48,3 +48,7 @@ On Android Chrome open the play link, then choose **Install app** or **Add to Ho
 Use Node 22. Run `npm ci`, `npx playwright install --with-deps chromium --only-shell`, then `npm run verify`. For development, `npm run build` creates the standalone file and the Pages directory. Serve `site/` from localhost, for example with `python3 -m http.server 8080 -d site`. Commit source, tests and reviewed gallery stills. CI packages the generated HTML and site archive from the tested revision.
 
 The physics coefficients are approximations. Graphics adjust automatically toward 60 FPS. The game lowers scene resolution, distant vegetation detail and particle emission under sustained load, then raises them when performance recovers. After sustained stable frame pacing on high-density screens, Auto can try 1.30× scale and 198 m of roadside detail within a 950,000-pixel cap. It backs off under load. The HUD stays at screen resolution. Run `npm run benchmark` for the [rendering comparison](QUALITY.md#01234--automatic-graphics). Large startup allocations and slow software graphics can cause frame stalls. Real Android, Razer hardware and sustained 60 FPS remain unverified. Records are local and unranked.
+
+### Open verges
+
+Open stretches let you drive across the shoulder and onto the surveyed banks. Guardrails protect exposed bends, drops and bridge approaches. The distant hills are scenery. Beyond 13 m from the route centre or after a fall more than 9 m below road height, the car returns to the last safe road position with a five-second penalty. The same applies if you keep accelerating while immobilised off the shoulder for four seconds. Release the accelerator or brake to cancel that timer. Pause → Recover remains available. Finish within the road or shoulder.

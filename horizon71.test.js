@@ -46,3 +46,17 @@ test('ridge texture stays continuous around each ring and fades into neutral val
   }
  }
 })
+test('foothills use shaded relief above the mist without stretching the lower skirt',()=>{
+ for(const cloud of [false,true]){
+  const {uv,position}=horizon(cloud).geometry.attributes
+  const n=144,start=position.count-5*n
+  for(let k=start;k<start+n;k++){
+   // Cover at least half of the relief atlas before the neutral valley.
+   assert.ok(uv.getY(k+3*n)-uv.getY(k)>.5)
+   // Drainage lines should descend rather than streak sideways.
+   const dx=position.getX(k+n)-position.getX(k)
+   const dz=position.getZ(k+n)-position.getZ(k)
+   assert.ok(Math.hypot(dx,dz)<position.getY(k)-position.getY(k+n))
+  }
+ }
+})
