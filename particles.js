@@ -27,6 +27,18 @@ export class Trail{
   p.dx=velocity*sin(heading)+lateral*cos(heading)
   p.dz=-velocity*cos(heading)+lateral*sin(heading)
   p.dy=dust?1.07+.72*this.rand():1+2.6*this.rand()
+  if(kind==='chip'||kind==='dust'){
+   p.shear=shear
+   // A loose grain receives some tread velocity plus an outward kick.
+   // Fine dust then entrains in the air, while chips follow gravity.
+   const toss=Math.sign(side)*(1+shear*3.2)+max(-3,min(3,cross*.42))
+   const fan=kind==='chip'?toss:toss*.87
+   p.dx+=fan*cos(heading);p.dz+=fan*sin(heading)
+   if(kind==='chip'){
+    p.grade=(p.dy-1)/2.6
+    p.dy=.8+p.grade*1.45+shear*1.65
+   }else p.dy=.45+p.dy*.45+.5*shear
+  }
   if(kind==='spray'){
    p.fine=this.rand()
    p.life=.36+.34*p.fine
@@ -77,14 +89,16 @@ export class Trail{
    if(w.gravel){
     this.credit[j+2]=0
     const loose=.45+.55*unit(w.loose||0)
-    const k=unit((max(0,speed-2)*.029+slip*.085)*loose)
+    const shear=unit(slip/8)
+    const tread=max(-10,min(10,u-w.omega*radius))
+    const k=unit((max(0,speed-2)*.029+slip*.13)*loose)
     if((this.credit[j]+=dt*power*k*12)>=1){
      this.credit[j]--
-     this.spawn('dust',w.contact,a,u*.19,k*(1-this.wet))
+     this.spawn('dust',w.contact,a,u*.35+tread*.18,k*(1-this.wet),w.side,shear,v)
     }
-    if((this.credit[j+1]+=dt*power*loose*min(9,slip*.88+max(0,speed-10)*.15))>=1){
+    if((this.credit[j+1]+=dt*power*loose*min(9,slip*1.6+max(0,speed-7)*.22))>=1){
      this.credit[j+1]--
-     this.spawn('chip',w.contact,a,u*.24-w.omega*radius*.13,k)
+     this.spawn('chip',w.contact,a,u*.11+tread*.33,k,w.side,shear,v)
     }
    }else{
     this.credit[j]=this.credit[j+1]=0
@@ -121,10 +135,17 @@ export function trails(world,quality,wet,capacity){
  ctx.fillStyle=f;ctx.fillRect(0,0,32,32)
  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,vertexColors:true,side:T.DoubleSide,depthWrite:false}))
  mesh.material.forceSinglePass=true;mesh.frustumCulled=false;world.add(mesh)
- let used=0
- function quad(x,y,z,ux,uy,uz,vx,vy,vz,r,b,c,a){
+ let used=0,dirty=0
+ function quad(x,y,z,ux,uy,uz,vx,vy,vz,r,b,c,a,stone=false){
+  const remap=(uv.getX(used)>0)!==stone
+  if(remap)dirty=used+4
   for(let j=0;j<4;j++){
-   const u=j===1||j===2?1:-1,v=j>=2?1:-1
+   let u=j===1||j===2?1:-1,v=j>=2?1:-1
+   // Sample the opaque core for a sharp, irregular fragment, retaining
+   // the full soft falloff for the shadow, spray and suspended fines.
+   const span=stone?.14:.5
+   if(remap)uv.setXY(used,.5+span*u,.5+span*v)
+   if(stone){if(j===2)u*=.52;if(j===0)v*=.4}
    pos.setXYZ(used,x+ux*u+vx*v,y+uy*u+vy*v,z+uz*u+vz*v)
    color.setXYZW(used++,r,b,c,a)
   }
@@ -133,7 +154,7 @@ export function trails(world,quality,wet,capacity){
  return (r,cam,inside,density)=>{
   if(density!==undefined)trail.scale=density
   if(owner!==r){if(owner)owner.effects=null;owner=r;r.effects=trail;trail.reset()}
-  used=0
+  used=dirty=0
   if(!inside)for(const p of trail.pool){
    if(!p.life)continue
    const t=p.age/p.life,alpha=(1-t)*(1-t)
@@ -157,12 +178,25 @@ export function trails(world,quality,wet,capacity){
       .44+.34*lift,.54+.33*lift,.62+.32*lift,.95*p.k*fade)
     continue
    }
-   const dust=p.kind==='dust',q=dust?.46+1.75*Math.sqrt(t):p.kind==='chip'?.057:.096
-   if(!dust&&p.kind!=='debris')quad(p.x,p.floor+.016,p.z,.066,0,0,0,0,.07,.04,.025,.02,.55*alpha)
    const e=cam.matrixWorld.elements
-   quad(p.x,p.y,p.z,e[0]*q,e[1]*q,e[2]*q,e[4]*q,e[5]*q,e[6]*q,dust?.72:.11,dust?.48:.074,dust?.28:.055,dust?.74*p.k*alpha:1-t*t)
+   if(p.kind==='dust'){
+    // Broad and low near the contact patch, spreading as the wake rises.
+    const spread=Math.sqrt(t),w=.24+(.86+.66*p.shear)*spread,h=.16+(.87+.52*p.shear)*spread
+    const y=max(p.y,p.floor+h*.85)
+    quad(p.x,y,p.z,e[0]*w,e[1]*w,e[2]*w,e[4]*h,e[5]*h,e[6]*h,
+      .39+.43*t,.215+.35*t,.085+.29*t,p.k*(.88+.12*p.shear)*(1-t*t))
+    continue
+   }
+   const chip=p.kind==='chip',q=chip?.024+.026*p.grade:.096
+   if(chip)quad(p.x,p.floor+.016,p.z,.066,0,0,0,0,.07,.04,.025,.02,.55*alpha)
+   const h=chip?q*.72:q
+   const tilt=chip?(p.grade-.5)*2:0
+   quad(p.x,p.y,p.z,(e[0]+e[4]*tilt)*q,(e[1]+e[5]*tilt)*q,(e[2]+e[6]*tilt)*q,
+     (e[4]-e[0]*tilt)*h,(e[5]-e[1]*tilt)*h,(e[6]-e[2]*tilt)*h,
+     chip?.064:.11,chip?.041:.074,chip?.024:.055,1-t*t,chip)
   }
   mesh.visible=used>0;g.setDrawRange(0,used*1.5)
+  if(dirty){uv.clearUpdateRanges();uv.addUpdateRange(0,dirty*2);uv.needsUpdate=true}
   if(used)for(const a of [pos,color]){
     a.clearUpdateRanges()
     a.addUpdateRange(0,used*a.itemSize)
