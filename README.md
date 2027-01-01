@@ -1,6 +1,6 @@
-# Feuer Rally · 0.13.1
+# Feuer Rally · 0.13.2
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.13.1) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.13.2) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 Read speed in km/h and the amber gear on the rear panel in Chase, the dash in Driver or the bonnet pod in Hood. The small Driver navigator shows the next stretch of road and stage progress. Roadside arrows mark upcoming bends. HP means hairpin, 2 is tight and 5 is fast. Listen for the co-driver as you approach. Check splits and total time at the finish.
@@ -53,7 +53,9 @@ On Android Chrome open the play link, then choose **Install app** or **Add to Ho
 
 Use Node 22. Run `npm ci`, `npx playwright install --with-deps chromium --only-shell`, then `npm run verify`. For development, `npm run build` creates the standalone file and the Pages directory. Serve `site/` from localhost, for example with `python3 -m http.server 8080 -d site`. Commit source, tests and reviewed gallery stills. CI packages the generated HTML and site archive from the tested revision.
 
-The physics coefficients are approximations. Graphics adjust automatically toward 60 FPS. The game lowers scene resolution, distant vegetation detail and particle emission under sustained load, then raises them when performance recovers. After sustained stable frame pacing on high-density screens, Auto can try 1.30× scale and 198 m of roadside detail within a 950,000-pixel cap. If pacing stays stable for another eight seconds after cooldown, level 8 fills out the nearest verge with grass and low scrub at the same resolution. It backs off under load. Touch controls stay at screen resolution. Run `npm run benchmark` for the [rendering comparison](QUALITY.md#01234--automatic-graphics). Large startup allocations and slow software graphics can cause frame stalls. Real Android, Razer hardware and sustained 60 FPS remain unverified. Records are local and unranked.
+The menu previews your car on the selected stage. Auto measures that scene while you choose a stage. Start whenever you like. The same quality carries into the race and adapts as you drive. One local quality hint expires after seven days and applies only to matching screen and device settings. Benchmark starts independently.
+
+The physics coefficients are approximations. Graphics adjust automatically toward 60 FPS. The game lowers scene resolution, distant vegetation detail and particle emission under sustained load, then raises them when performance recovers. After sustained stable frame pacing on high-density screens, Auto can try 1.30× scale and 198 m of roadside detail within a 950,000-pixel cap. In driving, if pacing stays stable for another eight seconds after cooldown, level 8 fills out the nearest verge with grass and low scrub at the same resolution. It backs off under load. Touch controls stay at screen resolution. Run `npm run benchmark` for the [rendering comparison](QUALITY.md#01234--automatic-graphics). Large startup allocations and slow software graphics can cause frame stalls. Real Android, Razer hardware and sustained 60 FPS remain unverified. Records are local and unranked.
 
 ### Open verges
 
