@@ -22,9 +22,16 @@ try {
   });
   const state = () => p.evaluate(() => JSON.stringify(localStorage));
   for(const id of ["Play","choose","continue","abs","garageBack","garageBack","garageBack"])await p.locator("#"+id).tap()
-  const before = await state();
+  // Auto may calibrate up to the exact click. Keep a complete storage snapshot
+  // across navigation, including its hint, without sampling during touch delay.
+  await p.evaluate(()=>document.querySelector('#benchmark').addEventListener('click',()=>{
+    sessionStorage.beforeReplay=JSON.stringify(localStorage)
+  },{capture:true,once:true}))
   await p.locator("#benchmark").tap();
   await p.locator("#heading").waitFor();
+  const before=await p.evaluate(()=>sessionStorage.beforeReplay)
+  assert.ok(before)
+  assert.equal(await state(),before)
   await p.locator("#again").waitFor();
   assert.match(await p.locator("#heading").innerText(), /FALKE-01/);
   const report = await p.locator("#report").innerText();
@@ -47,6 +54,7 @@ try {
   await p.locator("#again").waitFor();
   assert.match(await p.locator("#heading").innerText(), /interrupted/);
   assert.ok(await p.locator("#copy").isHidden());
+  assert.equal(await state(),before)
   await p.locator("#back").tap();
   await p.waitForFunction(() =>
     document.querySelector("#info")?.innerText.includes("FALKENGRAT"),

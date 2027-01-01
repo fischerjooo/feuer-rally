@@ -611,14 +611,14 @@ function pump(){
 setInterval(()=>{if(mode==="play"||pad.connected)pump()},8)
 // One foreground loop and the same car, renderer and budget as driving.
 // First present the parked car, then sample unloaded callbacks separately.
-let orbit=0,previewLast,idles=0
+let orbit=0,previewLast,idles=0,leaving=false
 function restartPreview(){previewLast=undefined;idles=0;draw.idle()}
 addEventListener("resize",restartPreview)
 document.addEventListener("visibilitychange",restartPreview)
 function loop(timestamp){
   requestAnimationFrame(loop)
   pump()
-  if(mode==="ready"&&!updating&&!graphicsLost&&!document.hidden){
+  if(mode==="ready"&&!leaving&&!updating&&!graphicsLost&&!document.hidden){
     if(idles++<32){draw.idle(timestamp);return}
     const dt=previewLast===undefined?0:(timestamp-previewLast)/1000
     previewLast=timestamp
@@ -749,6 +749,7 @@ requestAnimationFrame(loop);
 $("#benchmark").onclick=()=>{
  if(updating||mode!=="ready")return
  const url=new URL(location.href)
+ leaving=true
  url.search=new URLSearchParams({stage:'falke',benchmark:'1',return:location.search})
  url.hash=absOption?"return-abs":""
  location.replace(url)
