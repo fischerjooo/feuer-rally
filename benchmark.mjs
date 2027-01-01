@@ -22,7 +22,7 @@ try {
     localStorage.feuerCar = "coupe";
   });
   const state = () => p.evaluate(() => JSON.stringify(localStorage));
-  for(const id of ["Play","choose","continue","abs","garageBack","garageBack","garageBack"])await p.locator("#"+id).tap()
+  for(const id of ["Play","setupCar","abs","garageBack","garageBack"])await p.locator("#"+id).tap()
   // Auto may calibrate up to the exact click. Keep a complete storage snapshot
   // across navigation, including its hint, without sampling during touch delay.
   await p.evaluate(()=>document.querySelector('#benchmark').addEventListener('click',()=>{

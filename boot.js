@@ -3,6 +3,12 @@ async function boot(){
   if(typeof WebAssembly==='undefined')throw Error('WebAssembly unavailable')
   // Normalize before importing stage, weather or renderer configuration.
   const query=new URLSearchParams(location.search)
+  if(!location.search){
+    try{
+      const stage=localStorage.feuerStage
+      if(['falke','sierra','kesselpass','saarijarvi'].includes(stage))history.replaceState(null,'','?stage='+stage+location.hash)
+    }catch{}
+  }
   if(query.has('benchmark')){
     const canonical=new URLSearchParams({stage:'falke',benchmark:'1',return:query.get('return')||''})
     if(location.search!=='?'+canonical)return location.replace('?'+canonical)

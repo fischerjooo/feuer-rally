@@ -75,24 +75,31 @@ try {
   await tap(1)
   assert.equal(await focused(),"Play")
   await tap(0)
-  assert.equal(await focused(),"choose")
+  assert.equal(await focused(),"start")
+  await tap(14)
+  assert.equal(await focused(),"car-awd")
   for(const id of ["compact","coupe","sedan","cross"]){
-    await tap(15)
+    await tap(13)
     assert.equal(await focused(),"car-"+id)
   }
-  for(let i=0;i<4;i++)await tap(14)
-  assert.equal(await focused(),"choose")
-  await tap(0)
-  assert.equal(await focused(),"continue")
-  await p.evaluate(() => (sim.axes[0] = 0.86));
-  await frames();
-  await frames();
-  assert.equal(await focused(), "stage");
-  await p.evaluate(() => (sim.axes[0] = 0));
-  await frames();
-  for (const id of ["alternate","fourth","garageBack",...(await visible("#fullscreen")?["fullscreen"]:[]),"continue"]) {
-    await tap(15);assert.equal(await focused(),id)
+  for(let i=0;i<4;i++)await tap(12)
+  await p.evaluate(() => (sim.axes[0] = 0.86))
+  await frames();await frames()
+  assert.equal(await focused(),"currentStage")
+  await p.evaluate(() => (sim.axes[0] = 0))
+  await frames()
+  for(const id of ["stage","alternate","fourth","setupCar"]){
+    await tap(13)
+    assert.equal(await focused(),id)
   }
+  await tap(12)
+  assert.equal(await focused(),"fourth")
+  await tap(13)
+  await tap(15)
+  assert.equal(await focused(),"setupCar")
+  await tap(14)
+  assert.equal(await focused(),"garageBack")
+  await tap(15)
   await tap(0)
   assert.equal(await focused(),"start")
   for (const id of ["gear","abs","balance"]) {
@@ -112,14 +119,12 @@ try {
     assert.equal(await focused(),"rearDiff")
   }
   await tap(1);
-  assert.equal(await focused(), "continue");
-  await tap(15);
-  assert.equal(await focused(), "stage");
-  await tap(14);
-  assert.equal(await focused(),"continue")
+  assert.equal(await focused(),"start")
+  await tap(15)
+  assert.equal(await focused(),"currentStage")
+  await tap(12)
+  assert.equal(await focused(),"start")
   await tap(0)
-  assert.equal(await p.evaluate(() => document.activeElement.id), "start");
-  await tap(0);
   assert.ok(await visible("#hud"));
   assert.ok(!(await visible("#gas")));
   assert.ok(!await visible("#pause") && !await visible("#view"))

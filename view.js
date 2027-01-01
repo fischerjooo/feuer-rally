@@ -1055,7 +1055,7 @@ export function scene(canvas,showroom=false) {
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
     if(preview){
       const portrait=innerWidth<=600&&innerHeight>=innerWidth
-      const angle=document.getElementById('menu')?.dataset.screen==='car' ? .58+orbit*.24 : .58+.33*sin(orbit*.23)
+      const angle=document.getElementById('menu')?.dataset.screen==='rally' ? .58+orbit*.24 : .58+.33*sin(orbit*.23)
       const distance=portrait?(innerHeight<665?8.4:7.2)/cam.aspect:Math.max(6.9,12.4/cam.aspect)
       cam.position.set(sin(angle)*distance,2.05+.18*cos(orbit*.23),cos(angle)*distance)
         .applyAxisAngle(world.up,-r.a).add(car.position)
