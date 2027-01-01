@@ -292,7 +292,7 @@
     @media(max-width:540px){#display{flex-direction:column-reverse}}
   #msg{position:static;transform:none;background:none;padding:4px 0 0;max-width:104px;text-align:left;font:bold 13px/1.15 Arial}
     #session{display:flex;align-items:center;gap:16px;flex-wrap:wrap} #menu #recover{min-height:46px;padding-inline:12px} @media(max-width:520px){#session:has(#recover:not([hidden])) #start{min-width:135px}} #recover{color:#ffda7b;border:1px solid currentColor;margin-right:8px}
-    #menu{touch-action:pan-y;overflow:auto;justify-content:safe center}
+    #menu *{touch-action:pan-y}#menu{touch-action:pan-y;overflow:auto;justify-content:safe center}
     @media(max-width:600px){#brand,h1{position:static}h1{font-size:clamp(32px,7vh,60px);margin:0}#menu{gap:7px}#menu>*{flex-shrink:0}}
     #info strong{color:#ffda7b}
     @media(max-width:540px){#menu{padding-bottom:80px}#msg{max-width:75px}}
@@ -326,13 +326,51 @@
       ><button data-key="ArrowUp" id="gas">GAS</button>
     </div>
   </div>
+
   <style>
-  @media(min-width:601px){#menu:has(#benchmark:not([hidden]))>div:has(#stage){max-width:54vw}}
-  @media(max-width:375px){#menu:has(#benchmark:not([hidden])) #start{min-width:0;width:67vw}#menu:has(#benchmark:not([hidden])) #brand{display:none}}
-  @media(max-height:480px){#menu:has(#benchmark:not([hidden])){gap:3px}}
-  @media(max-width:600px){#menu:has(#benchmark:not([hidden])){justify-content:safe end;padding-bottom:20px}}
+  #menu[data-screen]{padding: max(12px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom));gap:10px;background:linear-gradient(90deg,#071724fa,#091b2bc9 32%,transparent 66%)}
+  #menu[data-screen]>:not(#display,#deck,#padHelp){display:none}
+  #menu[data-screen] #deck{width:min(40vw,385px);flex:none}
+  #eyebrow{display:flex;align-items:center;gap:10px;font:800 12px monospace;text-transform:uppercase;color:#ffcd74;letter-spacing:.18em}
+  #eyebrow:before{content:"";width:29px;height:9px;background:repeating-linear-gradient(90deg,#ff6435 0 6px,transparent 6px 10px);transform:skewX(-22deg)}
+  #headline{font:italic 1000 clamp(32px,4.5vw,60px)/1 Arial;letter-spacing:-.05em;text-transform:uppercase;margin:9px 0}
+  #summary,#manualKeys{font:600 14px/1.45 Arial;color:#d4e4eb}
+  #manualKeys{margin:14px 0}
+  #actions{margin-top:18px;display:grid;gap:6px}
+  #menu #actions button{font:700 16px Arial;min-height:44px;text-align:left;background:#112737ed;border:1px solid #bedbea33;border-radius:4px;padding:8px 14px;letter-spacing:0;min-width:0;color:white}
+  #menu[data-screen=home] #headline{font-size:clamp(35px,min(6vw,10vh),76px)}
+  #menu[data-screen=home] #actions{max-width:310px}
+  #menu #actions #garageBack{background:transparent;border-color:transparent;color:#f6d48e}
+  #menu #actions button:first-child{background:#ff6233;color:#091522;text-transform:uppercase;font-weight:900}
+  #menu #actions button:focus-visible,body[data-controller] #actions button:focus{outline:2px solid #fff;outline-offset:1px;box-shadow:inset 5px 0 #fff}
+  #menu #actions button:hover{background:#ffcc63;color:#101d26}
+  #menu[data-screen] #padHelp{max-width:43vw;line-height:1.3}
+  @media(prefers-reduced-motion:no-preference){#actions button{animation:enter .18s ease-out;transition:background .15s}}@keyframes enter{from{transform:translateX(-9px)}}
+  @media(max-height:510px){#menu #actions button{min-height:38px;font-size:14px;padding:6px 10px}#actions{margin-top:10px;gap:4px}#headline{font-size:30px;margin:5px 0}#summary{font-size:12px}#menu[data-screen] #deck{width:43vw}}
+  @media(max-width:600px) and (orientation:portrait){#menu[data-screen]{background:linear-gradient(transparent 18%,#071724e8 48%,#071724);padding-bottom:max(58px,env(safe-area-inset-bottom));justify-content:safe end}
+   #menu[data-screen] #deck,#menu[data-screen] #padHelp{width:100%;max-width:none}#menu[data-screen] #display{flex-direction:row}#headline{font-size:34px}
+   #menu #actions button{min-height:42px;font-size:14px}#actions{gap:5px;margin-top:10px}
+  }
+  @media(max-width:600px) and (orientation:portrait) and (max-height:690px){#menu #actions button{min-height:37px;padding:6px 9px}#summary,#manualKeys{font-size:12px}#headline{font-size:27px;margin:5px 0}}
+  </style>
+  <style>
+  #menu[data-screen] #actions button:focus-visible{outline-offset:1px}
+  #menu[data-screen] #actions #garageBack:focus{background:#152c39}
+  #menu[data-screen]:not([data-screen=home]) #padDrive,#menu[data-screen]:not([data-screen=home]) #padPause,#menu[data-screen]:not([data-screen=home]) #padHelp br{display:none}
+  #menu[data-screen] #actions #start:not(:first-child){background:#21394bea}
+  #menu[data-screen=car] #summary{font:700 14px/1.7 monospace;color:#fff}
+  #menu[data-screen=car] #actions{margin-top:22px}
+  @media(max-width:600px) and (orientation:portrait){#menu[data-screen]{padding-bottom:calc(60px + env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+  @media(max-height:420px){#menu[data-screen] #padHelp{font-size:11px}#menu[data-screen]{gap:4px}}
   </style>
   <div id="menu" inert>
+    <section id="deck" hidden>
+      <div id="eyebrow"></div><div id="headline" role="heading" aria-level="1"></div>
+      <div id="summary"></div>
+      <div id="manualKeys">WASD / arrows · Space handbrake<br>C camera · Esc pause · R recover<br>Q / E shift · M sound · F fullscreen<br>Signs · HP hairpin, 2 tight to 5 fast</div>
+      <nav id="actions" aria-label="Rally"></nav>
+    </section>
+    <div hidden><button id="Play">Play　→</button><button id="choose">Select car　→</button><button id="continue">Set up car　→</button><button id="motion">Menu camera · Auto</button><button id="settings">Settings</button><button id="garageBack">← Back</button></div>
     <style>#menu[inert] button { visibility:hidden }</style>
     <aside id="display"><b class="version"></b><button hidden id="fullscreen" aria-keyshortcuts="F">⛶</button></aside>
     <small id="brand">Loading physics…</small>
@@ -347,10 +385,10 @@
       <button id="rearDiff" title="Rear limited-slip differential · Loose allows more rotation, Tight resists wheelspin"></button>
       <button id="mute" aria-label="Sound">Sound on</button>
       <button id="benchmark">Benchmark</button>
-      <button id="restart" hidden>Restart</button>
+      <button id="restart" hidden>Restart</button><button id="home" hidden>Main menu</button>
     </div>
     <div id="session"><button id="start">Start stage　 →</button><button id="recover" hidden>Recover +5 s</button></div>
-    <div id="padHelp">D-pad Select · A / ✕ Confirm<span id="padPause"> · Start to pause in race</span><br><span id="padDrive">RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Camera · X / □ Recovery menu</span><span id="padBack">B / ○ Back · X / □ Gears · Y / △ Stage</span></div><div id="keys">
+    <div id="padHelp">D-pad Select · A Confirm · B Back<span id="padPause"> · Start to pause in race</span><br><span id="padDrive">RT / LT Gas / Brake · B / ○ Handbrake · Y / △ Camera · X / □ Recovery menu</span><span id="padBack">B / ○ Back · X / □ Gears · Y / △ Stage</span></div><div id="keys">
       T · stage　 WASD / Arrows　 Space · handbrake<br />C · camera　 R · recovery menu　 Esc ·
       pause
     </div>

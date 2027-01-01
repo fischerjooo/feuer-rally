@@ -29,6 +29,7 @@ self.addEventListener("activate", (event) =>
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   url.search = "";
+  url.hash = ""; // Stage picker and benchmark return fragments share the cached shell.
   const base = self.registration.scope;
   if (event.request.method !== "GET" || !url.href.startsWith(base)) return;
   const path = url.href.slice(base.length) || "index.html";

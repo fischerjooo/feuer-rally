@@ -21,8 +21,8 @@ try {
     localStorage.feuerRigidSequential = "1";
   });
   const state = () => p.evaluate(() => JSON.stringify(localStorage));
+  for(const id of ["Play","choose","continue","abs","garageBack","garageBack","garageBack"])await p.locator("#"+id).tap()
   const before = await state();
-  await p.locator("#abs").tap();
   await p.locator("#benchmark").tap();
   await p.locator("#heading").waitFor();
   await p.locator("#again").waitFor();

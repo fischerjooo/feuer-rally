@@ -12,6 +12,21 @@ try{
  await p.locator('#start').waitFor()
  if(wet){await p.evaluate(()=>localStorage['fr-rigid-v1-falke14_wet_0']='290');await p.reload();await p.waitForFunction(()=>document.querySelector('#info').innerText.includes('4:50'))}
  else assert.doesNotMatch(await p.locator('#info').innerText(),/Best/)
+ const screen=async name=>{
+   assert.equal(await p.locator('#menu').getAttribute('data-screen'),name)
+   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#actions button')].every(b=>{
+    const r=b.getBoundingClientRect()
+    return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.top>=0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b
+   })),width+' '+name)
+   await p.screenshot({path:'reports/'+width+'-'+name+'.jpg'})
+ }
+ await screen('home')
+ await act('#settings');await screen('settings')
+ await act('#motion');assert.equal(await p.locator('#motion').getAttribute('aria-pressed'),'true')
+ await act('#motion');await act('#garageBack')
+ await act('#Play');await screen('car')
+ await act('#choose');await screen('stage')
+ await act('#continue');await screen('setup')
  await act('#start')
  await p.keyboard.down('w')
  await p.waitForFunction(()=>document.querySelector('canvas').race.metres>8)
@@ -33,4 +48,19 @@ try{
  assert.deepEqual(errors,[])
  await p.close()
  }
+ // Start a real vertical swipe on a menu button in short landscape.
+ const phone=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true})
+ await phone.goto(pathToFileURL(process.cwd()+'/Feuer-Rally.html')+'?stage=falke&weather=wet')
+ for(const id of ['Play','choose'])await phone.locator('#'+id).tap()
+ const client=await phone.context().newCDPSession(phone)
+ const box=await phone.locator('#alternate').boundingBox()
+ const swipe=(type,dy)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+30,y:box.y+10-dy}]})
+ await swipe('touchStart',0)
+ for(let i=1;i<=6;i++)await swipe('touchMove',i*20)
+ await swipe('touchEnd',120)
+ await phone.waitForFunction(()=>{const menu=document.querySelector('#menu');return menu.scrollHeight<=menu.clientHeight||menu.scrollTop>0})
+ assert.equal(await phone.locator('#menu').getAttribute('data-screen'),'stage')
+ await phone.locator('#garageBack').tap()
+ assert.equal(await phone.locator('#menu').getAttribute('data-screen'),'car')
+ await phone.close()
 }finally{await browser.close()}

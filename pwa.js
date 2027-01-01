@@ -78,8 +78,8 @@ try {
   const errors = await session.send("Page.getInstallabilityErrors");
   console.log("installability", errors);
   assert.deepEqual(errors.installabilityErrors, []);
-  assert.equal(await p.evaluate(()=>document.activeElement.id),"start");
-  await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),"Play");
+  for(let i=0;i<4;i++)await p.keyboard.press('Enter');
   await p.locator('#hud').waitFor();
   assert.ok(await p.locator("#update").isHidden());
   await p.evaluate(() => (localStorage.feuerBest = "145"));
@@ -160,7 +160,8 @@ try {
   assert.ok(await menu.locator("#update").isHidden());
   assert.ok(await p.locator("#update").isHidden());
   assert.equal(counts.get(p),1);
-  assert.equal(await menu.evaluate(()=>document.activeElement.id),"start");
+  assert.equal(await menu.evaluate(()=>document.activeElement.id),"Play");
+  await menu.keyboard.press('ArrowDown');
   await menu.keyboard.press('Enter');
   await menu.locator('#hud').waitFor();
   await menu.close();
@@ -203,6 +204,7 @@ try {
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("SIERRA ROJA"));
   assert.match(await p.locator("#info").innerText(), /SIERRA ROJA/);
   assert.ok((await p.reload()).fromServiceWorker());
+  await p.locator("#Play").tap();await p.locator("#choose").tap()
   await p.locator("#stage").tap();
   await p.waitForURL(/stage=falke/);
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));

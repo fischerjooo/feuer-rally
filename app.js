@@ -1,3 +1,4 @@
+import {garage} from './garage.js'
 import {DriverLook} from "./camera.js"
 import {escapeHint} from './escape66.js'
 import {requestGear} from './sequential.js'
@@ -127,6 +128,7 @@ function showStages() {
       url.searchParams.set("stage", route);
       url.searchParams.delete("weather");
       url.searchParams.delete("drying");
+      if(mode==="ready"&&screens.page==="stage")url.hash=absOption?"stages-abs":"stages"
       location.replace(url);
     };
   });
@@ -184,6 +186,12 @@ function clear() {
   keys = {};
   document.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
 }
+function moveMenu(delta){
+ const options=[...screens.buttons(),full,$("#update")].filter(b=>!b.hidden&&!b.disabled)
+ const from=options.indexOf(document.activeElement)
+ padChoice=options[(Math.max(0,from)+delta+options.length)%options.length]
+ padChoice.focus()
+}
 function controller() {
   if (updating) return;
   pad = poll(false, mode === "play");
@@ -198,6 +206,19 @@ function controller() {
   }
   if (document.hidden || !document.hasFocus()) return;
   const a = pad.action;
+  if(mode==="ready"&&pad.connected){
+    if(a===undefined||a===null)return
+    if(!padChoice||padChoice.hidden){
+      padChoice=screens.buttons()[0];padChoice.focus()
+    }
+    if(a>=12&&a<=15)moveMenu(a===12||a===14?-1:1)
+    else if(a===1)screens.back()
+    else if(a===9)$("#start").click()
+    else if(a===3)stage.click()
+    else if(a===2&&screens.page==="setup")$("#gear").click()
+    else if(a===0&&document.activeElement===padChoice)padChoice.click()
+    return
+  }
   if (mode !== "play" && pad.connected && (!padChoice || padChoice.hidden)) {
     padChoice = $("#start");
     padChoice.focus();
@@ -211,7 +232,7 @@ function controller() {
         ...choices, $("#recover"),
         $("#gear"),
         ...document.querySelectorAll("#abs,#balance,#rearDiff,#weather,#mute,#benchmark"),
-        $("#restart"),
+        $("#restart"),$("#home"),
         full,
         $("#update"),
       ].filter((b) => !b.hidden && !b.disabled);
@@ -229,8 +250,7 @@ function controller() {
       } else if (mode === "paused") start(false);
       else {
         if (mode === "finish") {
-          mode = "ready";
-          menu();
+          location.reload();return
         }
         padChoice = $("#start");
         padChoice.focus();
@@ -269,7 +289,16 @@ function menuInfo(){
         '<br><span id="recoveryStatus" role="status">HP = hairpin · 2 tight → 5 fast</span>') +
     (mode!=="finish" && best ? "<br>Best　" + time(best) : "");
 }
+let confirmExit=false
+$("#home").onclick=()=>{
+ if(mode==="paused"&&!confirmExit){confirmExit=true;$("#home").textContent="Quit stage?";return}
+ location.reload()
+}
 function menu() {
+  screens.restore()
+  confirmExit=false
+  $("#home").textContent="Main menu"
+  $("#home").hidden=mode==="ready"
   $("#benchmark").hidden=mode!=="ready"
   $("#rearDiff").hidden=$("#balance").hidden=mode==="paused"
   if($("#weather"))$("#weather").hidden=mode==="paused"
@@ -291,7 +320,12 @@ function menu() {
   $("#hud").hidden = true;
   document.body.className = "";
   $("#menu").inert=false;
-  $("#start").focus()
+  if(mode==="ready"){
+    const selecting=["#stages","#stages-abs"].includes(location.hash)
+    if(location.hash==="#stages-abs"&&!absOption)$("#abs").click()
+    screens.show(selecting?"stage":"home")
+    if(selecting)history.replaceState(null,"",location.href.split("#")[0])
+  }else $("#start").focus()
 }
 function start(fresh) {
   if (graphicsLost || $("#start").disabled) return;
@@ -420,6 +454,12 @@ window.onkeydown = (e) => {
     !$("#update").hidden
   )
     $("#update").click();
+  if(mode==="ready"&&!e.repeat){
+    if(e.code==="Escape"){e.preventDefault();screens.back();return}
+    if(["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.code)){
+      e.preventDefault();moveMenu(["ArrowUp","ArrowLeft"].includes(e.code)?-1:1);return
+    }
+  }
   if (mode !== "play" && e.code === "KeyT" && !e.repeat)
     choices[+e.shiftKey].click();
   if(mode==="paused"&&e.code==="Escape"&&!e.repeat)return start(false)
@@ -582,7 +622,7 @@ function loop(timestamp){
     if(idles++<32){draw.idle(timestamp);return}
     const dt=previewLast===undefined?0:(timestamp-previewLast)/1000
     previewLast=timestamp
-    if(!reducedLook.matches)orbit+=Math.min(.08,dt)
+    if(!reducedLook.matches&&!still)orbit+=Math.min(.08,dt)
     draw(r,0,dt,false,false,timestamp,look,orbit)
     return
   }
@@ -602,6 +642,7 @@ if(falke){
      url.searchParams.delete('drying')
      if(rain)url.searchParams.delete('weather')
      else url.searchParams.set('weather','wet')
+     if(mode==="ready")url.hash=absOption?"stages-abs":"stages"
      location.replace(url)
    }
  }
@@ -652,6 +693,7 @@ $("canvas").addEventListener("webglcontextlost", event=>{
   clear()
   pad={}
   for(const id of ["#start","#restart","#recover"])$(id).disabled=true
+  if(mode==="ready")$("#summary").textContent="Graphics interrupted · Waiting for display"
   $("#info").setAttribute("role","status")
   menuInfo()
 })
@@ -664,7 +706,8 @@ $("canvas").addEventListener("webglcontextrestored", ()=>{
   for(const id of ["#start","#restart","#recover"])$(id).disabled=false
   refreshUpdate()
   menuInfo()
-  if(!$("#start").disabled)$("#start").focus()
+  if(mode==="ready")screens.show(screens.page)
+  else if(!$("#start").disabled)$("#start").focus()
 })
 // A canvas resize clears the presented frame even while the driving loop is paused.
 function refreshBackdrop(){
@@ -672,6 +715,20 @@ function refreshBackdrop(){
   else render(0)
 }
 addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")refreshBackdrop()});
+let still=false
+try{still=localStorage.feuerStill==="1"}catch{}
+function motionLabel(){
+ $("#motion").textContent=still?"Menu camera · Still":"Menu camera · Auto"
+ $("#motion").setAttribute("aria-pressed",String(still))
+}
+$("#motion").onclick=()=>{
+ still=!still
+ try{localStorage.feuerStill=still?"1":"0"}catch{}
+ motionLabel()
+}
+motionLabel()
+const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true})},
+ {title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
 menu();
 refreshBackdrop();
 if (r.power) {
