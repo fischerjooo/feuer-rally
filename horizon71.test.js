@@ -85,3 +85,32 @@ test('high wall texels follow elevation and span comparable horizontal and verti
   start+=5*n
  }
 })
+
+import {ranges} from './horizon.js'
+test('short courses have two closed descending ridges with no extra draws or skyline triangles',()=>{
+ for(const [lake,sierra] of [[false,false],[true,false],[false,true]]){
+  const mesh=ranges(lake,sierra),g=mesh.geometry
+  const {position:p,color,uv}=g.attributes
+  assert.equal(g.index.count,800*3)
+  assert.equal(mesh.children.length,0)
+  assert.equal(g.groups.length,0)
+  let start=0
+  for(const n of [112,88]){
+   for(let j=0;j<3;j++){
+    const a=start+j*(n+1)
+    for(const attr of [p,color]){
+     assert.deepEqual(attr.array.slice(3*a,3*a+3),attr.array.slice(3*(a+n),3*(a+n+1)))
+    }
+    assert.equal(uv.getX(a+n)-uv.getX(a),5)
+    for(let k=a;k<a+n;k++){
+     assert.ok(p.getX(k)*p.getZ(k+1)-p.getZ(k)*p.getX(k+1)>0)
+     if(j<2)assert.ok(p.getY(k)>p.getY(k+n+1))
+     else assert.ok(p.getY(k)<-300)
+    }
+   }
+   start+=3*(n+1)
+  }
+  assert.equal(start,p.count)
+  mesh.material.map.dispose();mesh.material.dispose();g.dispose()
+ }
+})

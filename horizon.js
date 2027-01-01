@@ -148,3 +148,49 @@ export function horizon(cloud){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(cloud),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
 }
+
+// Two continuous belts replace the forty overlapping boulders behind
+// each short course. Bake exposure once and use the same relief mip chain.
+export function ranges(lake,sierra){
+ const {sin,cos,PI,abs}=Math
+ const positions=[],uv=[],colors=[],indices=[]
+ const palette=lake?[0xc79a9c,0x966d85,0x654862,0x374056]:
+  sierra?[0xffddb2,0xc18473,0xbc7450,0x77606a]:
+  [0xf7eddc,0x92a6c1,0x84929a,0x465568]
+ const [light,air,sun,shade]=palette.map(v=>new T.Color(v))
+ for(let layer=0;layer<2;layer++){
+  const n=layer?88:112,r=layer?490:820,start=positions.length/3
+  const amplitude=(lake?.09:sierra?.174:.31)*(layer?.54:1)
+  const heights=[]
+  for(let i=0;i<n;i++){
+   const a=i*2*PI/n+layer*1.7
+   const fold=a+.09*sin(4*a)+.02*cos(11*a)
+   const spur=1-abs(sin(7*fold+.48*cos(9*a)))
+   const summit=sierra?Math.min(.96,.68+.58*spur):.62+.47*spur
+   heights.push(amplitude*(summit+.21*cos(5*a)+.16*sin(3*a)+.063*sin(29*a)))
+  }
+  for(let j=0;j<3;j++)for(let i=0;i<=n;i++){
+   const a=(i%n)*2*PI/n,h=heights[i%n]
+   const slope=(heights[(i+n-1)%n]-heights[(i+1)%n])*n/(4*PI)
+   const incidence=.5+.46*cos(a-.51)+.55*slope*sin(a-.51)
+   const t=Math.min(1,Math.max(0,incidence))
+   const color=layer?shade.clone().lerp(sun,.67*t):air.clone().lerp(light,.14+.74*t)
+   const angle=a+j*.037*sin(5*a+layer),radius=r*(1-.085*j)
+   const y=j===0?h:j===1?.51*h-.052+.022*cos(17*a):-.85
+   positions.push(radius*cos(angle),y*r,radius*sin(angle))
+   if(j)color.lerp(air,j===1?.39:.87)
+   colors.push(color.r,color.g,color.b)
+   uv.push(i/n*5, j===2?1:.48+.18*layer-y*1.35)
+   if(i<n&&j){
+    const k=start+(j-1)*(n+1)+i
+    indices.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('color',new T.Uint8BufferAttribute(colors.map(c=>Math.round(c*255)),3,true))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(indices)
+ return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(lake),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
+}

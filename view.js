@@ -20,7 +20,7 @@ import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
 import {crew} from './crew.js'
 import {trails} from './particles.js'
-import {horizon,valley} from './horizon.js'
+import {horizon,valley,ranges} from './horizon.js'
 import {rain,water,minutes} from './weather.js'
 import {aggregate} from './finishes.js'
 import {growth as canopy} from "./canopy.js"
@@ -307,33 +307,10 @@ export function scene(canvas) {
   const distances=railDistances(at)
   const landscape=valleyFloor(world,staticMat.map)
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
-  let peaks
-  if(falke){
-    // Preserve the original three random draws per peak for roadside placement.
-    for(let i=0;i<120;i++)rand()
-    peaks=horizon(cloud)
-    world.add(peaks)
-  }else{
-  for (let i = 0; i < 40; i++) {
-    const t = i * 0.15708,
-      r = 240 + rand() * 90;
-    solid(
-      sierra
-        ? new T.IcosahedronGeometry(1, 1)
-            .scale(104 + rand() * 48, 56 + rand() * 49, 120)
-            .rotateY(i)
-        : new T.IcosahedronGeometry(1)
-            .scale(101 + rand() * 63, 75 + rand() * 83, 127)
-            .rotateY(i),
-      sierra ? (i % 2 ? 0xa6867e : 0xb2a093) : 0xaba0ac,
-      r * cos(t),
-      -18,
-      r * sin(t),
-    );
-  }
-  flush();
-  peaks = world.children.at(-1);
-  }
+  // Preserve the original three samples per distant peak on all stages.
+  for(let i=0;i<120;i++)rand()
+  const peaks=falke?horizon(cloud):ranges(lake,sierra)
+  world.add(peaks)
   // Distant valleys extend below the horizon so the sky cannot show under a bank.
   const basin = new T.Mesh(
     new T.PlaneGeometry(2300, 2300).rotateX(-Math.PI / 2),
@@ -341,16 +318,6 @@ export function scene(canvas) {
   );
   basin.position.y = -34;
   if (lake) world.add(basin);
-  if(!falke){
-  peaks.scale.y = lake ? 0.39 : sierra ? 0.62 : 0.7;
-  // Place the nearest ridge beyond the visible stage chunks.
-  peaks.scale.multiplyScalar(3);
-  peaks.renderOrder = 1000;
-  peaks.material = staticMat.clone();
-  peaks.material.fog = false;
-  peaks.material.emissive.set(sierra ? 0x756b68 : 0x666984);
-  peaks.material.color.set(0xffdecf);
-  }
   peaks.renderOrder=1000
   // Extend the grid behind the car so the chase camera never sees through it.
   solid(box(32, 1, 14), lake ? 0x997557 : 0x515060, 0, road[0].h - 0.59, 6.9);
