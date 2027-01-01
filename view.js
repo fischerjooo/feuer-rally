@@ -1,3 +1,4 @@
+import {valleyFloor} from "./valleyFloor.js"
 import {terrainQueue} from './stream.js'
 import {adaptiveRelief} from './relief.js'
 import {collectFilm} from './roadFilm.js'
@@ -25,7 +26,7 @@ import {growth as legacyGrowth,habitat,verge,exposed} from "./woodland.js"
 import {section,footing} from "./geology.js"
 import {strip} from "./falke.js"
 import {falke} from "./stage.js"
-import {cutting,bank,bankHeight,beam,railDistances,railUV,postUV} from "./verge.js"
+import {terminal,guarded,cutting,bank,bankHeight,beam,railDistances,railUV,postUV} from "./verge.js"
 import {stone,lift,railFace} from "./obstacle.js"
 import {ratio as rackRatio} from "./rack.js";
 import { vehicle } from "./vehicle.js";
@@ -301,6 +302,7 @@ export function scene(canvas) {
     ];
   }
   const distances=railDistances(at)
+  const landscape=valleyFloor(world,staticMat.map)
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
   let peaks
   if(falke){
@@ -361,11 +363,15 @@ export function scene(canvas) {
           density = falke?habitat(i,side).density:
             (lake ? 0.48 : p.gravel ? 0.15 : 0.58) + 0.2 * sin(i / 29 + side);
         if (rand() > density) continue;
-        const d = side * (8.6 + rand() * 5.5),
+        // Open verges keep irregular groves on the outer surveyed bench.
+        const open=!guarded(i,side),seed=rand()
+        const d = side * (open?14.52+.43*seed:8.6+seed*5.5),
           h = falke?(5+rand()*8)*(1-.35*habitat(i,side).exposure):4 + rand() * 7,
           base = falke?footing(i,side,abs(d)):
             bankHeight(i,side,abs(d));
         if(falke&&base>1.35) continue;
+        // Keep the stand RNG stable while opening accessible meadows.
+        if(open && sin(i*.033+side)+.52*cos(i*.078)+.6*cos(i*.011-side)<-.42)continue;
         stands.set(i + side * 0.5, { d, h, base });
         const [x, , z] = at(p, d);
         const reach = (h * 0.76+base) / sun.position.y;
@@ -725,6 +731,7 @@ export function scene(canvas) {
         }
       }
       const rail = side * (w + 2.96);
+      if(guarded(i,side)){
       // Follow grade and banking continuously, including the outside of hairpins.
       const paint = sierra
         ? i % 12
@@ -739,11 +746,12 @@ export function scene(canvas) {
             : 0xd5cbbb;
       slope(side, (t) => {
         return beam(t,side,paint)},false,false,true);
-      if (i % 6 === 0)
+      if (i % 6 === 0&&!terminal(i,side))
         solid(box(0.18, 0.96, 0.18), 0x423537, ...at(p, rail, 0.45),0,true);
+      }
       if (sierra) {
         const cut = side * sin(i / 122 + 0.45);
-        if (cut > 0.15 && i % 4 === 0 && sin(i * 4.1) > -0.67) {
+        if (guarded(i,side) && cut > 0.15 && i % 4 === 0 && sin(i * 4.1) > -0.67) {
           const h = 0.55 + 0.6 * sin(i) + cut * (3 + 1.5 * sin(i / 16));
           outcrop(
             verts,
@@ -757,10 +765,10 @@ export function scene(canvas) {
             -p.a + rand() * 0.3,
           );
         } else if (cut <= 0.15 && rand() < 0.41) {
-          const d = side * (8 + rand() * 2);
+          const d = side * (14.65 + rand() * .35),base=cutting(i,side)[6][1];
           if (i % 6 === 0) {
             const h = 1.5 + rand() * 2;
-            solid(box(0.28, h + 0.6, 0.28), 0x503725, ...at(p, d, h * 0.45));
+            solid(box(0.28, h + 0.6, 0.28), 0x503725, ...at(p, d, base+h * 0.45-.28));
             for (let j = -1; j <= 1; j++)
               solid(
                 new T.IcosahedronGeometry(1).scale(
@@ -769,20 +777,20 @@ export function scene(canvas) {
                   1.48,
                 ),
                 j === 0 ? 0x818535 : 0x515e2f,
-                ...at(p, d + j * 1.05, h + 0.86 - abs(j) * 0.6),
+                ...at(p, d + j * 1.05, base+h + 0.86 - abs(j) * 0.6),
                 i + j,
               );
           } else
             solid(
               new T.IcosahedronGeometry(1).scale(0.91, 0.57, 0.94),
               i % 6 ? 0x918632 : 0x677546,
-              ...at(p, d, 0.12),
+              ...at(p, d, base+0.12),
             );
         }
         continue;
       }
       if (water) continue;
-      if (lake && (i + side * 4) % 22 === 0) {
+      if (lake && guarded(i,side) && (i + side * 4) % 22 === 0) {
         const neighbour = stands.get(i + side * 0.5);
         const stagger = 0.65 * sin(i * 0.37 + side);
         const distance = (neighbour && abs(neighbour.d) < 11.5 ? 13.2 : 9.5) + stagger;
@@ -799,7 +807,7 @@ export function scene(canvas) {
       if (p.gravel && !lake) {
         const height =
           side === 1 ? 3.4 + 1.8 * sin(i * 0.051) : 1.1 + 0.6 * sin(i * 0.065);
-        if (!falke && i % 4 === 0)
+        if (!falke && guarded(i,side) && i % 4 === 0)
           outcrop(
             verts,
             uv,
@@ -897,6 +905,7 @@ export function scene(canvas) {
       if(j<begin||j>=end)continue
       const p = road[j],
         d = side * (p.width + 3);
+      if(!guarded(j,side))solid(box(.09,1,.09),0x574335,...at(p,d,.45),-p.a);
       solid(box(0.09, 0.92, 1.6), 0x161e28, ...at(p, d, 1.33), -p.a);
       for (let i = -2; i <= 2; i++)
         solid(
@@ -1036,6 +1045,7 @@ export function scene(canvas) {
     }
     car.userData.cutaway(inside)
     cam.getWorldPosition(peaks.position);
+    landscape(r.x,-r.y)
     drawTrail(r,cam,inside,budget.particles)
     basin.position.x = r.x;
     basin.position.z = -r.y;

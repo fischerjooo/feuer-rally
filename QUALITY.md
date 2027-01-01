@@ -321,3 +321,18 @@ Fixed trials alternated AB, BA, AB with only the vehicle source substituted. All
 ### 0.12.48 • Driver view
 
 The seated camera rotates locally around the existing eye anchor. A radial 16% dead zone, neutral latch, bounded yaw (55°) and pitch (13° up, 19° down) keep it independent of steering and pedals. Reduced motion halves the angles. Controller tests cover canonical Android Junglecat and standard layouts, simultaneous input, raw signed-trigger separation, reset and disconnect. Camera tests cover 30/60/120 Hz return and orientation. The browser replay sweeps the packaged Driver view on both simulated layouts. Physical stick mapping varies by browser and remains unverified.
+
+### 0.12.49 • Open verges and valley relief
+
+The same 12 m survey spans select rendered and physical guardrails. Beam ends taper into the ground. The 27×27 world grid extends the visible banks and reuses the aggregate map. Its 1,352 triangles are scenery beyond the finite road and collision banks. Tests cover grid overlap and backtracking, four stages with two deliberate exits each, and preventing recovery from awarding a missed split or finish.
+
+FALKE-01 against 0.12.48, three warmed 60 s trials per arm in alternating order, Chromium SwiftShader, touch viewport 844×390 DPR 2. The revised grid draws behind nearby surfaces and interpolates aerial perspective across its vertices. Medians across trials, frame intervals in ms.
+
+| Mode | RAF/s | p50 | p95 | p99 | Frames per trial |
+|---|---:|---:|---:|---:|---|
+| Fixed 1097×507 level 7 before | 11.81 | 83.3 | 116.7 | 133.4 | 711, 675, 709 |
+| Fixed after | 11.19 | 83.4 | 116.7 | 133.3 | 644, 672, 683 |
+| Auto before | 50.52 | 16.7 | 33.4 | 50.0 | 2762, 3032, 3153 |
+| Auto after | 50.14 | 16.7 | 33.4 | 49.9 | 2717, 3009, 3251 |
+
+Peak fixed triangles fell from 37,931 to 34,227, calls increased from 15 to 16 and textures stayed at eight. All trials ended at 2,496.447 m. Auto used levels 0–1 in both arms. Frames over 25 ms totalled 1,663 of 8,947 on Auto before and 1,618 of 8,977 after. Fixed throughput fell 5.2% despite similar tails. These are callback measurements on shared software rendering. GPU timing, phone thermals and sustained 60 FPS remain unverified.
