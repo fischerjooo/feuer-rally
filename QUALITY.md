@@ -374,3 +374,9 @@ Both fixed arms peaked at 16 calls, 34,287 triangles and eight textures. Auto us
 Run `node --test waterAudio.test.js` and `node spray.mjs`. The latter feeds four seconds of wet Falkengrat acceleration at 120 physics ticks/s to paired Chromium offline mixes at 48 kHz. Only spray differs between the mixes. Compare the last second before muting, dry resume after 125 ms and final silence. The outside and Driver difference signals measured 0.01235 and 0.00766 RMS locally. These are digital levels, not a loudness calibration.
 
 One filtered source shares the existing noise buffer and effects bus, created on first wet contact. Its amplitude follows the square root of summed longitudinal water drag power with a ceiling near 13 kW. Lateral spray during sideways slides is outside this approximation. The simulation forces are unchanged. The silent benchmark cannot establish audio cost or speaker quality.
+
+## Lateral wet scrub · 0.12.53
+
+The existing skid envelope saturates at high combined slip. For wet sliding, the same rubber filter now brightens with dissipated lateral power, using the opposing part of tyre side force times sideways patch velocity. The solver already limits that force under braking. The effect fades below 0.6 mm film and saturates at 30 kW across four contacts. These are mix parameters. No forces or grip limits change.
+
+Run `node spray.mjs` for a wet launch followed by a short steering and handbrake input. Paired 48 kHz Driver mixes retain the same longitudinal spray, engine and grit. Locally the difference signal measured 15.7% of baseline RMS during the slide and 0.8% near recovery. This checks signal contrast, not perceived loudness, road re-entry or speaker intelligibility. The added cue reuses the existing noise filter and gain.

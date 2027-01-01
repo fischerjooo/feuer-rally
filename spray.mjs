@@ -13,11 +13,55 @@ for(let i=0;i<480;i++){
  if(i%2)trace.push(signals(car,1))
 }
 assert.ok(trace.at(-1).water>.1)
+const slide=[]
+for(let i=0;i<204;i++){
+ car.step(1/120,{turn:i<40?.7:0,slide:i>=10&&i<35?1:0})
+ if(i%2)slide.push(signals(car))
+}
+assert.equal(car.impacts,0)
+assert.ok(slide[48].side>.5&&slide.at(-1).side<.2)
 const js=await build({entryPoints:['engine.js'],bundle:true,format:'iife',globalName:'Sfx',write:false})
 const browser=await chromium.launch()
 try{
  const page=await browser.newPage()
  await page.addScriptTag({content:js.outputFiles[0].text})
+ const slip=await page.evaluate(async frames=>{
+  const rate=48000
+  async function play(enabled,interrupt=false){
+   const c=new OfflineAudioContext(1,rate*2,rate),m=Sfx.mixer(c)
+   frames.forEach((x,i)=>{
+    if(interrupt&&i>=48)return
+    m.play(i/60,enabled?x:{...x,side:0},1)
+   })
+   if(interrupt){
+    m.quiet(.8)
+    m.play(1,{...frames[0],water:0,side:0,slip:0},1,Sfx.survey[0].name)
+    return (await c.startRendering()).getChannelData(0)
+   }
+   m.quiet(frames.length/60)
+   return (await c.startRendering()).getChannelData(0)
+  }
+  const a=await play(false),b=await play(true)
+  function measure(lo,hi){
+   let delta=0,total=0,peak=0
+   for(let i=lo;i<hi;i++){
+    delta+=(b[i]-a[i])**2
+    total+=a[i]**2
+    peak=Math.max(peak,Math.abs(b[i]))
+   }
+   return {rms:Math.sqrt(delta/(hi-lo)),relative:total?Math.sqrt(delta/total):null,peak}
+  }
+  const dry=await play(false,true),resume=await play(true,true)
+  let error=0,peak=0
+  for(let i=rate;i<resume.length;i++){
+   error=Math.max(error,Math.abs(resume[i]-dry[i]))
+   peak=Math.max(peak,Math.abs(resume[i]))
+  }
+  return [measure(24000,48000),measure(76800,81600),measure(91200,96000),{error,peak}]
+ },slide)
+ console.log('Wet slide, recovery, pause',slip)
+ assert.ok(slip[0].relative>.05&&slip[0].peak<1)
+ assert.ok(slip[1].rms<slip[0].rms&&slip[2].peak<1e-6&&slip[3].error<1e-5&&slip[3].peak<1)
  const result=await page.evaluate(async frames=>{
   const rate=48000
   async function render(cabin,wet){
