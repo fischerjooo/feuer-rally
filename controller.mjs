@@ -76,6 +76,12 @@ try {
   assert.equal(await focused(),"Play")
   await tap(0)
   assert.equal(await focused(),"choose")
+  for(const id of ["compact","coupe","sedan","cross"]){
+    await tap(15)
+    assert.equal(await focused(),"car-"+id)
+  }
+  for(let i=0;i<4;i++)await tap(14)
+  assert.equal(await focused(),"choose")
   await tap(0)
   assert.equal(await focused(),"continue")
   await p.evaluate(() => (sim.axes[0] = 0.86));

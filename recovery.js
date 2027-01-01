@@ -20,6 +20,10 @@ export function placement({world,shape,floor,body},wheels,s){
   const [lf,lr,rf]=wheels
   const span=lf.forward-lr.forward, track=rf.side-lf.side
   const weight=body.mass()*9.81/2
+  // Tail length offsets the collision box, while static axle loads follow
+  // the car's independent CG. Both are measured from the shared body origin.
+  const localOffset=shape.translationWrtParent()
+  const cg=body.localCom().z
   for(let back=0;back<=6;back++){
     const station=Math.max(0,s-back),p=point(station)
     const x=new Vector3(p.x,p.h+.64,-p.y),q=new Quaternion()
@@ -35,13 +39,13 @@ export function placement({world,shape,floor,body},wheels,s){
       const travel=hits.map(h=>h.timeOfImpact)
       if(pass===3){
         if(travel.every(t=>t>droop-.145&&t<droop-.01)&&
-           !world.intersectionWithShape(x,q,shape.shape,undefined,undefined,shape))
-          return {station,x,q,pitch,roll,travel}
+           !world.intersectionWithShape(new Vector3().copy(localOffset).applyQuaternion(q).add(x),q,shape.shape,undefined,undefined,shape))
+          return {station,x,q,pitch,roll,travel,hits}
         break
       }
       const normalWeight=weight*hits.reduce((sum,h)=>sum+h.normal.y,0)/4
-      const front=restTravel(normalWeight*-lr.forward/span)
-      const rear=restTravel(normalWeight*lf.forward/span)
+      const front=restTravel(normalWeight*(-lr.forward-cg)/span)
+      const rear=restTravel(normalWeight*(lf.forward+cg)/span)
       const [fl,rl,fr,rr]=travel
       const df=front-(fl+fr)/2,dr=rear-(rl+rr)/2
       x.y+=(df*-lr.forward+dr*lf.forward)/span/-down.y

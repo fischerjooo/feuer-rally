@@ -22,8 +22,9 @@ try{
  }
  await screen('home')
  await act('#settings');await screen('settings')
- await act('#motion');assert.equal(await p.locator('#motion').getAttribute('aria-pressed'),'true')
- await act('#motion');await act('#garageBack')
+ assert.equal(await p.locator('#motion').count(),0)
+ assert.deepEqual(await p.locator('#actions button').evaluateAll(list=>list.map(n=>n.id)),['mute','garageBack'])
+ await act('#garageBack')
  await act('#Play');await screen('car')
  await act('#choose');await screen('stage')
  await act('#continue');await screen('setup')

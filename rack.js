@@ -1,10 +1,12 @@
-// Synthetic SI geometry. 2.55 m wheelbase, .8 m half track, 540 degree lock to lock.
+import {stretch} from './catalogue.js'
+// Synthetic SI geometry. Model-specific Ackermann, .8 m half track, 540 degree lock to lock.
+const span=2.55+stretch
 export const ratio=1.5*Math.PI/.55,caster=6*Math.PI/180,trail=.375*Math.tan(caster)
 const limit=(v,max)=>Math.min(max,Math.max(-max,v))
 export function geometry(rack,w){
  const t=Math.tan(rack)
  const front=w.forward>0
- const steer=front?Math.atan2(2.55*t,2.55-w.side*t):0
+ const steer=front?Math.atan2(span*t,span-w.side*t):0
  // 1 mm total toe-in measured across 750 mm diameter rear tires
  w.delta=front?steer:-Math.sign(w.side)*Math.atan(.0005/.75)
  w.incline=-Math.asin(Math.sin(caster)*Math.sin(steer))

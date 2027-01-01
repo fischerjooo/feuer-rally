@@ -1,5 +1,13 @@
 import {inertia,radius} from './tyre.js'
-export const spec={gears:[-3.15,3.1,2.18,1.61,1.26,1],final:4.32,I:.22,eff:.91,shift:.1,capacity:395,curve:[[0,0],[850,155],[2200,266],[3900,335],[5500,310],[6900,240],[7450,0]]}
+import {carId} from './catalogue.js'
+// Synthetic crank torque (Nm), flywheel inertia (kg m²) and clutch capacity (Nm).
+export const spec={
+ awd:{gears:[-3.15,3.1,2.18,1.61,1.26,1],final:4.32,I:.22,eff:.91,shift:.1,capacity:395,curve:[[0,0],[850,155],[2200,266],[3900,335],[5500,310],[6900,240],[7450,0]]},
+ compact:{gears:[-3.25,3.22,2.24,1.72,1.39,1.15],final:4.57,I:.17,eff:.91,shift:.09,capacity:340,curve:[[0,0],[850,125],[2200,191],[3900,264],[5400,293],[6800,245],[7450,0]]},
+ coupe:{gears:[-3.1,3.02,2.08,1.54,1.19,.96],final:4.21,I:.255,eff:.9,shift:.12,capacity:480,curve:[[0,0],[850,150],[2200,228],[3850,378],[5100,401],[6900,304],[7450,0]]},
+ sedan:{gears:[-3.2,3.14,2.12,1.59,1.25,1.02],final:4.43,I:.23,eff:.92,shift:.105,capacity:450,curve:[[0,0],[850,164],[2200,303],[3400,382],[5200,344],[6900,263],[7450,0]]},
+ cross:{gears:[-3.24,3.08,2.21,1.67,1.32,1.08],final:4.35,I:.205,eff:.92,shift:.08,capacity:465,curve:[[0,0],[850,157],[2200,268],[3700,390],[5450,367],[6900,286],[7450,0]]}
+}[carId]
 const rad=Math.PI/30, unit=x=>Math.max(0,Math.min(1,x))
 export function motor(rpm=1100){return {rpm,w:rpm*rad,gear:1,cut:0,hold:0,reverse:false,stalled:rpm<450,heat:0,work:0}}
 export function torque(rpm){

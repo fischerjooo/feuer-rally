@@ -1,4 +1,5 @@
 import {garage} from './garage.js'
+import {carId,model} from './catalogue.js'
 import {DriverLook} from "./camera.js"
 import {escapeHint} from './escape66.js'
 import {requestGear} from './sequential.js'
@@ -106,7 +107,7 @@ const stages = [
 stages.push(["falke","Falkengrat","AUSTRIA","falke14","Valley asphalt → Quarry gravel → Summit → Descent"])
 const index = falke ? 3 : sierra ? 2 : lake ? 1 : 0;
 const [, title, country, keyName, surface] = stages[index];
-const record = "fr-rigid-v1-" + keyName + (falke&&rain?'_wet_'+minutes:'');
+const record = "fr-rigid-v1-" + (carId==="awd"?"":carId+"-") + keyName + (falke&&rain?'_wet_'+minutes:'');
 const name = title.toUpperCase();
 document.title = "Feuer Rally • " + title;
 $("#brand").textContent = "SS 0" + (index + 1) + " / 04 · EXPERIMENTAL · " + country + (falke&&rain?' · WET':'');
@@ -277,7 +278,7 @@ function menuInfo(){
   $("#info").innerHTML =
     (mode === "finish"
       ? name +
-        " · FINISH　" +
+        " · "+model+" · FINISH　" +
         time(r.times[2]) + (r.penalty ? " · includes +" + r.penalty + " s" : "") +
         "<br>Splits　" + r.times.slice(0,2).map(time).join("　") +
         (saved===null ? "" : !saved ? "<br>Record unavailable" : best===r.times[2] && best!==previousBest ? "<br><strong>Personal best" + (previousBest ? " · −"+time(previousBest-best) : "") + "</strong>" : "<br>Best　"+time(best))
@@ -323,8 +324,10 @@ function menu() {
   if(mode==="ready"){
     const selecting=["#stages","#stages-abs"].includes(location.hash)
     if(location.hash==="#stages-abs"&&!absOption)$("#abs").click()
-    screens.show(selecting?"stage":"home")
-    if(selecting)history.replaceState(null,"",location.href.split("#")[0])
+    const choosing=["#cars","#cars-abs"].includes(location.hash)
+    if(location.hash==="#cars-abs"&&!absOption)$("#abs").click()
+    screens.show(choosing?"car":selecting?"stage":"home")
+    if(selecting||choosing)history.replaceState(null,"",location.href.split("#")[0])
   }else $("#start").focus()
 }
 function start(fresh) {
@@ -622,7 +625,7 @@ function loop(timestamp){
     if(idles++<32){draw.idle(timestamp);return}
     const dt=previewLast===undefined?0:(timestamp-previewLast)/1000
     previewLast=timestamp
-    if(!reducedLook.matches&&!still)orbit+=Math.min(.08,dt)
+    if(!reducedLook.matches)orbit+=Math.min(.08,dt)
     draw(r,0,dt,false,false,timestamp,look,orbit)
     return
   }
@@ -715,20 +718,16 @@ function refreshBackdrop(){
   else render(0)
 }
 addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")refreshBackdrop()});
-let still=false
-try{still=localStorage.feuerStill==="1"}catch{}
-function motionLabel(){
- $("#motion").textContent=still?"Menu camera · Still":"Menu camera · Auto"
- $("#motion").setAttribute("aria-pressed",String(still))
+function selectCar(id){
+ if(mode!=="ready"||id===carId)return
+ const url=new URL(location.href)
+ try{localStorage.feuerCar=id}catch{}
+ url.searchParams.set('car',id)
+ url.hash=absOption?"cars-abs":"cars"
+ location.replace(url)
 }
-$("#motion").onclick=()=>{
- still=!still
- try{localStorage.feuerStill=still?"1":"0"}catch{}
- motionLabel()
-}
-motionLabel()
 const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true})},
- {title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
+ {selectCar,title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
 menu();
 refreshBackdrop();
 if (r.power) {

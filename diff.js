@@ -1,6 +1,13 @@
 import { inertia } from './tyre.js'
+import {carId} from './catalogue.js'
 // Synthetic clutch capacities in wheel-side Nm, followed by drive and coast ramps.
-export const packs = [[36,.17,.07],[12,.10,.04],[24,.18,.08]]
+export const packs = {
+ awd:[[36,.17,.07],[12,.10,.04],[24,.18,.08]],
+ compact:[[29,.14,.05],[10,.08,.03],[25,.19,.09]],
+ coupe:[[46,.21,.10],[18,.13,.06],[30,.2,.09]],
+ sedan:[[35,.16,.08],[14,.10,.05],[21,.16,.07]],
+ cross:[[42,.20,.06],[16,.12,.04],[33,.22,.06]]
+}[carId]
 export const rearPacks={Stock:packs[2],Loose:[5,.075,.015],Tight:[52,.26,.15]}
 export function split(w,base,dt,reverse=false,rearPack=packs[2],bias=0){
  const [lf,lr,rf,rr]=w.map(x=>x.omega)

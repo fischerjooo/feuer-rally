@@ -10,7 +10,7 @@ const block=src.slice(src.indexOf('const velocity=this.crash?'),src.indexOf('thi
 assert.ok(block.includes('account(this,hits)'))
 const step=Function('Q','R','V','kinetic','account',`return function(dt){
  const {world,body,shape,events,floor}=this.sim, origin=new V().copy(body.translation()), q=new Q().copy(body.rotation())
- const {min,max}=Math,mass=1120
+ const {min,max}=Math,mass=1120,centre=origin,tail=0
  ${block}
  return [loss,hits.size]
 }`)(Q,R,V,kinetic,account)
