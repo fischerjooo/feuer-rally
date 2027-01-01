@@ -60,3 +60,28 @@ test('foothills use shaded relief above the mist without stretching the lower sk
   }
  }
 })
+
+test('forested saddles stay smoother than exposed peaks while retaining broad relief',()=>{
+ const {position:p}=horizon(false).geometry.attributes
+ const roughness=(base,n,r)=>{
+  const heights=Array.from({length:n},(_,i)=>p.getY(base+i)/r)
+  assert.ok(Math.max(...heights)-Math.min(...heights)>.1)
+  return heights.reduce((sum,h,i)=>sum+Math.abs(2*h-heights[(i+n-1)%n]-heights[(i+1)%n]),0)/n
+ }
+ const foothills=roughness(2160,144,414)
+ assert.ok(foothills<roughness(0,240,810)*.65)
+ assert.ok(foothills<roughness(1200,192,612)*.65)
+})
+
+test('high wall texels follow elevation and span comparable horizontal and vertical distances',()=>{
+ const {geometry:g,material:m}=horizon(false)
+ const {uv}=g.attributes,{width,height}=m.map.image
+ let start=0
+ for(const n of [240,192]){
+  // Angular length at unit radius versus vertical scale in valleyCache.test.
+  const du=Math.abs(uv.getX(start+1)-uv.getX(start))
+  const ratio=du*width*n/(2*Math.PI*1.54*height)
+  assert.ok(ratio>.85&&ratio<1.15)
+  start+=5*n
+ }
+})
