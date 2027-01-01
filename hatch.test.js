@@ -8,16 +8,16 @@ test('formed rear glass seats on both pillars and responds to weather',()=>{
   const p=glass.geometry.attributes.position
   // Independent measurements of the roof and tail rails in chassis metres.
   const [header,sill]={
-    awd:[[.625,1.416,1.804],[.727,.879,1.954]],
-    compact:[[.572,1.471,1.43],[.727,1.065,1.892666667]],
-    coupe:[[.572,1.337,1.174],[.684,1.098,1.824]],
-    sedan:[[.572,1.398,1.245],[.684,1.098,1.735]],
-    cross:[[.572,1.398,1.307],[.684,1.098,1.76]]
+    awd:[[.625,1.468,1.815],[.727,.879,1.954]],
+    compact:[[.572,1.493,1.54],[.727,1.065,1.892666667]],
+    coupe:[[.572,1.308,1.095],[.684,1.098,1.84]],
+    sedan:[[.572,1.364,1.077],[.684,1.098,1.656]],
+    cross:[[.572,1.459,1.352],[.684,1.098,1.723]]
   }[carId]
   for(const [i,x,y,z] of [[0,...header],[55,...sill]]){
     assert.ok(Math.abs(p.getX(i)+x)<1e-6 && Math.abs(p.getX(i+10)-x)<1e-6)
     assert.ok(Math.abs(p.getY(i)-y)<1e-6 && Math.abs(p.getZ(i)-z-stretch)<1e-6)
-    const crown=i===55?({compact:.01559,coupe:.04353846}[carId]??.038):.038
+    const crown=i===55?({compact:.01559,coupe:.05092308}[carId]??.038):.038
     assert.ok(Math.abs(p.getZ(i+5)-z-stretch-crown)<1e-5)
   }
   assert.ok(glass.material.transparent && !glass.material.depthWrite)

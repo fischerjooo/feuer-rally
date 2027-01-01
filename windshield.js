@@ -2,7 +2,16 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Coordinates shared with the two front pillars, in chassis metres.
-export const sill=[.72,.88,-.73], header=[.567,1.356,-.055]
+import {carId} from './catalogue.js'
+// Common lower bulkhead. Vary rake, cowl depth and overhead clearance.
+// Wipers and glazing share the same anchors.
+export const [sill,header]={
+ awd:[[.72,.898,-.71],[.613,1.445,-.191]],
+ compact:[[.72,.9,-.816],[.595,1.432,-.144]],
+ coupe:[[.72,.917,-.652],[.568,1.35,.015]],
+ sedan:[[.72,.88,-.792],[.56,1.356,.086]],
+ cross:[[.72,.918,-.717],[.594,1.414,-.035]]
+}[carId]
 const dy=header[1]-sill[1],dz=header[2]-sill[2]
 export const height=Math.hypot(dy,dz)
 export const widthAt=y=>sill[0]+(header[0]-sill[0])*y/height

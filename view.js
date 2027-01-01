@@ -16,6 +16,7 @@ import {scree} from './scree.js'
 import {poolReturn,pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.js'
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
+import {stageProbe} from './finishes.js'
 import {grounding} from './ground51.js'
 import {cutProfile,rockPlane,rockUV,limestone,bedrock,bedding,packBeds} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
@@ -934,7 +935,8 @@ export function scene(canvas,showroom=false) {
   }
   }
   if(!falke){signs(0,Infinity);flush()}
-  const { needles, chassis: car, tyres, wheel, mounts } = vehicle(cloud);
+  const { needles, chassis: car, tyres, wheel, mounts } = vehicle(cloud,
+    stageProbe(peaks,c.getImageData(0,0,1,512).data,sierra?0xad6d3c:lake?0x67564f:0x655b4c,cloud),falke&&rain);
   const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
   const hub = new T.Object3D();
   world.add(car, cam);

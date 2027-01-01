@@ -539,3 +539,30 @@ FALKE-01, unchanged Rally AWD. Local Chromium SwiftShader at 844 × 390 CSS and 
 | 0.15.1 | Auto | 35.4 | 33.2 / 50 / 66.7 | 19 / 33,989 |
 
 The earlier Auto runs were faster. Two immediate unmodified 0.15.0 controls then returned 37.2 and 36.1 FPS with p95 50 ms and p99 66.7 and 83.2 ms. The host also slowed on the unchanged build. A small regression remains possible. Peak work rose 60 triangles with no additional draws or textures. All runs reached the same tick 7200 endpoint. The largest fixed spikes were at different ticks (2199, 853, 1015 before and 903, 1873, 2891 after). The 567 ms baseline gap followed about 5 ms of measured physics, preparation and submission. Neither a recurring mesh stall nor a hardware speed gain is established. Actual handset performance needs separate testing.
+
+### 0.15.2 · Body profiles and reflected light
+
+The outer return now rolls down outside the steering envelope. The inner tub stays tall for full compression. Tires, suspension and chassis dimensions are unchanged. The side-profile gap is the vertical distance from the tire crown to the visible lip, using level-road corner loads and static spring equilibrium. The minimum is a separate sampled shell-to-wheel clearance through travel, steering and panel deformation. All dimensions below are millimetres, front / rear.
+
+| Car | Nominal lip gap | Minimum sampled |
+|---|---:|---:|
+| Rally AWD | 66.6 / 68.8 | 19.0 / 19.0 |
+| Mistral 16 | 69.7 / 40.9 | 11.1 / 19.4 |
+| Vector GT | 72.6 / 84.5 | 13.6 / 19.6 |
+| Boreal RS | 59.1 / 70.2 | 12.5 / 19.7 |
+| Apex XR | 71.9 / 84.9 | 13.6 / 19.7 |
+
+Run `for c in awd compact coupe sedan cross; do CAR=$c node --test vehicle.test.js windshield.test.js hatch.test.js tail.test.js; done`. This samples nine front rack positions, five travel positions and three damage states. Intermediate poses and arbitrary crash deformations remain unproven.
+
+A 32 × 32 six-face mipmapped reflection probe (about 32 KiB RGBA8 including mips) samples stage sky, ground and ridge geometry once during scene construction. It omits nearby moving objects. Paint uses an angle-dependent clear coat with roughness responding to rain and deposited dirt. The tire and floor contact shade still uses the existing batch.
+
+Three warmed alternating FALKE-01 runs per build and mode in software Chromium, 844 × 390 CSS. Medians of trial statistics follow. These are callback intervals. Hardware GPU timing and handset thermals remain unverified.
+
+| Build | Mode | RAF FPS | Frame median / p95 / p99 ms | Peak draws / triangles |
+|---|---|---:|---:|---:|
+| 0.15.1 | Fixed 607 × 280 | 20.3 | 33.4 / 100 / 166.7 | 19 / 34,563 |
+| 0.15.2 | Fixed 607 × 280 | 21.4 | 49.9 / 83.3 / 116.6 | 19 / 34,725 |
+| 0.15.1 | Auto | 44.3 | 16.7 / 33.4 / 50.1 | 19 / 33,989 |
+| 0.15.2 | Auto | 44.1 | 16.7 / 33.4 / 50.1 | 19 / 34,151 |
+
+Fixed cadence varied considerably. The median frame interval worsened in one fixed pair. The worst individual Auto interval rose from 133.4 to 166.6 ms. No speed gain is claimed. All twelve runs reached the same replay endpoint. Inspect the rotating menu car and Chase, Driver and Hood views for each selection. The front wheel housings still impose a common raised shoulder.
