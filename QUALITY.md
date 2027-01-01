@@ -353,3 +353,18 @@ FALKE-01 on Chromium SwiftShader, 844×390 CSS pixels at DPR 2, alternating orde
 Peak calls and textures held at 16 and 8 fixed, 16 and 6 Auto. Fixed triangles peaked at 34,227 before and 34,287 after. Auto peaked at 32,087 in both, levels 0–1. Auto intervals above 25 ms rose from 1,549/9,046 to 1,651/8,956. Median throughput declined in both modes, but paired directions varied. This is a visual change with no demonstrated speedup. Physical device timing remains unverified.
 
 Separate causeway inspection used 692×319, 199 intervals per run in before/after/after/before order, advancing ten fixed ticks per image through 785.62–1,110.26 m with three cameras and Driver pans. All four p50s were 33.4 ms and p95s were 66.6–66.7 ms. This controlled view sweep measures rendering cost separately from real-time FALKE-01.
+
+## 0.12.51 · Valley cache and mountain relief
+
+The moving grid retains both sample arrays and reuses interior lighting on overlap. A one-cell move samples 27 new points. A 302-position comparison against 0.12.50 matched positions, UVs and packed colours exactly, including reversals and jumps. In three alternating Node trials of 300 crossings, median grid preparation fell from 0.125 to 0.070 ms. This isolated saving is a small fraction of a frame. Falkengrat now maps eroded bedding by elevation and bakes cooler shaded flutes into the existing 256×128 texture. Some diagonal grooves remain apparent.
+
+FALKE-01, Chromium SwiftShader at 844×390 CSS pixels and DPR 2. Three warmed 60 s runs per arm in alternating order. All finished at 2,496.447 m. Median trial results follow.
+
+| Mode | RAF FPS | p50 ms | p95 ms | p99 ms | Frames |
+|---|---:|---:|---:|---:|---|
+| Fixed 1097×507 level 7 before | 11.19 | 83.4 | 116.7 | 150 | 672, 671, 673 |
+| Fixed after | 11.23 | 83.4 | 116.7 | 133.4 | 675, 691, 667 |
+| Auto before | 51.94 | 16.7 | 33.4 | 49.9 | 3051, 3117, 3135 |
+| Auto after | 49.97 | 16.7 | 33.4 | 50 | 2867, 2999, 3191 |
+
+Both fixed arms peaked at 16 calls, 34,287 triangles and eight textures. Auto used levels 0–1 and peaked at 16 calls, 32,087 triangles and six textures in both arms. Auto intervals above 25 ms rose from 1,331/9,303 to 1,545/9,057. Two Auto pairs slowed and one improved. These shared-host results establish neither a whole-game speedup nor physical Android performance.
