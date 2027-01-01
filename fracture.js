@@ -75,3 +75,16 @@ export function packBeds(material,baked,tile){
   'rgb*=1.+(texture2D(tile,coord).rgb-.78)*(.65*shade.a);',
   '{ vec4 mineral=texture2D(tile,coord); rgb*=1.+(mix(mineral.rgb,mineral.aaa,step(8192.,coord.x))-.78)*(.65*shade.a); }')
 }
+
+// Project onto the coordinate plane with the largest triangle area.
+// Adjacent faces on the same plane share phase in world metres. Vertical
+// courses use elevation, caps use the horizontal footprint.
+export function rockPlane(a,b,c){
+ const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2]
+ const u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2]
+ const nx=Math.abs(y*w-z*v),ny=Math.abs(z*u-x*w),nz=Math.abs(x*v-y*u)
+ return ny>=nx&&ny>=nz?1:nx>nz?0:2
+}
+export function rockUV(p,axis){
+ return [p[axis===0?2:0]/3.8,p[axis===1?2:1]/3.2]
+}
