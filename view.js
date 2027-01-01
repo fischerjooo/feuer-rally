@@ -1,3 +1,4 @@
+import {meadow} from "./meadow.js"
 import {treeline,skerry} from './groves.js'
 import {valleyFloor} from "./valleyFloor.js"
 import {terrainQueue} from './stream.js'
@@ -133,6 +134,7 @@ export function scene(canvas) {
     ink.fillRect(x - r, y - r, r, 0.7);
   }
   const staticMat=aggregate(ink,quality,falke&&rain);
+  const vergeCover=meadow(world,staticMat,at,falke&&rain)
   let batch = [],
     chunks = [];
   const pack=falke&&new URLSearchParams(location.search).has('indexed')?packer():null
@@ -973,6 +975,7 @@ export function scene(canvas) {
     const next=observe(countdown?0:dt)
     if(next!==budget){budget=next;resize()}
     relief?.(budget.level)
+    vergeCover(r.s,dt,budget.level===8)
     for (const { mesh, atS, fine } of chunks) {
       if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>budget.detail?fine:0))
       mesh.renderOrder = abs(atS - r.s);
