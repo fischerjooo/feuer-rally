@@ -14,7 +14,35 @@ export function valleyFloor(world,map){
    ix.push(k-n-1,k-1,k,k-n-1,k,k-n)
  }
  geo.setIndex(ix);geo.setAttribute('position',pos);geo.setAttribute('color',colors);geo.setAttribute('uv',uv)
- const mat=new T.MeshBasicMaterial({vertexColors:true,map,fog:true})
+ // Bake distant aerial perspective at shared vertices. Keep the terrain
+ // texture on the near slopes and the normal scene colour conversion.
+ const mat=new T.ShaderMaterial({
+  vertexColors:true,
+  uniforms:{stone:{value:map},haze:{value:world.fog?.color??new T.Color()},density:{value:world.fog?.density??0}},
+  vertexShader:`
+   varying vec3 ground;
+   varying vec2 coord;
+   varying float cover;
+   uniform float density;
+   void main(){
+    vec4 eye=modelViewMatrix*vec4(position,1.);
+    float u=eye.z*density;
+    cover=exp(-u*u);
+    coord=uv;
+    ground=color;
+    gl_Position=projectionMatrix*eye;
+   }`,
+  fragmentShader:`
+   varying vec3 ground;
+   varying vec2 coord;
+   varying float cover;
+   uniform sampler2D stone;
+   uniform vec3 haze;
+   void main(){
+    gl_FragColor=vec4(mix(haze,ground*texture2D(stone,coord).rgb,cover),1.);
+    #include <colorspace_fragment>
+   }`
+ })
  const mesh=new T.Mesh(geo,mat)
  // Fill only the pixels left open by the foreground, before the skyline.
  mesh.renderOrder=900
