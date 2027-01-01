@@ -358,7 +358,7 @@ export class Rigid {
         ((reverse ? 0 : brake * 6200 * (front ? this.bias : 1 - this.bias)) +
           (!front && slide ? 2900 : 0));
       if (!hit) {
-        wheel.film=0;wheel.gravel=false
+        wheel.waterDrag=0;wheel.film=0;wheel.gravel=false
         if (this.brushModel) tyre(wheel, dt, 0, 0, 0, 0, 0, drive, braking, u);
         if(this.discs)cool(wheel,dt)
         continue;
@@ -423,6 +423,7 @@ export class Rigid {
         if(this.discs)wheel.patchSpeed=vel.dot(f)
         const wet=load&&falke&&(this.rain??rain)?flooded(p,s,d,off,vel.dot(f),load):null
         wheel.film=wet?.film??0
+        wheel.waterDrag=wet?.drag??0
         tyre(
           wheel,
           dt,

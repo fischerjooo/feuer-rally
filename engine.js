@@ -36,9 +36,12 @@ export function caller(list=survey){
 }
 export function signals(r,gas=0){
  const e=r.motor,v=Math.abs(r.u)
- let grit=0,slip=0,bump=0,traction=0
+ let waterPower=0,grit=0,slip=0,bump=0,traction=0
  for(const w of r.wheels)if(w.hit&&w.load>0){
   const support=unit(w.load/3200)
+  // Displaced water still makes noise with locked wheels. Use patch
+  // translation and the solver's load-limited drag, independent of rpm.
+  if(w.waterDrag>0)waterPower+=w.waterDrag*Math.abs(w.patchSpeed??r.u)
   if(w.gravel)grit+=support*.25
   traction+=Math.max(0,(w.fx||0)*Math.sign(r.u||1))
   const scrub=w.k==null?Math.max(Math.abs(r.v||0)/6,w.saturated?.65:0)*unit(v/5):Math.hypot(w.k,w.a||0)*3
@@ -47,7 +50,8 @@ export function signals(r,gas=0){
  }
  const rpm=e?e.rpm:950+6000*unit(v/limits[r.gear])
  return {rpm,gear:e?.gear??r.gear,load:unit(e?Math.abs(e.drive||0)/720:gas*traction/6800),
-   speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
+   // Amplitude proxy, normalized near four tyres at 25 m/s in 2 mm.
+   water:Math.sqrt(unit(waterPower/13000)),speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
 }
 function speech(c,name){
  const raw=atob(clips[name]),b=c.createBuffer(1,raw.length,16000),d=b.getChannelData(0)
@@ -73,9 +77,9 @@ export function mixer(c,destination=c.destination){
   else {n.buffer=noise;n.loop=true}
   f.type=type?'lowpass':'bandpass';f.frequency.value=hz;f.Q.value=q
   n.connect(f).connect(g).connect(bus);g.gain.value=0;n.start()
-  return (t,volume,pitch,pulse=false)=>{
+  return (t,volume,pitch,pulse=false,fade=.024)=>{
    if(pulse&&!volume)return
-   g.gain.setTargetAtTime(volume,t,pulse?.005:.024)
+   g.gain.setTargetAtTime(volume,t,pulse?.005:fade)
    if(pulse)g.gain.setTargetAtTime(0,t+.021,.038)
    if(pitch)(type?n.frequency:f.frequency).setTargetAtTime(pitch,t,.018)
   }
@@ -83,6 +87,7 @@ export function mixer(c,destination=c.destination){
  const exhaust=layer('sawtooth',480),intake=layer('triangle',1250),turbo=layer('sine',3600)
  const grit=layer(null,1700),rubber=layer(null,710,3),wash=layer(null,330)
  const knock=layer(null,110),clack=layer(null,830)
+ let spray,spraying=false
  let voice,until=0,lastDetent=-1
  return {
   detent(t){
@@ -91,6 +96,7 @@ export function mixer(c,destination=c.destination){
    clack(t,.075,1340,true)
   },
   quiet(t){master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
+   if(spraying){spray(t,0,null,false,.004);spraying=false}
    if(voice)voice.stop(t+.03)
    voice=null;until=0},
   cancelCall(t){voice?.stop(t);voice=null;until=0},
@@ -110,6 +116,11 @@ export function mixer(c,destination=c.destination){
    grit(t,.12*x.grit*x.speed,950+1800*x.speed)
    rubber(t,.15*x.slip*(1-.65*x.grit),580+420*x.speed)
    wash(t,.055*x.speed*x.speed)
+   if(x.water>0){
+    spray??=layer(null,3100,.85)
+    spray(t,.14*x.water,2200+1550*x.speed)
+    spraying=true
+   }else if(spraying){spray(t,0);spraying=false}
    knock(t,.72*x.hit+.23*x.bump,95+60*x.bump,true)
    clack(t,x.shift?.23:0,830,true)
   }
