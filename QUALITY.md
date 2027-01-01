@@ -386,3 +386,18 @@ Run `node spray.mjs` for a wet launch followed by a short steering and handbrake
 In Chase, watch the rear wheels during the FALKE-01 dust slide. A loaded contact emits irregular fragments in the direction of tread slip. Fines spread with lateral shear and drift in the wake. The effect uses the existing particle pool, texture and draw. Fragment height uses gravity and the original contact plane, so steep slopes can separate a chip from its approximate shadow. Particles do not affect grip or collisions.
 
 Serial 60-second replays on Chromium 141 with SwiftShader, 844 × 390 CSS at DPR 2, compared 0.12.53 and this change. Three fixed level-7 runs per build (1097 × 507) in AB/BA/AB order gave median-of-run frame intervals p50/p95/p99 of 83.4/133.3/150 ms and 83.4/116.7/150 ms respectively. Peak particle quads increased from 20 to 22. Both peaked at 16 calls, 34,287 triangles and eight textures. Two Auto runs each in BA/AB order gave 47.92/47.86 versus 46.51/50.24 RAF FPS, both at 33.4 ms p95 and about 50 ms p99. All runs ended at the same distance. This comparison establishes no hardware speedup. A separate matched wet slide produced identical images at all 15 sampled frames.
+
+## Auto verge cover · 0.12.55
+
+On eligible high-density screens Auto can probe level 8 after 16 stable half-second windows beyond the level 7 cooldown. It keeps 1.30× scale, 198 m detail and the same particle limit. Two slow windows trigger a retreat. Severe pressure falls directly to level 5. An unsuccessful probe delays the next attempt. Manual modes keep their bounds. The benchmark JSON records level changes even when scale stays flat.
+
+One mesh reuses the terrain material. A 48-row circular buffer places clumps on the outer shoulder triangles, fading them out between 31 and 46 metres in either direction. Returning through a section restores the same plants. Geometry and its position reference take 211,680 bytes of typed arrays, plus a small row table. Lower tiers do not build this mesh before the first promotion. After demotion the mesh fades out and stays allocated for reuse. No vegetation contacts or handling changes. The clumps remain angular at close range and repeated spacing can show on straights.
+
+FALKE-01, Chromium 141 SwiftShader, 844 × 390 CSS at DPR 2. Three warmed 60 s trials per arm in AB/BA/AB order, forced levels 7 and 8 respectively at 1097 × 507. Median run results:
+
+| Version | RAF FPS | p50 / p95 / p99 ms | Prepare p50 / p95 ms | Peak calls / triangles / textures | Intervals |
+|---|---:|---|---|---|---|
+| 0.12.54 | 10.99 | 83.4 / 116.8 / 133.4 | 0.4 / 3.1 | 16 / 34,287 / 8 | 666, 650, 660 |
+| 0.12.55 | 10.94 | 83.4 / 116.7 / 133.4 | 0.5 / 3.7 | 17 / 36,303 / 8 | 660, 657, 650 |
+
+Auto in BA/AB order measured 45.74 and 34.96 FPS before, 45.11 and 34.78 after. Corresponding p95 intervals were 33.4 and 50.1 ms before, 33.4 and 50.0 ms after. Neither software run pair reached the new tier naturally. The forced comparison measures extra work, not handset GPU headroom. Test the real device with Benchmark and Copy JSON, checking level 8 transitions and sustained cadence. The terrain suite checks 10,888 additional shoulder points against the collision floor. The resolution suite exercises promotion, demotion and retry at 30, 50 and 60 Hz.

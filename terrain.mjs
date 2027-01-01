@@ -24,4 +24,15 @@ for(let i=0;i<finish;i+=2)for(const side of [-1,1]){
 }
 console.log({n,miss,max})
 assert(!miss&&max<.005)
+const {bankPoint}=await import("./meadow.js")
+const at=(p,d)=>[p.x+d*Math.cos(p.a),p.h+d*p.bank+rut(p,d),-p.y+d*Math.sin(p.a)]
+let roots=0,error=0
+for(let i=0;i<finish;i+=2)for(const side of [-1,1])for(const u of [.22,.78]){
+ const [x,y,z]=bankPoint(at,i,side,u,.46)
+ const h=c.sim.world.castRay(new R.Ray({x,y:y+.1,z},{x:0,y:-1,z:0}),.2,true,undefined,undefined,c.sim.shape,undefined,o=>o.handle===c.sim.floor.handle)
+ assert.ok(h)
+ error=Math.max(error,Math.abs(.1-h.timeOfImpact));roots++
+}
+console.log({roots,error})
+assert(error<.005)
 c.dispose()

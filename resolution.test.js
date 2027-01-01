@@ -41,7 +41,7 @@ test('automatic and explicit modes reduce effects and recover after sustained pr
     assert.equal(run(g,170,1/60),bottom)
     const previous=run(g,1800,i=>i%2?1/60:1/90)
     assert.ok(previous.scale>=Math.min(max,1.2))
-    const top=run(g,360,i=>i%2?1/60:1/90)
+    const top=run(g,1100,i=>i%2?1/60:1/90)
     assert.equal(top.scale,max)
     assert.ok(top.detail>bottom.detail&&top.particles>bottom.particles)
     assert.equal(run(g,2000,1/120),top)
@@ -113,7 +113,7 @@ test('Auto probes distant detail after a longer stable window and backs out with
   assert.equal(g.observe(.25),high)
   assert.equal(run(g,Math.ceil(hz*1.28),1.4/hz),b)
   assert.equal(run(g,4*hz,1/hz),b)
-  assert.equal(run(g,20*hz,1/hz),high)
+  assert.equal(run(g,20*hz,1/hz).scale,high.scale)
  }
 })
 test('Auto respects density thresholds and the global framebuffer ceiling',()=>{
@@ -129,10 +129,28 @@ test('Auto respects density thresholds and the global framebuffer ceiling',()=>{
 
 test('severe pressure at level seven sheds two rungs and a single stall cannot trigger it',()=>{
  const g=graphics({coarse:true,dpr:2})
- const top=run(g,1800,1/60)
+ const top=run(g,1400,1/60)
  assert.equal(top.level,7)
  assert.equal(g.observe(.4),top)
  assert.equal(run(g,120,1/60),top)
  assert.equal(run(g,36,1/30).level,5)
- assert.equal(run(g,1800,1/60),top)
+ assert.equal(run(g,1000,1/60),top)
+})
+
+test('Auto adds roadside cover only after sustained headroom, without resizing',()=>{
+ for(const hz of [30,50,60]){
+  const g=graphics({dpr:2,coarse:true})
+  for(let i=0;i<=25;i++)g.idle(i*1000/hz)
+  let b=g.observe(0)
+  for(let i=0;i<30*hz&&b.level<7;i++)b=g.observe(1/hz)
+  assert.equal(b.level,7)
+  assert.equal(run(g,8*hz,1/hz),b)
+  const cover=run(g,2*hz,1/hz)
+  assert.deepEqual(cover,{...b,level:8})
+  assert.equal(g.observe(.25),cover)
+  assert.equal(run(g,hz*1.5,1.3/hz),b)
+  assert.equal(run(g,10*hz,1/hz),b)
+  assert.equal(run(g,6*hz,1/hz),cover)
+  assert.equal(run(g,Math.ceil(.65*hz),2/hz).level,5)
+ }
 })

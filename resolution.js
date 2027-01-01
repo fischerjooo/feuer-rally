@@ -2,14 +2,14 @@
 // follow this ladder. Road, hazards, contact shadows and physics stay intact.
 const steps=[
   [.48,82,.40],[.60,88,.48],[.72,96,.55],[.82,116,.76],
-  [.92,138,1],[1,158,1.18],[1.2,175,1.35],[1.3,198,1.35]
+  [.92,138,1],[1,158,1.18],[1.2,175,1.35],[1.3,198,1.35],[1.3,198,1.35]
 ].map(([scale,detail,particles],level)=>Object.freeze({scale,detail,particles,level}))
 
 export function graphics({preset,coarse=false,cores=8,memory=8,dpr=1}={}){
   const low=preset==='low'||preset==='mobile'
   const manual=low||preset==='balanced'||preset==='detail'
   const small=low||(!manual&&(coarse||cores<=4||memory<=4))
-  const top=low?2:preset==='balanced'||dpr<1.2?5:manual||dpr<1.3?6:7
+  const top=low?2:preset==='balanced'||dpr<1.2?5:manual||dpr<1.3?6:8
   const floor=small?0:1
   let level=low?2:manual?5:small?2:4
   let seconds=0,n=0,misses=0,slow=0,steady=0,hold=0,retry=0,probe=0
@@ -64,9 +64,9 @@ export function graphics({preset,coarse=false,cores=8,memory=8,dpr=1}={}){
       // A failed upward probe increases the next observation period, bounded.
       retry=probe>0?Math.min(24,retry*2+6):0
       // Severe overload at the Auto ceiling should take no longer to shed than level 6.
-      level-=level===7&&mean>period*1.5?2:1;reset();hold=mean>.045?.4:.75;probe=0
-    }else if(steady>=(level===6?10:6)+retry&&level<top){
-      level++;reset();hold=.75;probe=3
+      level=level>=7&&mean>period*1.5?5:level-1;reset();hold=mean>.045?.4:.75;probe=0
+    }else if(steady>=(level===7?16:level===6?10:6)+retry&&level<top){
+      level++;reset();hold=level===8?.12:.75;probe=level===8?6:3
     }else if(steady>=12&&level===top)retry=0
     return steps[level]
   }
