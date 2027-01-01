@@ -14,7 +14,7 @@ try{
  else assert.doesNotMatch(await p.locator('#info').innerText(),/Best/)
  await act('#start')
  await p.keyboard.down('w')
- await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>8)
+ await p.waitForFunction(()=>document.querySelector('canvas').race.metres>8)
  for(const view of ['CAM','Driver','Hood']){
  if(view!=='CAM')touch?await act('#view'):await p.keyboard.press('c')
  if(view==='Driver'){
@@ -26,7 +26,7 @@ try{
  assert.equal(await p.locator('#view').innerText(),view)
  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
  await p.screenshot({path:'reports/'+width+view+'.jpg'})
- console.log(width,wet,view,await p.locator('#clock small').innerText(),await p.locator('#speed').innerText())
+ console.log(width,wet,view,await p.evaluate(()=>document.querySelector('canvas').race))
  }
  await p.keyboard.up('w');await act('#pause')
  await p.locator('#recover').waitFor()

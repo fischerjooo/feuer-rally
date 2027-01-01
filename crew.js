@@ -27,6 +27,7 @@ export function crew(car,wheel){
  const display=new T.Mesh(new T.PlaneGeometry(.235*184/256*.61,.073*.61),new T.MeshBasicMaterial({map}))
  display.position.set(-.21870,1.11555,-.25875);display.rotation.x=-.22
  car.add(display)
+ car.userData.instrument=display
  let last='',prev=Infinity,i
  function link(a,b,width,color){
    node.position.lerpVectors(a,b,.5)
@@ -39,7 +40,7 @@ export function crew(car,wheel){
  }
  return (r,inside)=>{
   arms.visible=display.visible=inside
-  if(!inside)return
+  if(inside){
   const angle=wheel.rotation.z
   if(prev!==angle){
    i=0
@@ -56,6 +57,7 @@ export function crew(car,wheel){
    }
    arms.instanceMatrix.needsUpdate=true
    prev=angle
+  }
   }
   const gear=r.motor?.reverse?'R':r.gear,speed=Math.round(Math.abs(r.u)*3.6)
   const rpm=r.motor?.rpm||0

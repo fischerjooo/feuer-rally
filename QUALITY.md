@@ -475,3 +475,16 @@ Same 60 s combined targeted replay and SwiftShader setup as 0.12.62. Three pairs
 | Auto | 54.22→52.51, 53.42→51.41, 53.26→53.94 | 33→33 throughout | 33→50, 50→50, 50→33 |
 
 Auto lost about 3.2% at the median of paired percentage changes. The p99 direction varied. This is a visual change within the existing work budget. Hardware performance remains unverified.
+
+## 0.13.0 · Instruments and route signs
+
+Speed, gear and rev lights use one shared instrument texture. Driver adds a 128 px navigator refreshed every two metres. One indexed roadside batch samples a 1024 × 512 atlas. The window extends 40 m behind and 160 m ahead. Signs are non-blocking course furniture, and don't change shoulder collisions. All surveyed turns have a board 24–55 m before entry. The board gives a fixed grade, with no dynamic braking advice. The spoken co-driver still uses speed and distance. An A-pillar or a bend can obscure a sign at close range. The stage clock and splits remain internal until the finish.
+
+Three alternating pairs against 0.12.63 in software Chromium at 844 × 390 CSS pixels, DPR 2. Each trial combines 30 s each of Kesselpass and Falkengrat from 25 m after 4 s warm-up per section, switching among Chase, Driver and Hood. Same fixed tick inputs, 4080 ticks per section. Timing covers the rendered scene, excluding the old DOM instruments. This local stress test differs from FALKE-01.
+
+| Mode | RAF FPS by pair | p95 interval ms by pair | p99 interval ms by pair |
+|---|---|---|---|
+| Fixed 8 | 10.53→10.45, 10.07→10.42, 10.32→9.91 | 133→133, 150→133, 133→150 | 183→183, 200→183, 167→217 |
+| Auto | 48.92→45.17, 46.48→48.25, 43.28→45.31 | 33 throughout | 50→50, 67→50, 67→67 |
+
+Fixed peak draws rose from 19 to 21, textures from 8 to 10. Auto peak draws rose from 17 to 19, textures from 6 to 8. Frame tails varied, especially the third fixed run. No consistent speed gain or loss was established. Real phone performance and physical controller play remain unverified for this build.

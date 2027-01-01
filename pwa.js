@@ -92,7 +92,7 @@ try {
   const button = p.locator("#update");
   await button.waitFor();
   assert.equal(
-    await p.locator("#clock .version").innerText(),
+    await p.locator("#display .version").textContent(),
     "v" + JSON.parse(read("version.json")).version,
   );
   assert.match(await button.innerText(), /Update now.*9.9.9/i);
@@ -119,7 +119,7 @@ try {
   });
   if (await p.locator('#hud').isHidden()) await p.locator('#start').tap();
   await p.keyboard.down('w');
-  await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>3);
+  await p.waitForFunction(()=>document.querySelector('canvas').race.metres>3);
   await p.keyboard.up('w');
   await ctx.setOffline(true);
   // Delay delivery to verify that a second input cannot recover or navigate
