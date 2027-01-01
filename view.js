@@ -14,7 +14,7 @@ import {poolReturn,pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
-import {rockPlane,rockUV,limestone,bedrock,bedding,packBeds} from './fracture.js'
+import {cutProfile,rockPlane,rockUV,limestone,bedrock,bedding,packBeds} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
 import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
@@ -218,16 +218,18 @@ export function scene(canvas) {
       [0.16, 1, 1.08],
       [1, 0.65, 1.28],
     ];
+    const profile=cutProfile(t,side,sierra)
     const rings = levels.map(([h, r, tone], k) =>
       Array.from({ length: 4 }, (_, j) => {
         const a = (Math.PI * (j + 0.5)) / 2;
-        const scale = r * (1 + 0.16 * sin(t * 3 + j * 7 + k * 0.74));
+        const [width,offset]=profile(k,j)
+        const scale = width * r * (1 + 0.16 * sin(t * 3 + j * 7 + k * 0.74));
         const u = cos(a) * scale * (sierra ? 1.46 : 2.65) + side * h * 0.29;
         // Offset each desert spur along the cut without touching the hazard line.
         const v = sin(a) * scale * length + (sierra ? 1.12 * sin(t * 3.83) : 0);
         const lift =
           height *
-          (h +
+          (h + offset +
             (sierra ? Math.max(0, h) * 0.33 * sin(t * 0.37 + j * 1.3) : 0) +
             0.17 * sin(t * 0.47 + j) +
             0.1 * cos(a + t * 0.22));

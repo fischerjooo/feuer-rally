@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {rockPlane,rockUV,bedrock,limestone,bedding,packBeds} from './fracture.js'
+import {cutProfile,rockPlane,rockUV,bedrock,limestone,bedding,packBeds} from './fracture.js'
 import {aggregate} from './finishes.js'
 import {mobile39} from './mobile39.js'
 const ctx={getImageData:()=>({data:new Uint8ClampedArray(128*128*4).fill(195)})}
@@ -67,4 +67,29 @@ test('outcrops retain projected area on caps, oblique faces and walls parallel t
  assert.equal(checkFace([28,-8,57],[21,-8,62]),1)
  assert.equal(checkFace([28,-8,57],[21,-3,57]),2)
  for(let i=0;i<360;i++)checkFace([21+Math.sin(i),-7,57+Math.cos(i)],[24,-4+Math.sin(i*2),59])
+})
+
+test('outcrop erosion preserves buried roots, width limits and ordered courses',()=>{
+ for(const desert of [false,true])for(const side of [-1,1]){
+  const slopes=new Set()
+  for(let t=0;t<3000;t+=4){
+   const profile=cutProfile(t,side,desert)
+   const tips=[]
+   for(let j=0;j<4;j++){
+    assert.deepEqual(profile(0,j),[1,0])
+    let previous=-1
+    for(const k of [1,2,3]){
+     const [width,offset]=profile(k,j)
+     assert.ok(width>0 && width<=1)
+     const h=[-1,.04,.16,1][k]
+     const y=h+offset+(desert?.33*h*Math.sin(t*.37+j*1.3):0)
+     assert.ok(y>previous)
+     previous=y
+    }
+    tips.push(previous)
+   }
+   slopes.add(Math.round((tips[0]-tips[2])*10))
+  }
+  assert.ok(slopes.size>=6)
+ }
 })

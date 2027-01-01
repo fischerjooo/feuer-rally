@@ -88,3 +88,22 @@ export function rockPlane(a,b,c){
 export function rockUV(p,axis){
  return [p[axis===0?2:0]/3.8,p[axis===1?2:1]/3.2]
 }
+
+// Keep the buried course fixed. Cut a sloping crown from the original
+// envelope, with neighbouring spurs sharing a dip and locally broken tips.
+export function cutProfile(t,side,desert){
+ const dip=Math.sin(t*.057+side*2)
+ const split=Math.cos(t*1.723+side)
+ const erosion=.5+.5*Math.sin(t*.597+side)
+ const taper=.98-.28*erosion
+ return (k,j)=>{
+   if(!k)return [1,0]
+   const along=j<2?1:-1
+   const across=j===0||j===3?side:-side
+   const fall=.5+.5*(.58*along*dip+.42*across*split)
+   const ledge=(desert?.21:.29)*erosion*(1-fall)
+   const fracture=.5+.5*Math.sin(j*2.1+t*1.37+side)
+   if(k===3)return [taper-.27*fracture,-(.04*erosion+(desert?.30:.41)*fall+.11*fracture)]
+   return [k===1?1-.07*fall:.96-.25*fracture-.16*erosion,ledge-(k===1?.08:.03)*fall]
+ }
+}

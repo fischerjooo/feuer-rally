@@ -460,3 +460,18 @@ Local Chromium SwiftShader, touch 844×390, DPR 2. Start each course at 601 m an
 | Auto | 52.19→45.80, 53.56→52.47, 49.55→48.14 | 33→33 throughout | 50→67, 34→50, 50→50 |
 
 Fixed peaked at 21 draws, about 41.2k triangles and 8 textures. Auto peaked at 20 draws, about 39.4k triangles and 6 textures. The geometry, shader and texture budgets are unchanged. All three Auto rates declined, with a median paired loss around 2.8%. Monitor the two slower Auto tails on hardware. These trials do not establish performance parity or handset FPS.
+
+### 0.12.63 · Broken outcrop profiles
+
+Compare Sierra Roja and Kesselpass from the Driver side windows at 608 and 614 m and on the approach in Chase and Hood. The upper three courses taper with a shared local dip and uneven erosion. This breaks up the repeated cap, especially on Kesselpass. Sierra still has angular fins. Each decorative outcrop retains its buried course and 28 faces behind the rail. Terrain and obstacle physics are unchanged.
+
+Local vertical probes against the rendered bank triangles found at least one buried vertex in each of 89 Kesselpass cases and 291 Sierra cases (97 placements at three sampled yaw offsets). The regression checks course order, original root dimensions and width bounds across both banks.
+
+Same 60 s combined targeted replay and SwiftShader setup as 0.12.62. Three pairs per mode with alternating order. Fixed level 8 peaked at 21 draws, about 41.2k triangles and 8 textures. Auto peaked at 20 draws, about 39.4k triangles and 6 textures. No extra passes.
+
+| Mode | 0.12.62 → 0.12.63 RAF FPS by pair | p95 interval ms by pair | p99 interval ms by pair |
+|---|---|---|---|
+| Fixed | 12.01→12.75, 11.98→12.90, 11.77→12.09 | 117→117, 133→117, 133→117 | 167→150, 150→150, 167→150 |
+| Auto | 54.22→52.51, 53.42→51.41, 53.26→53.94 | 33→33 throughout | 33→50, 50→50, 50→33 |
+
+Auto lost about 3.2% at the median of paired percentage changes. The p99 direction varied. This is a visual change within the existing work budget. Hardware performance remains unverified.
