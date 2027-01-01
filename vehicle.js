@@ -360,9 +360,9 @@ export function vehicle(cloud=false) {
       const cheek=(x,y,z)=>[s*x,y,z]
       const a=cheek(.777,1.095,1.061),b=cheek(.767,1.287,1.09)
       const c=cheek(.624,1.287,1.09),d=cheek(.683,1.095,1.061)
-      const e=cheek(.694,1.095,1.534),f=cheek(.622,1.239,1.45)
+      const e=cheek(.726,1.095,1.534),f=cheek(.67,1.239,1.45)
       quad(a,b,c,d,black);quad(a,b,f,e,blue)
-      tri(b,c,f,gold);tri(a,d,e,black)
+      tri(b,c,f,gold);tri(a,d,e,black);tri(e,f,cheek(.631,1.138,1.509),blue)
     }
     function foot(z){
       let j=0
@@ -388,8 +388,9 @@ export function vehicle(cloud=false) {
     for (const z of [-1.16])
       box(0.8 * s, 0.2, z + 0.46, 0.31, 0.31, 0.031, red);
     const handle=fourDoors?.154:.43
-    box(s*.837,.754,handle,.038,.036,.158,black)
-    box(s*.858,.761,handle,.008,.009,.119,alloy)
+    const handleX=club||coupe?.882:.858
+    box(s*(handleX-.031),.754,handle,.062,.036,.158,black)
+    box(s*handleX,.761,handle,.008,.009,.119,alloy)
     if(fourDoors){
       box(s*.866,.758,.721,.049,.036,.139,black)
       box(s*.893,.765,.721,.008,.009,.113,alloy)
