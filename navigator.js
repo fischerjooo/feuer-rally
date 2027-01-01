@@ -7,7 +7,7 @@ export function stations(list){
  const marks=[]
  let last=-Infinity
  for(const n of list){
-  const s=Math.max(8,n.start-Math.min(55,Math.max(24,(n.start-last)*.55)))
+  const s=Math.max(8,n.start-Math.min(59,Math.max(24,(n.start-last)*.55)))
   if(s<last+12)continue
   marks.push({s,side:n.dir==='R'?-1:1,grade:n.grade,start:n.start})
   last=s
@@ -28,8 +28,11 @@ export function boards(world,at){
   c.fillStyle='#101921';c.fillRect(0,0,336,128)
   c.fillStyle=j%5<2?'#ffb635':'#fffde0';c.fillRect(6,6,324,116)
   c.fillStyle='#101921'
-  c.font='900 114px sans-serif';c.textAlign='center';c.textBaseline='middle'
-  c.fillText(grades[j%5],237,70,157)
+  c.font='900 130px sans-serif';c.textAlign='center';c.textBaseline='middle'
+  c.fillRect(160,0,176,128)
+  c.fillStyle=j%5<2?'#ffcf34':'#ffffff'
+  c.fillText(grades[j%5],238,68,157)
+  c.fillStyle='#101921'
   if(j>=5){c.translate(160,0);c.scale(-1,1)}
   c.beginPath()
   for(const [x,y] of [[25,112],[25,34],[86,34],[86,12],[147,50],[86,88],[86,65],[56,65],[56,112]])c.lineTo(x,y)
@@ -51,7 +54,7 @@ export function boards(world,at){
   }
   const j=grades.indexOf(String(grade))+(side===1?5:0),l=j%3*336,t=Math.floor(j/3)*128
   face(.11,-.25,1,820,430,860,460)
-  face(3.22,1,2.44,l+2,t+2,l+334,t+126)
+  face(3.22,1,2.85,l+2,t+2,l+334,t+126)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))

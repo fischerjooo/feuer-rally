@@ -488,3 +488,9 @@ Three alternating pairs against 0.12.63 in software Chromium at 844 × 390 CSS p
 | Auto | 48.92→45.17, 46.48→48.25, 43.28→45.31 | 33 throughout | 50→50, 67→50, 67→67 |
 
 Fixed peak draws rose from 19 to 21, textures from 8 to 10. Auto peak draws rose from 17 to 19, textures from 6 to 8. Frame tails varied, especially the third fixed run. No consistent speed gain or loss was established. Real phone performance and physical controller play remain unverified for this build.
+
+## 0.13.1 · Advance board contrast
+
+One board per surveyed bend, 24–59 m before entry. Taller panels separate the light arrow field from a dark grade field. The atlas dimensions and mesh counts are unchanged. Wet and dry 832 × 384 approaches at minimum Auto (399 × 184), without audio, covered all three cameras at Falkengrat 485, 590 and 752 m. At roughly 80 km/h, 75 m gives about 3.4 seconds to entry. The hairpin colour is easier to identify than its letters at 90 m. Passing boards may cross a pillar.
+
+Wet Falkengrat from 365 m, 4 s warmup then 30 s rotating through all three cameras, baseline/candidate/candidate/baseline in software Chromium. Auto RAF averages 42.7/47.2/47.1/49.7, p95 33.4 ms throughout and p99 66.7/50/50/50 ms. Fixed level 8 averages 11.0/11.1/11.1/10.5, p95 133–134 ms and p99 150/150/150/200 ms. Peaks unchanged at 20 draws and 9 textures Auto, 21 and 11 fixed. No inferred handset speedup.

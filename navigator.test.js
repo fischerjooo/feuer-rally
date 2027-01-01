@@ -15,7 +15,7 @@ test('All four stage surveys have one unambiguous advance board per bend',async(
    assert.ok(m.length>0)
    for(const [i,n] of notes.entries()){
     const b=m[i]
-    assert.ok(b.start===n.start&&b.s>=8&&b.start-b.s>=24&&b.start-b.s<=55)
+    assert.ok(b.start===n.start&&b.s>=8&&b.start-b.s>=24&&b.start-b.s<=59)
     assert.ok(!i||b.s-m[i-1].s>=12)
     assert.equal(b.side,n.dir==='R'?-1:1)
     assert.equal(b.grade,n.grade)
@@ -82,4 +82,12 @@ test('The shared LCD still updates in Chase and Hood with the cockpit hidden',as
   paint({u:25,gear:3},true)
   assert.ok(screen.visible)
  }finally{delete globalThis.document}
+})
+
+test('Falkengrat approach boards leave time to read before the pillar crossing',async()=>{
+ globalThis.location={search:'?stage=falke'}
+ try{
+  const m=stations((await import('./stage.js?approach')).notes)
+  assert.deepEqual(m.filter(b=>[485,590,752].includes(b.start)).map(b=>[b.s,b.side,b.grade]),[[426,-1,'3'],[531,1,'3'],[693,-1,'HP']])
+ }finally{delete globalThis.location}
 })
