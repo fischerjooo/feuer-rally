@@ -129,7 +129,8 @@ function showStages() {
       url.searchParams.set("stage", route);
       url.searchParams.delete("weather");
       url.searchParams.delete("drying");
-      if(mode==="ready"&&screens.page==="stage")url.hash=absOption?"stages-abs":"stages"
+      if(mode==="ready"&&screens.page==="rally")url.hash=absOption?"stages-abs":"stages"
+      try{localStorage.feuerStage=route}catch{}
       location.replace(url);
     };
   });
@@ -212,7 +213,7 @@ function controller() {
     if(!padChoice||padChoice.hidden){
       padChoice=screens.buttons()[0];padChoice.focus()
     }
-    if(a>=12&&a<=15)moveMenu(a===12||a===14?-1:1)
+    if(a>=12&&a<=15){if(!screens.arrow(a))moveMenu(a===12||a===14?-1:1)}
     else if(a===1)screens.back()
     else if(a===9)$("#start").click()
     else if(a===3)stage.click()
@@ -326,7 +327,7 @@ function menu() {
     if(location.hash==="#stages-abs"&&!absOption)$("#abs").click()
     const choosing=["#cars","#cars-abs"].includes(location.hash)
     if(location.hash==="#cars-abs"&&!absOption)$("#abs").click()
-    screens.show(choosing?"car":selecting?"stage":"home")
+    screens.show(choosing||selecting?"rally":"home")
     if(selecting||choosing)history.replaceState(null,"",location.href.split("#")[0])
   }else $("#start").focus()
 }
@@ -460,7 +461,7 @@ window.onkeydown = (e) => {
   if(mode==="ready"&&!e.repeat){
     if(e.code==="Escape"){e.preventDefault();screens.back();return}
     if(["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.code)){
-      e.preventDefault();moveMenu(["ArrowUp","ArrowLeft"].includes(e.code)?-1:1);return
+      e.preventDefault();if(!screens.arrow(12+["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code)))moveMenu(["ArrowUp","ArrowLeft"].includes(e.code)?-1:1);return
     }
   }
   if (mode !== "play" && e.code === "KeyT" && !e.repeat)
@@ -638,7 +639,7 @@ function loop(timestamp){
 if(falke){
  const weather=document.createElement('button')
  weather.id="weather"
- weather.textContent=rain?'Wet → Dry':'Dry → Wet'
+ weather.textContent=rain?"Wet ⇄":"Dry ⇄"
  $('#gear').after(weather)
  weather.onclick=()=>{
    if(mode!=='play'&&mode!=='paused'){
@@ -727,8 +728,8 @@ function selectCar(id){
  url.hash=absOption?"cars-abs":"cars"
  location.replace(url)
 }
-const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true})},
- {selectCar,title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
+const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true});button.scrollIntoView({block:"nearest"})},
+ {selectCar,stages,index,title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
 menu();
 refreshBackdrop();
 if (r.power) {

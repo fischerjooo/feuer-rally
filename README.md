@@ -1,6 +1,6 @@
-# Feuer Rally · 0.15.2
+# Feuer Rally · 0.16.0
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.15.2) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.0) · [Validation](QUALITY.md)
 
 An experimental rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 Read speed in km/h and the amber gear on the rear panel in Chase, the dash in Driver or the bonnet pod in Hood. The small Driver navigator shows the next stretch of road and stage progress. Roadside arrows mark upcoming bends. HP means hairpin, 2 is tight and 5 is fast. Listen for the co-driver as you approach. Check splits and total time at the finish.
@@ -12,7 +12,7 @@ On wet Falkengrat, listen for spray as your tyres cross water-filled ruts. The s
 
 ## Choose a run
 
-**Play → Car → Stage → Setup → Start stage** lets you choose one of five original AWD cars, choose a stage and set gears, ABS, brake balance and rear differential. Pick another stage to load its scenery. **Quick start** launches the current course immediately. **Settings** controls sound. The orbit respects device reduced motion. Change view while driving with Cam, C or the controller camera button.
+**Play** opens one rally screen with all five cars and four stages. Pick either to change the live preview. **Start stage** uses both highlighted choices. **Setup** is optional. Use left and right to choose a column, up and down to browse, and Back to return. **Quick start** launches the current course immediately. **Settings** controls sound. The orbit respects device reduced motion. Change view while driving with Cam, C or the controller camera button.
 
 Choose a different model to load its preview. The highlighted car has its own best times by stage and conditions. Rally AWD retains your existing records. FALKE-01 always uses Rally AWD. The five designs use illustrative engineering parameters and original liveries.
 

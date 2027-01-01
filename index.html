@@ -358,11 +358,23 @@
   #menu[data-screen] #actions #garageBack:focus{background:#152c39}
   #menu[data-screen]:not([data-screen=home]) #padDrive,#menu[data-screen]:not([data-screen=home]) #padPause,#menu[data-screen]:not([data-screen=home]) #padHelp br{display:none}
   #menu[data-screen] #actions #start:not(:first-child){background:#21394bea}
-  #menu[data-screen=car] #summary{font:700 14px/1.7 monospace;color:#fff}
-  #menu[data-screen=car] #actions{margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-  #menu[data-screen=car] #actions button{font-size:clamp(12px,1.55vw,15px);padding-inline:6px;text-align:center}
-  #menu[data-screen=car] #actions #choose{grid-column:1/-1}
-  #menu[data-screen=car] #summary{font:700 13px/1.3 Arial}
+  #menu[data-screen=rally] #actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;gap:5px}
+  #menu[data-screen=rally] #actions span{color:#ffcd74;text-transform:uppercase;font:800 11px monospace;letter-spacing:.16em;padding:3px 0}
+  #menu[data-screen=rally] #actions button{min-height:42px;font-size:clamp(13px,1.4vw,16px);padding:6px 9px}
+  #menu[data-screen=rally] #actions #start{grid-column:1/-1;text-align:center}
+  #menu[data-screen=rally] #actions #garageBack{grid-column:1}
+  #menu[data-screen=rally] #actions [aria-pressed=true]{background:#f4ecd9;color:#152633;border-left:5px solid #ff6233}
+  #menu[data-screen=rally] #headline{font-size:clamp(24px,3.3vw,46px)}
+  #menu[data-screen=rally] #summary{font:600 13px Arial}
+  @media(max-height:500px),(max-width:380px){
+   #menu[data-screen=rally] #actions{gap:3px;margin-top:6px}
+   #menu[data-screen=rally] #actions button{min-height:37px;padding:4px 7px;font-size:13px}
+   #menu[data-screen=rally] #headline{font-size:22px;margin:4px 0}
+  }
+  @media(max-height:365px){
+   #menu[data-screen=rally] #actions button{min-height:28px;font-size:12px}
+   #menu[data-screen=rally] #eyebrow{display:none}
+  }
   @media(max-width:600px) and (orientation:portrait){#menu[data-screen]{padding-bottom:calc(60px + env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
   @media(max-height:420px){#menu[data-screen] #padHelp{font-size:11px}#menu[data-screen]{gap:4px}}
   </style>
@@ -373,7 +385,7 @@
       <div id="manualKeys">WASD / arrows · Space handbrake<br>C camera · Esc pause · R recover<br>Q / E shift · M sound · F fullscreen<br>Signs · HP hairpin, 2 tight to 5 fast</div>
       <nav id="actions" aria-label="Rally"></nav>
     </section>
-    <div hidden><button id="Play">Play　→</button><button id="choose">Select car　→</button><button id="continue">Set up car　→</button><button id="settings">Settings</button><button id="garageBack">← Back</button></div>
+    <div hidden><button id="Play">Play　→</button><button id="currentStage" aria-pressed="true"></button><button id="setupCar">Setup ↗</button><button id="settings">Settings</button><button id="garageBack">← Back</button></div>
     <style>#menu[inert] button { visibility:hidden }</style>
     <aside id="display"><b class="version"></b><button hidden id="fullscreen" aria-keyshortcuts="F">⛶</button></aside>
     <small id="brand">Loading physics…</small>

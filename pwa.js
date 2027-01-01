@@ -79,7 +79,10 @@ try {
   console.log("installability", errors);
   assert.deepEqual(errors.installabilityErrors, []);
   assert.equal(await p.evaluate(()=>document.activeElement.id),"Play");
-  for(let i=0;i<4;i++)await p.keyboard.press('Enter');
+  await p.keyboard.press('Enter')
+  assert.equal(await p.locator('#menu').getAttribute('data-screen'),'rally')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'start')
+  await p.keyboard.press('Enter')
   await p.locator('#hud').waitFor();
   assert.ok(await p.locator("#update").isHidden());
   await p.evaluate(() => (localStorage.feuerBest = "145"));
@@ -204,7 +207,7 @@ try {
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("SIERRA ROJA"));
   assert.match(await p.locator("#info").innerText(), /SIERRA ROJA/);
   assert.ok((await p.reload()).fromServiceWorker());
-  await p.locator("#Play").tap();await p.locator("#choose").tap()
+  await p.locator("#Play").tap()
   await p.locator("#stage").tap();
   await p.waitForURL(/stage=falke/);
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));
@@ -212,6 +215,11 @@ try {
   await p.waitForURL(/stage=kesselpass/);
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("KESSELPASS"));
   assert.match(await p.locator("#info").innerText(), /KESSELPASS/);
+  await p.goto(url)
+  await p.locator('#Play').tap()
+  assert.match(await p.locator('#currentStage').innerText(),/Kesselpass/i)
+  await p.locator('#garageBack').tap()
+  assert.equal(await p.locator('#menu').getAttribute('data-screen'),'home')
   console.log("offline restart, update and scoped routing passed");
 } finally {
   await browser.close();
