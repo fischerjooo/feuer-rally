@@ -47,3 +47,31 @@ test('legacy traction and lateral scrub follow loaded contact',()=>{
  assert.ok(signals(r,1).load>.8&&signals(r,1).slip>.7)
  assert.equal(signals(r,0).load,0)
 })
+
+test('power, overrun and clutch cuts use signed torque in forward and reverse',()=>{
+ for(const gear of [0,1,4]){
+  const motor={gear,drive:gear?360:-360,rpm:4900}
+  const r={motor,u:gear?17:-6,wheels:[]}
+  assert.equal(signals(r,1).load,.5)
+  motor.drive*=-1
+  assert.equal(signals(r).load,0)
+  assert.equal(signals(r).drag,1)
+  motor.cut=.1
+  assert.equal(signals(r,1).throttle,0)
+  motor.cut=0
+  motor.stalled=true
+  assert.equal(signals(r,1).throttle,0)
+ }
+})
+
+import {motor,transmit} from './motor.js'
+test('audio tracks effective reverse throttle and brake overlap',()=>{
+ const car={motor:motor(),wheels:Array.from({length:4},()=>({omega:0})),damage:0,u:0}
+ for(let i=0;i<90;i++)transmit(car,1/120,0,1,false)
+ const reverse=signals(car,0)
+ assert.equal(reverse.gear,0)
+ assert.equal(reverse.throttle,.45)
+ for(let i=0;i<30;i++)transmit(car,1/120,1,1,false)
+ assert.equal(car.motor.cut,0)
+ assert.equal(signals(car,1).throttle,0)
+})

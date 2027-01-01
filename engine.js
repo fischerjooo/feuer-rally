@@ -52,7 +52,13 @@ export function signals(r,gas=0){
   bump=Math.max(bump,unit(((w.rate||0)-.7)/2.8))
  }
  const rpm=e?e.rpm:950+6000*unit(v/limits[r.gear])
- return {rpm,gear:e?.gear??r.gear,load:unit(e?Math.abs(e.drive||0)/720:gas*traction/6800),
+ const gear=e?.gear??r.gear
+ // Shaft torque reverses sign in reverse gear. Retain compression braking
+ // separately from combustion, including during a full-throttle shift.
+ const shaft=(e?.drive||0)*(gear===0?-1:1)
+ const throttle=e?.cut||e?.stalled?0:unit(e?.throttle??gas)
+ return {rpm,gear,throttle,cut:!!e?.cut,stalled:!!e?.stalled,
+   drag:unit(-shaft/140),load:unit(e?Math.max(0,shaft)/720:gas*traction/6800),
    // Amplitude proxy, normalized near four tyres at 25 m/s in 2 mm.
    side:Math.sqrt(unit(scrubPower/30000)),water:Math.sqrt(unit(waterPower/13000)),speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
 }
@@ -67,6 +73,22 @@ function speech(c,name){
  for(let i=0;i<d.length;i++)d[i]*=.48/peak
  return b
 }
+// Four unequal pressure pulses over two crank revolutions. Sum their
+// Fourier coefficients once and let Web Audio band-limit the oscillators.
+function firing(c,intake){
+ const re=new Float32Array(65),im=new Float32Array(65)
+ const pressure=intake?[1,.82,.96,.89]:[1,.93,.86,.97]
+ for(let k=1;k<re.length;k++){
+  const envelope=(intake?k/12:1)/(1+(k/(intake?19:10))**2)
+  for(let j=0;j<4;j++){
+   const phase=k*(j*Math.PI/2+.004*Math.sin(j*4)+(intake?.19:0))
+   re[k]+=pressure[j]*envelope*Math.sin(phase)
+   im[k]+=pressure[j]*envelope*Math.cos(phase)
+  }
+ }
+ return c.createPeriodicWave(re,im)
+}
+
 // Persistent sources run on the audio clock. Only telemetry targets change.
 export function mixer(c,destination=c.destination){
  const master=c.createGain(),bus=c.createGain(),cache=new Map()
@@ -76,18 +98,22 @@ export function mixer(c,destination=c.destination){
  for(let i=0;i<samples.length;i++)samples[i]=(seed=seed*16807%2147483647)/1073741824-1
  function layer(type,hz,q=.7){
   const n=type?c.createOscillator():c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
-  if(type)n.type=type
+  if(typeof type==="string")n.type=type
+  else if(type){n.setPeriodicWave(type);n.frequency.value=1100/120}
   else {n.buffer=noise;n.loop=true}
   f.type=type?'lowpass':'bandpass';f.frequency.value=hz;f.Q.value=q
   n.connect(f).connect(g).connect(bus);g.gain.value=0;n.start()
-  return (t,volume,pitch,pulse=false,fade=.024)=>{
+  return (t,volume,pitch,pulse=false,fade=.024,cutoff)=>{
+   if(cutoff)f.frequency.setTargetAtTime(cutoff,t,.032)
    if(pulse&&!volume)return
    g.gain.setTargetAtTime(volume,t,pulse?.005:fade)
    if(pulse)g.gain.setTargetAtTime(0,t+.021,.038)
    if(pitch)(type?n.frequency:f.frequency).setTargetAtTime(pitch,t,.018)
   }
  }
- const exhaust=layer('sawtooth',480),intake=layer('triangle',1250),turbo=layer('sine',3600)
+ const exhaust=layer(firing(c,false),480,.92),intake=layer(firing(c,true),1250,1.1)
+ const turbo=layer(null,2600,2.4)
+ let spool=0,previous,lastCabin
  const grit=layer(null,1700),rubber=layer(null,710,3),wash=layer(null,330)
  const knock=layer(null,110),clack=layer(null,830)
  let spray,spraying=false
@@ -98,7 +124,7 @@ export function mixer(c,destination=c.destination){
    lastDetent=t
    clack(t,.075,1340,true)
   },
-  quiet(t){master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
+  quiet(t){spool=0;previous=undefined;turbo(t,0,null,false,.004);master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
    rubber(t,0,800,false,.004)
    if(spraying){spray(t,0,null,false,.004);spraying=false}
    if(voice)voice.stop(t+.03)
@@ -113,10 +139,23 @@ export function mixer(c,destination=c.destination){
    }
    master.gain.setTargetAtTime(.82,t,.012)
    bus.gain.setTargetAtTime((inside===1?.62:1)*(t<until?.39:1),t,.02)
-   const f=Math.max(24,x.rpm/30),on=x.rpm>440?1:0
-   exhaust(t,on*(.082+.11*x.load),f)
-   intake(t,on*(.023+.052*x.load),f*1.5)
-   turbo(t,.014*x.load*unit((x.rpm-2300)/3100),650+8*f)
+   const cycle=Math.max(3,x.rpm/120),on=x.rpm>440&&!x.stalled?1:0
+   const cabin=inside===1,changed=cabin!==lastCabin
+   lastCabin=cabin
+   const demand=on&&!x.cut?(x.throttle??x.load):0
+   const charge=demand*(.54+.46*unit(x.load))
+   const overrun=(1-demand)*(x.drag||0)
+   const fire=x.cut?.022:.083+.169*charge+.047*overrun
+   exhaust(t,on*fire*(cabin?.77:.79),cycle,false,x.cut?.007:.023,
+     changed?(cabin?475:1100):0)
+   intake(t,on*(.022+.099*charge)*(cabin?1.23:.79),cycle,false,.016,
+     changed?(cabin?720:1780):0)
+   // Acoustic turbo proxy only. Stored flow vents on a closed throttle.
+   const dt=previous===undefined?0:Math.max(0,t-previous)
+   previous=t
+   const target=charge*unit((x.rpm-1900)/3000)
+   spool+=(target-spool)*(1-Math.exp(-dt/(target>spool?.34:.12)))
+   turbo(t,.055*spool+.16*Math.max(0,spool-target))
    grit(t,.12*x.grit*x.speed,950+1800*x.speed)
    const side=x.side||0
    rubber(t,(.15*x.slip+.045*side)*(1-.65*x.grit),580+420*x.speed+700*side)

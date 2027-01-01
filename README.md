@@ -1,8 +1,10 @@
-# Feuer Rally · 0.12.57
+# Feuer Rally · 0.12.58
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.57) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.58) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
+
+The engine synthesizes four firing pulses per two revolutions. Listen for the drop in intake sound on lift-off, the brief torque cut on shifts and softer exhaust in Driver view. The turbo hiss estimates stored airflow from engine speed and load. Press M to mute.
 
 On wet Falkengrat, listen for spray as your tyres cross water-filled ruts. The sound follows tyre contact and water resistance, even under braking. Listen for a brighter scrub as loaded tyres slide sideways on wet ground.
 
