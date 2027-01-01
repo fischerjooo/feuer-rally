@@ -40,8 +40,8 @@ try {
  const gas=await p.locator('#gas').boundingBox()
  const cdp=await p.context().newCDPSession(p)
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:gas.x+gas.width/2,y:gas.y+gas.height/2}]})
- await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>10)
- assert.ok(parseInt(await p.locator('#speed').innerText())>0)
+ await p.waitForFunction(()=>document.querySelector('canvas').race.metres>10)
+ assert.ok(await p.evaluate(()=>document.querySelector('canvas').race.speed)>0)
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  const metrics=await p.evaluate(()=>{
    const gl=document.querySelector('canvas').getContext('webgl2')
@@ -79,12 +79,12 @@ try {
  assert.equal(atRest.view,'Driver')
  assert.ok(atRest.changed)
  console.log('Countdown reuse and camera invalidation passed',atRest)
- await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)===0)
+ await p.waitForFunction(()=>document.querySelector('canvas').race.metres===0)
  // Exercise actual browser context loss while steering under throttle.
  await p.keyboard.down('w')
- await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>5)
+ await p.waitForFunction(()=>document.querySelector('canvas').race.metres>5)
  await p.keyboard.down('d')
- const elapsed=async()=>{const [m,s]=(await p.locator('#clock span').textContent()).split(':');return Number(m)*60+Number(s)}
+ const elapsed=()=>p.evaluate(()=>document.querySelector('canvas').race.elapsed)
  const initialTime=await elapsed()
  await p.evaluate(()=>{
    window.loss=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
@@ -110,13 +110,12 @@ try {
  await p.waitForTimeout(300)
  const resumed=await p.evaluate(()=>{
    document.querySelector('#start').click()
-   return document.querySelector('#clock span').textContent
+   return document.querySelector('canvas').race.elapsed
  })
- const [min,sec]=resumed.split(':')
- assert.equal(Number(min)*60+Number(sec),frozen)
+ assert.equal(resumed,frozen)
  assert.ok(await p.locator('#hud').isVisible())
  await p.keyboard.down('w')
- await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>20)
+ await p.waitForFunction(()=>document.querySelector('canvas').race.metres>20)
  await p.keyboard.up('w')
  console.log('WebGL loss, pause, redraw and deliberate resume passed')
  assert.deepEqual(errors,[])

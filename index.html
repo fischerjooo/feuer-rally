@@ -92,27 +92,11 @@
       max-width: 325px;
       text-shadow: 0 1px 4px black;
     }
-    #clock,
-    #note,
-    #speed,
     #msg {
       position: absolute;
       background: var(--ink);
       border-radius: 9px;
       padding: 10px;
-    }
-    #clock {
-      left: 12px;
-      top: 12px;
-      font: 700 18px monospace;
-    }
-    #note {
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      font: italic 900 25px Arial;
-      text-align: center;
-      border-bottom: 4px solid #ffcc59;
     }
     #tools {
       position: absolute;
@@ -132,36 +116,14 @@
     #msg:empty {
       display: none;
     }
-    #speed {
-      bottom: 17px;
-      left: 50%;
-      transform: translateX(-50%);
-      font: italic 900 28px Arial;
-      text-align: center;
-    }
-    #speed b {
-      color: #ffbd49;
-    }
     i {
       display: block;
       height: 4px;
       background: #ff5c2e;
       margin-top: 5px;
     }
-    svg {
-      position: fixed;
-      right: 4vw;
-      top: 12%;
-      width: min(21vw, 230px);
-      height: 40vh;
-      filter: drop-shadow(0 2px 3px #10222a);
-    }
-    body.play svg {
-      height: 23vh;
-      width: 14vw;
-      top: 80px;
-      right: 10px;
-    }
+    
+    
     .pad {
       display: none;
       position: absolute;
@@ -210,29 +172,12 @@
         position: absolute;
         top: 4vh;
       }
-      svg {
-        top: 7%;
-        height: 25vh;
-      }
-      #clock {
-        font-size: 14px;
-        padding: 7px;
-        left: 5px;
-      }
+      
       #tools {
         right: 5px;
         flex-direction: column;
       }
-      #note {
-        font-size: 21px;
-      }
-      body.play svg {
-        top: 178px;
-        height: 16vh;
-      }
-      #speed {
-        bottom: 126px;
-      }
+      
       .pad button {
         padding: 3px;
         width: 19vw; font-size: 16px; padding: 0;
@@ -258,10 +203,6 @@
       }
       #info {
         font-size: 12px;
-      }
-      #speed {
-        font-size: 21px;
-        bottom: 8px;
       }
       .pad button {
         height: 60px;
@@ -298,12 +239,6 @@
         width: 17vw;
         font-size: 13px; padding: 0;
       }
-      #speed {
-        font-size: 22px;
-      }
-      #note {
-        font-size: 16px;
-      }
     }
     @media (max-width: 380px) {
       .pad button {
@@ -311,64 +246,36 @@
         width: 17vw;
         font-size: 13px; padding: 0;
       }
-      #speed {
-        bottom: 20px;
-        width: 23vw;
-        font-size: 20px;
-        padding: 6px;
-      }
-      #speed small {
-        display: block;
-        font-size: 10px;
-      }
     }
     @media (max-height: 480px) {
-      body.play svg {
-        height: 34vh;
-        top: 64px;
-        right: 12px;
-        background: #12242d99;
-        border-radius: 9px;
-      }
-      #note {
-        font-size: 18px;
-      }
+      
       #tools button {
         padding: 4px;
       }
     }
-    #note.ease,#note span.EASE{background:#085751;color:white;border-color:#84ffdb;font-size:16px}
-    #note.slow{background:#8e2618;color:white;border-color:#ffba69;font-size:16px}
-    #note{font-size:clamp(16px,3.5vw,21px);white-space:nowrap}
-    #note span.BRAKE{background:#942812;color:white;border-radius:4px;padding:1px 3px}
-    @media(max-width:420px){#note{padding:6px;font-size:15px} #note small span{font-size:13px}}
-    #note span {
-      color: #ffca59;
-      font-size: 16px;
-    }
-    @media (max-height:480px){body.play svg{left:10px;right:auto;top:78px;height:31vh;width:12vw} #speed{padding:4px;font-size:18px} #msg{top:30%}}
-  body[data-controller] .pad,body[data-controller] #keys{display:none}
+    @media(max-width:420px){}
+    @media (max-height:480px){ #msg{top:30%}}
+  body[data-controller] #tools,body[data-controller] .pad,body[data-controller] #keys{display:none}
     @media(max-height:420px){body[data-controller] #padHelp{font-size:11px}#menu{overflow:auto;justify-content:safe center}}
     #menu button:focus{outline:3px solid #ffd66a;outline-offset:1px}
     #padHelp,#padBack,#menu:has(#restart:not([hidden])) #padDrive,#menu:has(#restart:not([hidden])) #padPause{display:none}
     #menu:has(#restart:not([hidden])) #padBack{display:inline}
     body[data-controller] #padHelp{display:block;font-size:12px}
     #slide{line-height:1; font-size:clamp(11px,2vw,15px);padding:0}
+    @media(max-width:380px) and (min-height:520px){#slide{width:72px;bottom:102px;height:44px}}
     #view{font-size:12px;padding-inline:5px}
-  #speed{left:auto;right:12px;transform:none;bottom:18px;width:auto;border-right:3px solid var(--fire);font-variant-numeric:tabular-nums}
     @media(pointer:coarse),(max-width:700px){
-      body:not([data-controller]) #speed{top:66px;bottom:auto;right:8px;padding:6px;font-size:18px}
-      body.play svg{left:8px;right:auto;top:85px;width:12vw;height:26vh}
+      
+      
     }
     @media(max-width:600px){
       #tools{flex-direction:row;top:76px}
-      body:not([data-controller]) #speed{top:128px}
-      #speed small{display:inline}
+      
       #msg{top:33%}
     }
     @media(max-height:480px){
       #tools{top:8px}
-      @media(pointer:coarse),(max-width:700px){body:not([data-controller]) #speed{top:58px}}
+      @media(pointer:coarse),(max-width:700px){}
       #msg{top:30%}
       body[data-controller] #brand{display:none}
     }
@@ -381,7 +288,6 @@
     @media(max-height:480px){body.play #update{bottom:8px}body:not(.play) #update{max-width:130px;font-size:12px}}
     #display{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px}
     .version{background:#10252ceb;color:white;border-radius:5px;padding:3px 5px;font:bold 12px monospace;letter-spacing:0}
-    #clock .version{display:block;font-size:11px;color:#ffdb79;padding:1px 0 0;background:none}
     #fullscreen{font-size:23px;padding:4px}
     @media(max-width:540px){#display{flex-direction:column-reverse}}
   #msg{position:static;transform:none;background:none;padding:4px 0 0;max-width:104px;text-align:left;font:bold 13px/1.15 Arial}
@@ -389,39 +295,26 @@
     #menu{touch-action:pan-y;overflow:auto;justify-content:safe center}
     @media(max-width:600px){#brand,h1{position:static}h1{font-size:clamp(32px,7vh,60px);margin:0}#menu{gap:7px}#menu>*{flex-shrink:0}}
     #info strong{color:#ffda7b}
-    @media(max-width:540px){#menu{padding-bottom:80px}#clock{padding:5px;font-size:14px;left:5px}#msg{max-width:75px}#note{left:56%}}
+    @media(max-width:540px){#menu{padding-bottom:80px}#msg{max-width:75px}}
     @media(max-height:420px){#menu{padding-bottom:8px}#menu>div:has(#stage){padding-right:48px}#msg{font-size:12px}}
     #paddles{left:12px;bottom:calc(max(14px, env(safe-area-inset-bottom)) + 86px)}
     #paddles button{height:46px;font-size:24px;padding:0}
     @media(max-height:480px){#paddles{bottom:calc(max(14px, env(safe-area-inset-bottom)) + 66px)}}
     @media(max-width:600px){#paddles{left:5px}}
     #shiftStatus{display:block;font:800 14px/1.3 Arial;background:#ffcc59;color:#161616;border-radius:3px}
-    #speed:has(#shiftStatus:not(:empty)) b{color:#ffcc59;background:none}
-    #speed:has(#shiftStatus:not(:empty)) b::after{content:none}
-    #speed b[data-signal=up]{color:#111;background:#ffb33c}
-    #speed b[data-signal=up]::after{content:"↑"}
-    #speed b[data-signal=cut]{color:white;box-shadow:inset 0 -3px #fff}
+    #msg,#shiftStatus{position:absolute;left:12px;top:12px;transform:none;max-width:55%;background:var(--ink);color:#ffde84;padding:6px 9px;font:bold 14px Arial;border-radius:5px}
+    #shiftStatus{top:52px}
+    #shiftStatus:empty{display:none}
   </style>
   <canvas></canvas>
-  <svg id="map">
-    <path
-      fill="none"
-      stroke="#fff1cc"
-      stroke-width="17"
-      stroke-linejoin="round"
-    />
-    <g fill="#ffcc52"></g>
-    <circle id="dot" r="27" fill="#ff4519" stroke="white" stroke-width="9" />
-  </svg>
   <div id="hud" hidden>
-    <div id="clock"><span></span><br><small></small><b class="version"></b><div id="msg" role="status"></div></div>
-    <div id="note"></div>
+    <div id="msg" role="status"></div>
+    <strong id="shiftStatus" role="status" aria-atomic="true"></strong>
     <div id="tools">
       <button id="view" aria-label="Switch camera">CAM</button
       ><button id="pause" aria-label="Pause">Ⅱ</button>
     </div>
 
-    <div id="speed"><b></b> <span></span> <small>km/h</small><i></i><strong id="shiftStatus" role="status" aria-atomic="true"></strong></div>
     <div class="pad" id="paddles" hidden><button value="-1" aria-label="Shift down" aria-keyshortcuts="Q">−</button><button value="1" aria-label="Shift up" aria-keyshortcuts="E">+</button></div>
     <div class="pad" id="turn">
       <button data-key="ArrowLeft" aria-label="Steer left">❮</button

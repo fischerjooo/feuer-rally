@@ -1,3 +1,4 @@
+import {boards,routeScreen} from './navigator.js'
 import {meadow} from "./meadow.js"
 import {treeline,skerry} from './groves.js'
 import {valleyFloor} from "./valleyFloor.js"
@@ -930,6 +931,14 @@ export function scene(canvas) {
   const glass=falke&&rain&&!minutes&&!matchMedia('(prefers-reduced-motion: reduce)').matches?windshield(car,lean):null
   const gauges=cluster(car)
   const animate=crew(car,wheel)
+  const guide=boards(world,at),navigation=routeScreen(car)
+  const screen=car.userData.instrument.material
+  const rear=new T.Mesh(new T.PlaneGeometry(.78,.288).translate(0,.616,2.144),screen)
+  car.userData.attachPanel(rear.geometry)
+  const hood=new T.Mesh(new T.PlaneGeometry(.165,.071),screen)
+  hood.position.set(.135,1.057,-1.302);hood.rotation.x=-.24
+  rear.name='Tailgate';hood.name='Bonnet'
+  car.add(rear,hood)
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
@@ -995,6 +1004,10 @@ export function scene(canvas) {
     needles[1].rotation.z=speedAngle(r.u)
     wheel.rotation.z = -(r.steering?rackRatio:4) * r.steer;
     animate(r,inside===1)
+    rear.visible=inside===0
+    hood.visible=inside===2
+    navigation(r.s,inside===1)
+    guide(r.s)
     car.userData.deform(r.crash?.panels??r.dent, r.damage);
     car.position.set(r.x, height, -r.y);
     car.rotation.set(pitch, -r.a, roll, "YXZ");

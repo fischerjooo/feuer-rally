@@ -1,8 +1,10 @@
-# Feuer Rally · 0.12.63
+# Feuer Rally · 0.13.0
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.12.63) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.13.0) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
+Read speed in km/h and the amber gear on the rear panel in Chase, the dash in Driver or the bonnet pod in Hood. The small Driver navigator shows the next stretch of road and stage progress. Roadside arrows mark upcoming bends. HP means hairpin, 2 is tight and 5 is fast. Listen for the co-driver as you approach. Check splits and total time at the finish.
+
 
 The engine synthesizes four firing pulses per two revolutions. Listen for the drop in intake sound on lift-off, the brief torque cut on shifts and softer exhaust in Driver view. The turbo hiss estimates stored airflow from engine speed and load. Press M to mute.
 
@@ -43,7 +45,7 @@ Before starting, cycle **Rear diff** from Stock to Loose or Tight. Loose helps t
 
 Pull the handbrake to disconnect rear drive while keeping power at the front. Rear drive returns progressively over 150 ms after release. Tire grip and weight transfer determine when the rear wheels lock.
 
-Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message by the gear explains a blocked paddle request. Overrev risk means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Touch pedals return on disconnect.
+Hold the brake after stopping to reverse. Release the handbrake first. Recovery costs five seconds. Select manual gears or ABS before a run. A brief amber message explains a blocked paddle request. Overrev risk means slow down before retrying. Use the D-pad or stick to move through menus, A to confirm and B to go back. Press a controller button with the page focused to expose the device to the browser. Camera and pause buttons return with the touch pedals on disconnect.
 
 On Android Chrome open the play link, then choose **Install app** or **Add to Home screen**. Allow one successful online load before playing offline. Choose **Update now** (U on keyboard or D-pad Up while driving) to reload immediately, even during a run. An unfinished time is discarded. Completed records, settings and stage selection stay intact. For a single-file download, open Feuer-Rally.html in a WebAssembly and WebGL 2 capable browser. Installation and automatic updates require the hosted game.
 
@@ -51,7 +53,7 @@ On Android Chrome open the play link, then choose **Install app** or **Add to Ho
 
 Use Node 22. Run `npm ci`, `npx playwright install --with-deps chromium --only-shell`, then `npm run verify`. For development, `npm run build` creates the standalone file and the Pages directory. Serve `site/` from localhost, for example with `python3 -m http.server 8080 -d site`. Commit source, tests and reviewed gallery stills. CI packages the generated HTML and site archive from the tested revision.
 
-The physics coefficients are approximations. Graphics adjust automatically toward 60 FPS. The game lowers scene resolution, distant vegetation detail and particle emission under sustained load, then raises them when performance recovers. After sustained stable frame pacing on high-density screens, Auto can try 1.30× scale and 198 m of roadside detail within a 950,000-pixel cap. If pacing stays stable for another eight seconds after cooldown, level 8 fills out the nearest verge with grass and low scrub at the same resolution. It backs off under load. The HUD stays at screen resolution. Run `npm run benchmark` for the [rendering comparison](QUALITY.md#01234--automatic-graphics). Large startup allocations and slow software graphics can cause frame stalls. Real Android, Razer hardware and sustained 60 FPS remain unverified. Records are local and unranked.
+The physics coefficients are approximations. Graphics adjust automatically toward 60 FPS. The game lowers scene resolution, distant vegetation detail and particle emission under sustained load, then raises them when performance recovers. After sustained stable frame pacing on high-density screens, Auto can try 1.30× scale and 198 m of roadside detail within a 950,000-pixel cap. If pacing stays stable for another eight seconds after cooldown, level 8 fills out the nearest verge with grass and low scrub at the same resolution. It backs off under load. Touch controls stay at screen resolution. Run `npm run benchmark` for the [rendering comparison](QUALITY.md#01234--automatic-graphics). Large startup allocations and slow software graphics can cause frame stalls. Real Android, Razer hardware and sustained 60 FPS remain unverified. Records are local and unranked.
 
 ### Open verges
 

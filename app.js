@@ -1,6 +1,6 @@
 import {DriverLook} from "./camera.js"
 import {escapeHint} from './escape66.js'
-import {requestGear,lamp} from './sequential.js'
+import {requestGear} from './sequential.js'
 import {budget} from './clock.js'
 import {bestTime,finishTime} from './records.js'
 import { version } from "./package.json";
@@ -11,12 +11,8 @@ import {
   falke,
   lake,
   sierra,
-  road,
   point,
-  splits,
-  pace,
   finish,
-  limits,
 } from "./stage.js";
 import { scene } from "./view.js";
 import {rearPacks} from "./diff.js";
@@ -142,26 +138,6 @@ const time = (t) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ":" +
   ((Math.round(t * 100) % 6000) / 100).toFixed(2).padStart(5, "0");
-$("#map").setAttribute(
-  "viewBox",
-  falke ? "-100 -1600 2940 1750" : sierra
-    ? "-905 -1300 1320 1360"
-    : lake
-      ? "-205 -2220 320 2280"
-      : "-180 -1390 710 1450",
-);
-$("path").setAttribute(
-  "d",
-  "M" +
-    road
-      .slice(0, finish + 1)
-      .filter((p) => p.s % 4 === 0)
-      .map((p) => p.x + " " + -p.y)
-      .join("L"),
-);
-$("g").innerHTML = splits
-  .map((i) => '<circle r="23" cx="' + road[i].x + '" cy="' + -road[i].y + '"/>')
-  .join("");
 const look=new DriverLook(), reducedLook=matchMedia("(prefers-reduced-motion: reduce)")
 let pad = {},
   padChoice;
@@ -333,7 +309,7 @@ function start(fresh) {
     previousRun?.dispose();
     draw.cleanBody()
     prepareReset(r); // Immediate Start can beat the deferred menu task.
-    blocked=escapeCue(null); backing=false; call = null;
+    blocked=escapeCue(null); backing=false;
     count = 360;
     ttl = 0;
   }
@@ -387,7 +363,7 @@ $("#recover").onclick = () => {
     }
     draw.resetCamera()
     recover()
-    blocked=escapeCue(null); backing=false; call = null;
+    blocked=escapeCue(null); backing=false;
     say("Recovered +5 s");
     start(false)
   }
@@ -486,68 +462,23 @@ for(const button of document.querySelectorAll("[data-key]")){
     if(![...touches.values()].includes(button))button.classList.remove("down")
   }
 }
-const clock = $("#clock span"),
-  metres = $("#clock small"),
-  gear = $("#speed b"),
-  speed = $("#speed span"),
-  rev = $("#speed i"),
-  note = $("#note"),
-  msg = $("#msg");
-let lastNote, call, backing=false, blocked=false;
+const msg=$("#msg")
+let backing=false,blocked=false
+// Read-only race instrumentation for qualification without a second display.
+Object.defineProperty($("canvas"),"race",{get:()=>({
+  elapsed:r.time+r.penalty+stalled,metres:Math.floor(r.s),
+  gear:r.motor?.reverse?"R":String(r.gear),speed:Math.round(Math.abs(r.u)*3.6),inside
+})})
 const escapeCue=escapeHint()
-const arrow = (n) => (n.dir === "R" ? "↱" : "↰") + n.grade;
 function label(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 function render(dt,timestamp) {
   const brake = +!!(held("ArrowDown") || held("KeyS")) || pad.brake || 0;
-  const p = point(r.s),
-    {
-      current: n,
-      linked,
-      action,
-      hazard,
-    } = backing ? {} : (call = pace(r.s, r.u, call, {
-      brake,
-      ax: r.ax,
-      held: r.pedalTime,
-      time: r.time,
-    }));
+  const p = point(r.s)
   r.manual=manual
   if(inside===1 && mode==="play") look.update(pad,dt,reducedLook.matches)
   draw(r, inside, dt, brake, count > 0,timestamp,look);
-  note.classList.toggle("ease", action === "EASE" && !linked);
-  $("#dot").setAttribute("cx", p.x);
-  $("#dot").setAttribute("cy", -p.y);
-  label(clock, time(r.time + r.penalty + stalled));
-  label(metres, Math.floor(r.s) + " m");
-  label(gear, (r.motor?r.motor.reverse:r.u < -0.1) ? "R" : String(r.gear));
-  const signal=lamp(r)
-  if(gear.dataset.signal!==signal)gear.dataset.signal=signal
-  label(speed, String(Math.round(Math.abs(r.u) * 3.6)));
-  rev.style.width = Math.min(100, (r.motor?r.motor.rpm/7450:r.u / limits[r.gear]) * 100) + "%";
-  note.classList.toggle("slow", action === "BRAKE" && !linked);
-  const extra = action && !linked ? action : hazard || "";
-  const detail = linked
-    ? '<span class="' +
-      action +
-      '">› ' +
-      arrow(linked) +
-      " " +
-      action +
-      "</span>"
-    : n && n.start > r.s
-      ? Math.ceil(n.start - r.s) + " m"
-      : "TURN";
-  note.hidden=backing||blocked;
-  const cue = backing||blocked ? "" : n
-    ? arrow(n) +
-      (extra ? " " + extra : "") +
-      "<br><small>" +
-      detail +
-      "</small>"
-    : "FINISH<br>" + Math.ceil(finish - r.s) + " m";
-  if (cue !== lastNote) note.innerHTML = lastNote = cue;
   label(
     msg,
     String(
@@ -609,11 +540,8 @@ function advance(now){
     blocked=escapeCue(r,input,1/120)
     draw.observe(r,1/120,blocked)
     backing=draw.backing()
-    if(backing)call=null
     sample(r,input.gas,backing)
     for(let i=len;i<r.times.length;i++)r.times[i]+=stalled
-    if (r.times.length > len)
-      say("Split " + (len + 1) + " ・ " + time(r.times[len]));
     if (r.times.length === 3) {
       mode = "finish";
       forgetPad() // Relatch the finish-frame input before any menu dispatch.
@@ -707,7 +635,6 @@ $("canvas").addEventListener("webglcontextlost", event=>{
   event.preventDefault()
   graphicsLost=true
   pause(event)
-  label(clock, time(r.time + r.penalty + stalled))
   clear()
   pad={}
   for(const id of ["#start","#restart","#recover"])$(id).disabled=true

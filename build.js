@@ -66,7 +66,7 @@ emit(
 <link rel="icon" href="./192.png">
 <style>
 #tools { margin-right:env(safe-area-inset-right) }
-#turn,#clock { margin-left:env(safe-area-inset-left) }
+#turn { margin-left:env(safe-area-inset-left) }
 #pedals { margin-right:env(safe-area-inset-right) }
 `,
   ),

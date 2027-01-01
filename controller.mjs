@@ -103,11 +103,12 @@ try {
   await tap(0);
   assert.ok(await visible("#hud"));
   assert.ok(!(await visible("#gas")));
+  assert.ok(!await visible("#pause") && !await visible("#view"))
   await press(7, 0.74);
   console.log("Gamepad start",await p.evaluate(()=>window.testCtx?.state));if(await p.evaluate(()=>window.testCtx?.state==="suspended")){await p.keyboard.press("Shift");await p.waitForFunction(()=>window.testCtx.state==="running");console.log("Gesture unlock passed")}
   await p.waitForFunction(
     () =>
-      parseInt(document.querySelector("#clock").innerText.split("\n")[1]) > 0,
+      document.querySelector('canvas').race.metres > 0,
     null,
     { timeout: 30000 },
   );
@@ -115,7 +116,7 @@ try {
   // Exercise both layouts through the packaged game. Release the throttle
   // while sweeping so menu actions and camera cycling stay independent.
   await tap(3)
-  assert.equal(await p.locator("#view").innerText().then(s=>s.toLowerCase()),"driver")
+  assert.equal(await p.locator("#view").textContent().then(s=>s.toLowerCase()),"driver")
   for(const layout of ["raw","standard"]){
     await p.evaluate(layout=>{
       sim.mapping=layout==="raw"?"":"standard"
@@ -130,7 +131,7 @@ try {
     }
   }
   await tap(3)
-  assert.match(await p.locator("#view").innerText(),/hood/i)
+  assert.match(await p.locator("#view").textContent(),/hood/i)
   await tap(3)
   await p.evaluate(()=>{sim.mapping=""})
   await frames()
@@ -183,13 +184,13 @@ try {
   await frames();
   assert.ok(!(await visible("#gas")));
   await tap(3);
-  assert.equal(await p.locator("#view").innerText(), "Driver");
+  assert.equal(await p.locator("#view").textContent(), "Driver");
   await tap(3);
   await tap(3);
   await press(7, 0.75);
   await p.waitForFunction(
     () =>
-      parseInt(document.querySelector("#clock").innerText.split("\n")[1]) > 0,
+      document.querySelector('canvas').race.metres > 0,
     null,
     { timeout: 30000 },
   );
@@ -206,21 +207,29 @@ try {
   await frames();
   assert.ok(!(await visible("#gas")));
   for (const method of ["pad", "key", "touch"]) {
+    if(method==="touch"){
+      await p.evaluate(()=>window.device=null)
+      await frames()
+    }
+    assert.equal(await visible("#view"),method==="touch")
+    assert.equal(await visible("#pause"),method==="touch")
     for (const label of ["Driver", "Hood", "CAM"]) {
       if (method === "pad") await tap(3);
       else if (method === "key") await p.keyboard.press("c");
       else await p.locator("#view").tap();
-      assert.equal(await p.locator("#view").innerText(), label);
+      assert.equal(await p.locator("#view").textContent(), label);
     }
   }
+  await p.evaluate(()=>window.device=sim)
+  await frames()
   await tap(9);
   await tap(2);
   await tap(8);
   await tap(5);
   // The sequential clutch ignores a paddle during the start countdown.
-  assert.match(await p.locator("#speed").innerText(), /^1 /);
+  assert.equal(await p.evaluate(()=>document.querySelector('canvas').race.gear),'1');
   await press(7,.72);
-  await p.waitForFunction(()=>parseInt(document.querySelector('#clock small').innerText)>4);
+  await p.waitForFunction(()=>document.querySelector('canvas').race.metres>4);
   // Both edges can arrive in one poll after a long frame.
   await p.evaluate(() => {
     for (const i of [1, 5]) sim.buttons[i] = { pressed: true, value: 1 };
@@ -229,29 +238,29 @@ try {
   await p.evaluate(() => {
     for (const i of [1, 5]) sim.buttons[i] = { pressed: false, value: 0 };
   });
-  await p.waitForFunction(()=>/^2 /.test(document.querySelector('#speed').innerText));
-  assert.match(await p.locator("#speed").innerText(), /^2 /);
+  await p.waitForFunction(()=>document.querySelector('canvas').race.gear==='2');
+  assert.equal(await p.evaluate(()=>document.querySelector('canvas').race.gear),'2');
   await press(3);
   await frames();
-  assert.equal(await p.locator("#view").innerText(), "Driver");
+  assert.equal(await p.locator("#view").textContent(), "Driver");
   await press(3, 0);
   await press(7, 0.47);
   await p.waitForTimeout(5200);
   await frames();
   assert.ok(
-    parseFloat((await p.locator("#clock").innerText()).split("\n")[1]) > 0,
+    await p.evaluate(()=>document.querySelector('canvas').race.metres) > 0,
   );
   await p.evaluate(() => (sim.axes[0] = 0.6));
   await press(1);
   await press(6, 0.35);
   await tap(3);
-  assert.equal(await p.locator("#view").innerText(), "Hood");
+  assert.equal(await p.locator("#view").textContent(), "Hood");
   await p.screenshot({ path: "/tmp/frpad.jpg" });
   await p.evaluate(() => (window.device = null));
   await frames();
   assert.ok(await visible("#gas"));
   await p.locator("#view").tap();
-  assert.equal(await p.locator("#view").innerText(), "CAM");
+  assert.equal(await p.locator("#view").textContent(), "CAM");
   await p.evaluate(() => window.dispatchEvent(new Event("blur")));
   await frames();
   assert.ok(await visible("#start"));

@@ -360,9 +360,11 @@ export function vehicle(cloud=false) {
     box(side*.662,.405,2.115,.193,.037,.018,black)
     for(let i=0;i<3;i++)box(side*(.17+.104*i),.237,2.049,.018,.119,.171,black)
   }
-  box(0,.607,2.039,.516,.137,.018,black)
-  box(0,.607,2.055,.482,.108,.01,amber)
-  for(let j=0;j<7;j++)box((j-3)*.056,.607,2.063,.027,.062,.01,black)
+  // Body-mounted race display and hood telemetry pod.
+  box(0,.616,2.094,.806,.31,.094,black)
+  box(.135,1.051,-1.326,.174,.079,.046,black,-.24)
+  box(.135,.969,-1.34,.05,.15,.036,black)
+  box(-.134,.96,-.39,.14,.225,.04,black,-.26)
   box(0,.763,2.069,.096,.039,.013,alloy)
   box(0,.763,2.081,.063,.022,.01,red)
   for (let j = 0; j < 2; j++)
@@ -445,6 +447,7 @@ export function vehicle(cloud=false) {
   const lamp=new T.Mesh(mergeGeometries(lenses),new T.MeshBasicMaterial())
   lamps.push(lamp)
   chassis.add(lamp)
+  chassis.userData.attachPanel=g=>fittings.push([g,g.attributes.position.array.slice()])
   const fittings=[glass,lamp].map(o=>[o.geometry,o.geometry.attributes.position.array.slice()])
   chassis.userData.brakes=on=>lamp.material.color.set(on?0xff5529:0x761215)
   exterior=false // Keep harnesses, instruments and rear badge legible.
