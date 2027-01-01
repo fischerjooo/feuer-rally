@@ -105,6 +105,8 @@ export function vehicle(cloud=false) {
     glassBase=saloon||coupe?1.098:compact?1.065:.879,
     hatchWidth=saloon||coupe?.684:.727,
     flare = compact?.093:club?.084:coupe?.079:cross?.065:.087;
+  const rise=club?.193:coupe?.172:compact?.159:sedan?.147:.182
+  const spread=saloon?.132:.108
   const top = (z) =>
     z < -0.72
       ? 0.867 + (z + 0.72) * 0.148
@@ -174,7 +176,7 @@ export function vehicle(cloud=false) {
         clamp((0.59 - Math.abs(Math.abs(z - 0.115) - 1.275)) / 0.19) * flare;
       const front = z <= -.71;
       const lip = front ? Math.max(top(z), y + .016,
-        1.066 - .80 * (z + 1.16) ** 2) : Math.max(top(z), y + .026, 1.079 - .59*(z-1.39)**2);
+        1.066 - (club||coupe?.62:.68) * (z + 1.16) ** 2) : Math.max(top(z), y + .026, 1.079 - (saloon?.39:.51)*(z-1.39)**2);
       const points = [
         [s * (x + shoulder * 0.56), y, z],
         [s * (x + 0.004 + shoulder), mix(y, lip, club?.24:.16), z],
@@ -186,6 +188,27 @@ export function vehicle(cloud=false) {
       if (front && nose.at(-1)?.[2] !== z) nose.push(points[4]);
       if (lastRow) {
         for (let l = 0; l < 4; l++){
+          if(l===1 && z===-1.88){
+            // Cut the brake duct into the bumper return. Fold the lip in
+            // around the opening and place the grille inside the reveal.
+            const panel=(u,v)=>interp(interp(lastRow[1],lastRow[2],v),interp(points[1],points[2],v),u)
+            const lo=saloon?.10:.18,hi=saloon?.68:.6
+            const corners=[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>panel(u,v))
+            const edge=[panel(.12,lo),panel(.86,lo),panel(.73,hi),panel(.09,hi)]
+            const inlet=edge.map((p,j)=>{const q=interp(p,edge[(j+2)%4],.08);q[0]-=s*.026;return q})
+            for(let j=0;j<4;j++){
+              const k=(j+1)%4
+              quad(corners[j],corners[k],edge[k],edge[j],j===0&&coupe?gold:white)
+              quad(edge[j],edge[k],inlet[k],inlet[j],j===0?alloy:0x343943)
+            }
+            let a=inlet[0],b=inlet[1]
+            for(const t of [.31,.37,.64,.70,1]){
+              const d=interp(inlet[0],inlet[3],t),c=interp(inlet[1],inlet[2],t)
+              quad(a,b,c,d,t===.37||t===.70?0x66707a:black)
+              a=d;b=c
+            }
+            continue
+          }
           if(l===1 && z===.62 && lastRow[0][2]===-.7){
             // Split the actual skin at the livery seams, with no floating decals.
             let a=lastRow[1],b=points[1]
@@ -225,7 +248,7 @@ export function vehicle(cloud=false) {
             points[l],
             points[l + 1],
             lastRow[l + 1],
-            [black,white,inarch?0xb4ae9e:white,inarch?0x35383c:white][l],
+            [black,white,white,white][l],
           );
         }
         let a = lastRow[0],
@@ -400,8 +423,8 @@ export function vehicle(cloud=false) {
       // Separate main plane and high trailing blade.
       box(s*.576,1.184,1.861,.055,.312,.112,white,-.24)
       box(s*.839,1.32,1.903,.032,.214,.325,gold,-.09)
-      box(s*.806,.236,-1.975,.066,.131,.249,black)
-      box(s*.434,.167,-2.006,.866,.044,.194,black)
+      box(s*.779,.236,-1.975,.066,.131,.249,black)
+      box(s*.407,.167,-2.006,.812,.044,.194,black)
     }else if(saloon){
       const h=cross?.372:.205
       box(s*(cross?.669:.501),1.045+h/2,1.869,.063,h+.044,.13,white,-.21)
@@ -424,7 +447,7 @@ export function vehicle(cloud=false) {
     function skin(x, edge) {
       const [, rim, z] = edge;
       const t = (z + 2.06) / 1.35;
-      const crown = .688 + .246 * t + .162 * sin(Math.PI * t);
+      const crown = .688 + .246 * t + .15 * sin(Math.PI * t);
       const fold = clamp((x - .16) / .52);
       const y = mix(crown, rim, fold * fold * (3 - 2 * fold));
       return [s * x, y, z];
@@ -481,7 +504,7 @@ export function vehicle(cloud=false) {
       [.165,.775,2.06], [.21,.775,2.085,[black,black,black]],
       [.28,.775,2.06,[white,red,white]], [.47,.775,2.079,[black,cross||compact?white:black,white]],
       [.523,.775,2.081,[white,white,white]], [.553,.775,2.074,[black,black,black]],
-      [.638,.775,2.068,[black,club?black:0xffdf9e,black]], [.672,.775,2.06,[white,white,white]]
+      [.638,.775,2.068,[black,club?black:0xd9dfdf,black]], [.672,.775,2.06,[white,white,white]]
     ]){
       const row=[[0,y,-depth],[side*(.31+.11*(.64-y)),y,-depth],
                  [side*.708,y+.018,-2.061],[side*width,y,-2.06]]
@@ -502,7 +525,21 @@ export function vehicle(cloud=false) {
     for(const side of [-1,1])box(.422*side,.386,-2.103,.031,.251,.018,white,0,side*.22)
   }
   for(const side of [-1,1]){
+    // Return the outer edges of the cooling aperture into a recessed core.
+    if(!cross){
+    const corner=side*.348
+    quad([corner,.267,-2.103],[corner,.476,-2.103],[side*.323,.45,-2.08],[side*.323,.289,-2.08],0x202633)
+    for(const [y,h,tone] of [[.267,.289,0x4c5055],[.476,.45,black]]){
+      quad([0,y,-2.103],[corner,y,-2.103],[side*.323,h,-2.08],[0,h,-2.08],tone)
+    }
+    }
     box(side*.425,.37,-2.083,.025,.172,.032,white)
+    if(sedan){
+      // Clear lens ribs, dark internal dividers and a top brow.
+      for(const x of [.393,.56,.665])
+        box(side*x,.595,-2.076,.012,.082,.009,0x37404a)
+      box(side*.518,.641,-2.074,.396,.012,.01,black)
+    }
     box(side*.739,.581,-2.068,.045,.052,.018,0xff8921)
     box(side*.553,.237,-2.075,.33,.018,.024,black)
     if(!sedan&&!cross){
@@ -801,12 +838,13 @@ export function vehicle(cloud=false) {
     if(club||sedan){
       for(const x of (club?[.412,.613]:[.57])){
         const y=club?.594:.368,r=club?.087:.104
-        add(new T.CylinderGeometry(r,r,.045,16).rotateX(Math.PI/2).translate(s*x,y,-2.065),black)
-        add(new T.CircleGeometry(r*.81,16).rotateY(Math.PI).translate(s*x,y,-2.089),0xfff6e0)
+        const ratio=(1+spread)/(1+rise/.475)
+        add(new T.CylinderGeometry(r,r,.045,16).rotateX(Math.PI/2).scale(1,ratio,1).translate(s*x,y,-2.065),black)
+        add(new T.CircleGeometry(r*.81,16).rotateY(Math.PI).scale(1,ratio,1).translate(s*x,y,-2.089),0xfff6e0)
       }
     }else{
-      box(s*.512,.593,-2.073,.365,.103,.029,black)
-      box(s*.514,.594,-2.089,compact?.256:.338,cross?.044:.072,.004,compact?0xffd05c:0xfff6e0)
+      box(s*.512,.593,-2.072,.375,.106,.029,black)
+      box(s*.514,.594,-2.088,compact?.256:.338,cross?.044:.072,.004,compact?0xffd05c:0xfff6e0)
       if(cross)box(s*.536,.369,-2.077,.208,.101,.022,black)
     }
     box(s*.335,.176,-1.37,.085,.018,.8,black);
@@ -815,6 +853,39 @@ export function vehicle(cloud=false) {
   const cutoff=g=>{g.computeBoundingBox();return g.boundingBox.min.z}
   const ordered=rigid.map(g=>[g,cutoff(g)]).sort((a,b)=>a[1]-b[1])
   const shell = new T.Mesh(mergeGeometries(ordered.map(([g])=>g)), material);
+  // Form the forward clip as one pressing. Carry the lamp carriers, grille
+  // and painted seams together. The rearward blend ends ahead of the struts.
+  const skinPosition=shell.geometry.attributes.position
+  for(let i=0;i<skinPosition.count;i++){
+    const z=skinPosition.getZ(i)
+    if(z>=-1.58)continue
+    const x=skinPosition.getX(i),y=skinPosition.getY(i)
+    const u=clamp((-z-1.58)/.48), t=u*u*(3-2*u)
+    const inset=clamp((-z-1.665)/.395)
+    skinPosition.setXYZ(i,x*(1+inset*spread),
+      y+rise*t*clamp((y-.195)/.475),
+      z+.048*inset*x*x)
+  }
+  // Share the normal at each diagonal of the pressed panels. Keep the
+  // perimeter creases and the smooth normals on round mechanical parts.
+  let first=0
+  const normal=shell.geometry.attributes.normal
+  const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3()
+  const facet=(i,out)=>T.Triangle.getNormal(a.fromBufferAttribute(skinPosition,i),
+    b.fromBufferAttribute(skinPosition,i+1),c.fromBufferAttribute(skinPosition,i+2),out)
+  const u=new T.Vector3(),v=new T.Vector3(),middle=new T.Vector3()
+  for(const [g] of ordered){
+    const count=g.attributes.position.count
+    if(count===6 && g.type==='BufferGeometry'){
+      middle.addVectors(facet(first,u),facet(first+3,v)).normalize()
+      if(u.dot(v)>.48){
+        for(const j of [0,2,3,4])normal.setXYZ(first+j,middle.x,middle.y,middle.z)
+        normal.setXYZ(first+1,u.x,u.y,u.z)
+        normal.setXYZ(first+5,v.x,v.y,v.z)
+      }
+    }
+    first+=count
+  }
   fitTail(shell.geometry)
   const limits=[Infinity,.48,-.65].map(z=>ordered.reduce((n,[g,start])=>n+(start<z?g.attributes.position.count:0),0))
   chassis.userData.cutaway=view=>{

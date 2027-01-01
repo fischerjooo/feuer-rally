@@ -524,3 +524,18 @@ The catalogue loads one vehicle per document. The in-stage Cam action, controlle
 These original models share cockpit hardware, tyre radius and track. Individual rear axle positions match the fitted wheel openings, steering geometry and chassis lengths. Each uses a synthetic mass distribution, inertia estimate, torque curve, transmission, centre and axle differential tune, tyre response and spring/damper calibration. A compact rearward mass bias represents engine location. Collision shapes approximate the bodies. Best times are separate by car. The original keys remain specific to Rally AWD. Benchmark uses that model irrespective of garage preference.
 
 Run `node fleet.mjs` after building for all five offline selections, three moving views, pause, quit and reload. For the extended physical check use `CAR=compact npm run routes` and `CAR=compact node --test vehicle.test.js hatch.test.js tail.test.js`, repeating with the other test IDs. An early sedan calibration bottomed out three times in Finland. Revised damping and spring support cleared those landings. The final four additional models each finished all five scripted conditions without impacts or escape attempts. The driver limits speed, so these times do not measure competitive pace. Software browser captures cannot qualify phone thermals or physical controller feel.
+
+## Front bodywork · 0.15.1
+
+Six inspection angles per car and 832 × 384 offline stage runs informed the new nose shoulder, cooling apertures and flare finish. The first loft intersected the Driver sightline on three models. The final blend begins ahead of the scoop and keeps the current mounts. Test all five with `for c in awd compact coupe sedan cross; do CAR=$c node --test vehicle.test.js hatch.test.js || exit 1; done`. Check the low central bonnet, tyre envelope through steering and jounce, damaged bumper, glazing and forward rays. The outer splitter on the short coupe is narrower to stay inside the front clip width budget.
+
+FALKE-01, unchanged Rally AWD. Local Chromium SwiftShader at 844 × 390 CSS and DPR 2, warm-up then 60 seconds per trial. Three runs per arm, baseline Auto then fixed, candidate fixed then Auto. Median of trial summaries below. GPU timings unavailable.
+
+| Build | Mode | RAF FPS | p50 / p95 / p99 interval, ms | Peak draws / triangles |
+|---|---|---:|---|---|
+| 0.15.0 | Fixed 607 × 280 | 21.5 | 49.9 / 83.3 / 116.6 | 19 / 34,503 |
+| 0.15.1 | Fixed 607 × 280 | 20.7 | 50 / 83.3 / 100 | 19 / 34,563 |
+| 0.15.0 | Auto | 42.9 | 16.7 / 33.4 / 66.6 | 19 / 33,929 |
+| 0.15.1 | Auto | 35.4 | 33.2 / 50 / 66.7 | 19 / 33,989 |
+
+The earlier Auto runs were faster. Two immediate unmodified 0.15.0 controls then returned 37.2 and 36.1 FPS with p95 50 ms and p99 66.7 and 83.2 ms. The host also slowed on the unchanged build. A small regression remains possible. Peak work rose 60 triangles with no additional draws or textures. All runs reached the same tick 7200 endpoint. The largest fixed spikes were at different ticks (2199, 853, 1015 before and 903, 1873, 2891 after). The 567 ms baseline gap followed about 5 ms of measured physics, preparation and submission. Neither a recurring mesh stall nor a hardware speed gain is established. Actual handset performance needs separate testing.

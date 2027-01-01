@@ -206,3 +206,22 @@ test("crushed bumper trim follows its backing face and restart restores the shel
     assert.deepEqual(mesh.array,rest)
   }
 })
+
+test("front clip holds its width and maintains a continuous low bonnet",()=>{
+  const {chassis}=vehicle()
+  const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  const p=shell.geometry.attributes.position
+  let width=0,peak=0
+  for(let i=0;i<p.count;i++){
+    if(p.getZ(i)>-2.01)continue
+    width=Math.max(width,Math.abs(p.getX(i)))
+    peak=Math.max(peak,p.getY(i))
+  }
+  assert.ok(width>.85 && width<.91 && peak>.82 && peak<.94,JSON.stringify({carId,width,peak}))
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(const sign of [-1,1])for(let j=0;j<26;j++){
+    ray.ray.origin.set(sign*.55,1.5,-2+j*.025)
+    const h=ray.intersectObject(shell,false)[0]
+    assert.ok(h && h.point.y>.79 && h.point.y<1.08,JSON.stringify([carId,sign,j,h?.point]))
+  }
+})
