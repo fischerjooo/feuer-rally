@@ -80,22 +80,30 @@ export function tree(tri,at,p,stand,{wet,grove,exposure},rand){
   }
   if(deciduous){
    const leaf=next()<.23?[.38,.29,.057]:[.105+.17*grove,.245+.14*wet,.052]
-   for(let j=0;j<5;j++){
-    const a=phase+j*2.4,b=j===4?0:(.12+.098*next())*h
-    const cy=.49+.067*j+.07*next(),r=h*(.174+.085*next())
-    const branch=[x+b*cos(a)+wind*cy,y+h*cy,z+b*sin(a)]
-    tri(neck[j],root[j].map((v,k)=>v*.34+neck[j][k]*.66),branch,stem,.74)
-    const rim=[]
-    for(let k=0;k<5;k++){
-     const f=a+k*1.257,s=r*(.68+.51*next())
-     rim.push([branch[0]+s*cos(f),branch[1]+r*(next()-.5)*.55,branch[2]+s*sin(f)])
+   // Three connected rounded crowns, each with offset upper and lower rings.
+   const cool=[leaf[0]*.69,leaf[1]*.79,leaf[2]*1.26]
+   for(let j=0;j<3;j++){
+    const a=phase+j*2.84,b=j===2?0:(.105+.069*next())*h
+    const cy=.51+.122*j+.045*next(),r=h*(.184+.075*next())
+    const center=[x+b*cos(a)+wind*cy,y+h*cy,z+b*sin(a)]
+    const lower=[],upper=[]
+    for(let k=0;k<4;k++){
+     const f=a+k*Math.PI/2,m=r*(.76+.38*next()),n=r*(.58+.44*next())
+     lower.push([center[0]+m*cos(f),center[1]-r*(.12+.39*next()),center[2]+m*sin(f)])
+     upper.push([center[0]+n*cos(f+.72),center[1]+r*(.19+.49*next()),center[2]+n*sin(f+.72)])
     }
-    const tip=[branch[0]+wind*.23,branch[1]+r*(.77+next()*.56),branch[2]]
-    const bottom=[branch[0],branch[1]-r*.74,branch[2]]
-    for(let k=0;k<5;k++){
-     tri(rim[k],rim[(k+1)%5],tip,leaf,.74+.35*next())
-     tri(rim[(k+1)%5],rim[k],bottom,leaf,.43+.21*next())
+    const tip=[center[0]+wind*.26,center[1]+r*(.8+.42*next()),center[2]]
+    const bottom=[center[0],center[1]-r*.85,center[2]]
+    for(let k=0;k<4;k++){
+     const t=(k+1)%4,f=a+k*Math.PI/2
+     const sun=.5-.44*cos(f+.72)-.24*sin(f+.72)
+     tri(lower[k],lower[t],upper[k],leaf,.48+.44*sun)
+     tri(upper[k],lower[t],upper[t],leaf,.59+.43*sun)
+     tri(upper[k],upper[t],tip,leaf,.84+.37*sun)
+     tri(lower[t],lower[k],bottom,cool,.38+.19*sun)
     }
+    for(let k=0;k<(j===2?3:2);k++)
+     tri(neck[(j+k)%5],neck[(j+k+1)%5],center,stem,.73)
    }
   }else{
    const tone=[.033+.04*wet,.127+.09*grove,.067+.045*exposure]
