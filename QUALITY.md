@@ -336,3 +336,20 @@ FALKE-01 against 0.12.48, three warmed 60 s trials per arm in alternating order,
 | Auto after | 50.14 | 16.7 | 33.4 | 49.9 | 2717, 3009, 3251 |
 
 Peak fixed triangles fell from 37,931 to 34,227, calls increased from 15 to 16 and textures stayed at eight. All trials ended at 2,496.447 m. Auto used levels 0–1 in both arms. Frames over 25 ms totalled 1,663 of 8,947 on Auto before and 1,618 of 8,977 after. Fixed throughput fell 5.2% despite similar tails. These are callback measurements on shared software rendering. GPU timing, phone thermals and sustained 60 FPS remain unverified.
+
+## 0.12.50 · Grove spacing and Finnish causeway
+
+Open-verge trees now follow the local terrain between 14.52 and 18.24 m from the centreline. On Saarijärvi, 18 wooded islets replace the uniform offshore line of cones. These are distant scenery, outside the 13 m recovery boundary. No new render pass or collision proxy. The grove tests bound trunk placement and verify the crown roots lie inside the hexagonal island tops.
+
+FALKE-01 on Chromium SwiftShader, 844×390 CSS pixels at DPR 2, alternating order, three warmed 60 s trials per arm. Medians of trial summaries, all ending at 2,496.447 m.
+
+| Mode | RAF FPS | p50 ms | p95 ms | p99 ms | Frame counts |
+|---|---:|---:|---:|---:|---|
+| Fixed 1097×507 level 7 before | 11.63 | 83.3 | 116.7 | 149.9 | 640, 698, 701 |
+| Fixed after | 11.02 | 83.4 | 116.7 | 133.4 | 655, 662, 697 |
+| Auto before | 50.60 | 16.7 | 33.4 | 50 | 3134, 3037, 2875 |
+| Auto after | 49.04 | 16.7 | 33.4 | 50 | 2943, 3125, 2888 |
+
+Peak calls and textures held at 16 and 8 fixed, 16 and 6 Auto. Fixed triangles peaked at 34,227 before and 34,287 after. Auto peaked at 32,087 in both, levels 0–1. Auto intervals above 25 ms rose from 1,549/9,046 to 1,651/8,956. Median throughput declined in both modes, but paired directions varied. This is a visual change with no demonstrated speedup. Physical device timing remains unverified.
+
+Separate causeway inspection used 692×319, 199 intervals per run in before/after/after/before order, advancing ten fixed ticks per image through 785.62–1,110.26 m with three cameras and Driver pans. All four p50s were 33.4 ms and p95s were 66.6–66.7 ms. This controlled view sweep measures rendering cost separately from real-time FALKE-01.
