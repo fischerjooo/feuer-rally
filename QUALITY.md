@@ -433,3 +433,9 @@ Falkengrat, ABS off, 120 Hz input, 120/240/480 Hz chassis. For matched pairs, re
 Run node spray.mjs for the separate 0.45 s gravel turn. Releasing the brake progressively after 0.15 s reduced mean absolute front longitudinal slip over the last 0.15 s from 0.997 to 0.136 in the wet. RMS difference from disabling the shear layer over 0.35–0.45 s fell from 0.0117 to 0.0058. A local 15 Hz mixer update check preserved this ordering. Human audibility remains unverified.
 
 FALKE-01 with sound enabled in Chromium SwiftShader at 844 × 390 CSS, DPR 2. Three alternating fixed level 8 pairs vs 0.12.58 gave median run intervals of 83.4/116.8/133.4 vs 83.4/133.3/150 ms (p50/p95/p99). Two pairs held p95 and one worsened. Median run throughput fell 10.94 to 10.79 RAF FPS. Auto yielded 39.24 vs 49.29 and 43.46 vs 46.44 RAF FPS in opposite orders. No handset performance inference.
+
+### 0.12.60 · Falkengrat woodland
+
+Three overlapping broadleaf crowns use staggered rings and shaded undersides. Each tree still uses 69 triangles and 249 scenery samples. The trunk, roadside clearances at ground level, other stage generators and physics are unchanged. The nearest canopy can still look angular from below.
+
+FALKE-01, Chromium SwiftShader, 844 × 390 CSS, DPR 2. Three paired 60 s fixed level 8 replays at 1097 × 507 against 0.12.59 gave p95 frame intervals of 166.7 → 150.1, 133.4 → 150.0 and 133.3 → 116.8 ms. Peak work stayed at 17 draws, 36,015 triangles and eight textures. Auto reached only level 1 on this host. Both Auto pairs retained 16.7/33.4/50 ms p50/p95/p99 with 16 draws and 32,087 triangles. Average RAF cadence fell from 49.55 to 47.06 and 50.50 to 49.00 FPS. One peak rose from 83.4 to 200 ms. Those small consistent throughput losses warrant monitoring despite the larger identical-build variance. No device or speed gain is established.

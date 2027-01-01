@@ -68,3 +68,33 @@ test('Default forest changes crown silhouette with exposure while keeping ground
   assert.deepEqual(sheltered.detail,exposed.detail)
  }
 })
+
+import {tree} from './canopy.js'
+test('broadleaf crowns are closed around the branches and preserve the scenery stream',()=>{
+ for(const side of [-1,1])for(const h of [5,13]){
+  const faces=[]
+  let calls=0
+  tree((a,b,c)=>faces.push([a,b,c]),(_,d,y)=>[d,y,0],{},
+   {d:side*10,base:.3,h},{wet:.6,grove:.7,exposure:.3},()=>++calls*37%113/113)
+  assert.equal(calls,249)
+  assert.equal(faces.length,69)
+  for(const start of [14,32,50]){
+   const edges=new Map(),vertices=new Set()
+   for(const face of faces.slice(start,start+16)){
+    face.forEach((v,i)=>{
+     vertices.add(v)
+     const edge=[v.join(','),face[(i+1)%3].join(',')].sort().join('/')
+     edges.set(edge,(edges.get(edge)??0)+1)
+    })
+   }
+   assert.equal(vertices.size,10)
+   assert.equal(edges.size,24)
+   assert.ok([...edges.values()].every(n=>n===2))
+   const joint=faces[start+16][2]
+   for(let axis=0;axis<3;axis++){
+    const values=[...vertices].map(v=>v[axis])
+    assert.ok(Math.min(...values)<joint[axis]&&joint[axis]<Math.max(...values))
+   }
+  }
+ }
+})
