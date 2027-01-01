@@ -89,4 +89,43 @@ try{
  console.log('Wet mix',result)
  for(const x of result)assert.ok(x.peak<1&&x.spray>.001&&x.cleared<1e-6&&x.mute<1e-6)
  assert.ok(Math.abs(result[1].spray/result[0].spray-.62)<.01)
+ // Same steering and entry state. Compare held braking to progressive
+ // release on gravel, toggling rain only after a common settling period.
+ for(const rain of [false,true]){
+  const runs=[]
+  for(const release of [false,true]){
+   car.rain=false
+   car.reset(710,0,0,16)
+   for(let i=0;i<72;i++)car.step(1/120,{})
+   car.rain=rain
+   const frames=[]
+   for(let i=0;i<144;i++){
+    const brake=i<54?.55*(release?Math.min(1,(54-i)/36):1):0
+    car.step(1/120,{turn:i<54?.72:0,brake})
+    assert.ok(car.wheels.every(w=>w.gravel&&!w.off))
+    frames.push(signals(car))
+   }
+   assert.ok(Math.abs(car.w)<.02&&!car.impacts)
+   const stats=await page.evaluate(async frames=>{
+    async function render(enabled){
+     const ctx=new OfflineAudioContext(1,72000,48000),m=Sfx.mixer(ctx)
+     frames.forEach((x,i)=>m.play(i/120,enabled?x:{...x,scatter:0},0))
+     m.quiet(1.2)
+     return (await ctx.startRendering()).getChannelData(0)
+    }
+    const a=await render(true),b=await render(false)
+    function delta(start){
+     let sum=0
+     for(let i=start;i<start+4800;i++)sum+=(a[i]-b[i])**2
+     return Math.sqrt(sum/4800)
+    }
+    return {slide:delta(16800),exit:delta(48000),mute:delta(67200),
+     peak:a.reduce((p,x)=>Math.max(p,Math.abs(x)),0)}
+   },frames)
+   assert.ok(stats.slide>.003&&stats.exit<stats.slide&&stats.mute<1e-6&&stats.peak<1)
+   runs.push(stats)
+  }
+  console.log('Gravel scrape, rain',rain,runs)
+  assert.ok(runs[0].slide>runs[1].slide)
+ }
 }finally{await browser.close()}
