@@ -24,7 +24,7 @@ export function transmit(c,dt,gas,brake,manual,hand=false){
  if(e.hold>=.5-1e-9)e.reverse=true
  if(hand||gas>.05||brake<=.05)e.reverse=false
  const reverse=e.reverse
- const throttle=reverse?brake*.45*unit((5+c.u)/2):gas*(1-brake)*unit(1+c.u)
+ const throttle=e.throttle=reverse?brake*.45*unit((5+c.u)/2):gas*(1-brake)*unit(1+c.u)
  e.service=reverse?0:Math.max(brake,c.u<-.35?gas:0)
  let g=e.gear
  if(reverse)g=0
