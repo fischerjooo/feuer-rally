@@ -57,7 +57,7 @@ export function grounding(world){
    const a=w.delta||0
    side.set(Math.cos(a),0,Math.sin(a)).applyQuaternion(car.quaternion)
    back.crossVectors(side,n).normalize();side.crossVectors(n,back)
-   fan(x,.29,.23+.19*load,.78*load)
+   fan(x,.335,.26+.22*load,.87*load)
    center.add(x);weight+=load
   }
   if(!count)return
@@ -67,7 +67,7 @@ export function grounding(world){
    side.subVectors(points[2],points[0]).add(points[3]).sub(points[1]).normalize()
    back.subVectors(points[1],points[0]).add(points[3]).sub(points[2]).normalize()
    n.crossVectors(back,side)
-   if(n.y>.65)fan(center,1.24,2.5,.17*weight*fade)
+   if(n.y>.65)fan(center,1.42,2.66,.205*weight*fade)
   }
   geometry.instanceCount=count;data.needsUpdate=true;mesh.visible=true
  }}

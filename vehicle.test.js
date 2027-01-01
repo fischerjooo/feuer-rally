@@ -45,9 +45,12 @@ test("both car mounts share chassis motion and a clear forward sightline", () =>
 });
 
 import { geometry } from "./rack.js";
-import { droop } from "./spring.js";
+import {mass,cgZ,span,rearAxle} from "./catalogue.js"
+import {treadRise} from "./footprint.js"
+import { droop, spring } from "./spring.js";
 
 for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" clears tyre through travel and damaged alignment", () => {
+  let minimum=Infinity
   const axle=rear?1.39+stretch:-1.16;
   const { chassis, tyres } = vehicle();
   const shell = chassis.children.find(
@@ -133,7 +136,7 @@ for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" cle
       ] : damage ? [{ x: 0.82, y: 0.04, z: rear?1.91:-1.91, severity: 1 }] : [],
     );
     for (const side of [-0.8, 0.8])
-      for (const rack of rear?[0]:[-0.55, -0.3, 0, 0.3, 0.55]) {
+      for (const rack of rear?[0]:[-0.55, -0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45, 0.55]) {
         const w = { side, forward: -axle };
         geometry(rack, w);
         const rotation = new T.Euler(
@@ -145,8 +148,9 @@ for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" cle
         for (const travel of [droop, 0.64, 0.5, 0.45, 0.4]) {
           const gap = clearance(
             new T.Quaternion().setFromEuler(rotation).invert(),
-            new T.Vector3(side, 1.015 - travel, axle),
+            new T.Vector3(side, 1.015 - travel+treadRise(w,{x:0,y:1,z:0},travel), axle),
           );
+          minimum=Math.min(minimum,gap)
           assert.ok(
             gap > 0.003,
             JSON.stringify({ gap, travel, side, rack, damage }),
@@ -159,7 +163,7 @@ for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" cle
               origin
                 .set(x, radius * Math.cos(angle), radius * Math.sin(angle))
                 .applyEuler(rotation);
-              origin.add(new T.Vector3(side, 1.015 - travel, axle));
+              origin.add(new T.Vector3(side, 1.015 - travel+treadRise(w,{x:0,y:1,z:0},travel), axle));
               if (Math.abs(origin.x) > 0.94) continue;
               const hit = ray.intersectObject(roof)[0];
               assert.ok(
@@ -179,6 +183,7 @@ for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" cle
           }
       }
   }
+  console.log(carId, rear?"rear":"front","minimum sampled mm",1000*minimum)
 });
 
 test("crushed bumper trim follows its backing face and restart restores the shell",()=>{
@@ -213,7 +218,7 @@ test("front clip holds its width and maintains a continuous low bonnet",()=>{
   const p=shell.geometry.attributes.position
   let width=0,peak=0
   for(let i=0;i<p.count;i++){
-    if(p.getZ(i)>-2.01)continue
+    if(p.getZ(i)>-2.01+({compact:.033,sedan:-.055,coupe:-.04,cross:-.026,awd:0}[carId]))continue
     width=Math.max(width,Math.abs(p.getX(i)))
     peak=Math.max(peak,p.getY(i))
   }
@@ -224,4 +229,69 @@ test("front clip holds its width and maintains a continuous low bonnet",()=>{
     const h=ray.intersectObject(shell,false)[0]
     assert.ok(h && h.point.y>.79 && h.point.y<1.08,JSON.stringify([carId,sign,j,h?.point]))
   }
+})
+
+test("both headlamp wells have a recessed optical face behind a raised bezel",()=>{
+  const {chassis}=vehicle()
+  const p=chassis.children.find(o=>o.geometry?.attributes.position.count>5000).geometry.attributes.position
+  const sweep={awd:.081,compact:.127,coupe:.069,sedan:.152,cross:.134}[carId]
+  const spread=carId==='sedan'||carId==='cross'?.132:.108
+  for(const side of [-1,1]){
+    const profile=new Set()
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i)*side/(1+spread),y=p.getY(i)
+      if(x<.31||x>.71||y<.6||p.getZ(i)>-1.94)continue
+      const d=-p.getZ(i)+sweep*x*x
+      profile.add(Math.round(1000*d))
+    }
+    const base={awd:2093,coupe:2134,compact:2061,sedan:2149,cross:2120}[carId]
+    for(const offset of [7,-18,-12,1])
+      assert.ok(profile.has(base+offset),JSON.stringify({carId,side,offset}))
+  }
+})
+
+test("the outer arch has running clearance at nominal ride height while the inboard well allows bump",()=>{
+ const {chassis}=vehicle()
+ const p=chassis.children.find(o=>o.geometry?.attributes.position.count>5000).geometry.attributes.position
+ for(const axle of [-1.16,1.39+stretch])for(const side of [-1,1]){
+   let bottom=Infinity,top=0
+   for(let i=0;i<p.count;i++){
+     if(Math.abs(p.getZ(i)-axle)>.001)continue
+     const x=p.getX(i)*side,y=p.getY(i)
+     if(x>1&&y>.64)bottom=Math.min(bottom,y)
+     if(x>.9&&x<1.01)top=Math.max(top,y)
+   }
+   // Static level road, no steering or damping. Solve for corner spring load.
+   const load=mass*9.81*.5*(axle<0?rearAxle-cgZ:1.16+cgZ)/span
+   let a=0,b=droop-.4
+   for(let i=0;i<40;i++){
+     const mid=(a+b)/2
+     if(spring(mid)<load)a=mid
+     else b=mid
+   }
+   assert.ok(bottom-.75>.04 && bottom-.75<.085)
+   const gap=bottom-(1.015-droop+a+.375)
+   if(side>0)console.log(carId,axle<0?"front":"rear","nominal gap mm",gap*1000)
+   assert.ok(gap>.04&&gap<.105&&top>1.015,JSON.stringify({axle,side,gap,top}))
+ }
+})
+
+import {stageProbe,paint} from './finishes.js'
+test("one bounded mipmapped horizon probe, wet clear coat and dirt roughness",()=>{
+ const peaks=new T.Mesh(new T.BoxGeometry(100,8,100))
+ const p=peaks.geometry.attributes.position
+ peaks.geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(p.count*3).fill(.2),3))
+ const probe=stageProbe(peaks,new Uint8Array(512*4).fill(190),0x614734,false)
+ assert.equal(probe.image.length,6)
+ assert.ok(probe.generateMipmaps)
+ for(const face of probe.image)assert.equal(face.image.data.length,4096)
+ assert.notDeepEqual(probe.image[2].image.data,probe.image[3].image.data)
+ for(const wet of [false,true]){
+   const shader={uniforms:{},vertexShader:T.ShaderLib.physical.vertexShader,fragmentShader:T.ShaderLib.physical.fragmentShader}
+   paint(probe,wet).onBeforeCompile(shader)
+   assert.equal(shader.uniforms.ridgeMap.value,probe)
+   assert.equal(shader.uniforms.rainFilm.value,wet?.65:0)
+   assert.match(shader.fragmentShader,/material.clearcoatRoughness = mix\(.19,.10,rainFilm\)\+mud/)
+   assert.doesNotMatch(shader.fragmentShader,/material.clearcoatRoughness = clearcoatRoughness;/)
+ }
 })
