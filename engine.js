@@ -36,7 +36,7 @@ export function caller(list=survey){
 }
 export function signals(r,gas=0){
  const e=r.motor,v=Math.abs(r.u)
- let waterPower=0,grit=0,slip=0,bump=0,traction=0
+ let scrubPower=0,waterPower=0,grit=0,slip=0,bump=0,traction=0
  for(const w of r.wheels)if(w.hit&&w.load>0){
   const support=unit(w.load/3200)
   // Displaced water still makes noise with locked wheels. Use patch
@@ -46,12 +46,15 @@ export function signals(r,gas=0){
   traction+=Math.max(0,(w.fx||0)*Math.sign(r.u||1))
   const scrub=w.k==null?Math.max(Math.abs(r.v||0)/6,w.saturated?.65:0)*unit(v/5):Math.hypot(w.k,w.a||0)*3
   slip+=support*.25*unit(scrub)
+  // Dissipative lateral work only. Combined-slip forces already account
+  // for the longitudinal demand on each tyre. Fade on drained surfaces.
+  if(w.film>0&&w.sideSpeed) scrubPower+=Math.max(0,-w.fy*w.sideSpeed)*unit(w.film/.6)
   bump=Math.max(bump,unit(((w.rate||0)-.7)/2.8))
  }
  const rpm=e?e.rpm:950+6000*unit(v/limits[r.gear])
  return {rpm,gear:e?.gear??r.gear,load:unit(e?Math.abs(e.drive||0)/720:gas*traction/6800),
    // Amplitude proxy, normalized near four tyres at 25 m/s in 2 mm.
-   water:Math.sqrt(unit(waterPower/13000)),speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
+   side:Math.sqrt(unit(scrubPower/30000)),water:Math.sqrt(unit(waterPower/13000)),speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
 }
 function speech(c,name){
  const raw=atob(clips[name]),b=c.createBuffer(1,raw.length,16000),d=b.getChannelData(0)
@@ -96,6 +99,7 @@ export function mixer(c,destination=c.destination){
    clack(t,.075,1340,true)
   },
   quiet(t){master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
+   rubber(t,0,800,false,.004)
    if(spraying){spray(t,0,null,false,.004);spraying=false}
    if(voice)voice.stop(t+.03)
    voice=null;until=0},
@@ -114,7 +118,8 @@ export function mixer(c,destination=c.destination){
    intake(t,on*(.023+.052*x.load),f*1.5)
    turbo(t,.014*x.load*unit((x.rpm-2300)/3100),650+8*f)
    grit(t,.12*x.grit*x.speed,950+1800*x.speed)
-   rubber(t,.15*x.slip*(1-.65*x.grit),580+420*x.speed)
+   const side=x.side||0
+   rubber(t,(.15*x.slip+.045*side)*(1-.65*x.grit),580+420*x.speed+700*side)
    wash(t,.055*x.speed*x.speed)
    if(x.water>0){
     spray??=layer(null,3100,.85)

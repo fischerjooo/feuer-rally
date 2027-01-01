@@ -421,6 +421,7 @@ export class Rigid {
         const patch=wheel.soil && p.gravel && !off ? gravel(load,p.loose):null;
         wheel.sink=patch?.sink??0;
         if(this.discs)wheel.patchSpeed=vel.dot(f)
+        wheel.sideSpeed=vel.dot(side)
         const wet=load&&falke&&(this.rain??rain)?flooded(p,s,d,off,vel.dot(f),load):null
         wheel.film=wet?.film??0
         wheel.waterDrag=wet?.drag??0
