@@ -1,3 +1,4 @@
+import {stretch} from './catalogue.js'
 import {Vector3 as V,Quaternion as Q} from 'three'
 // Only upward faces of physical obstacles may replace terrain support.
 export function supportRay(sim,ray,length){
@@ -36,7 +37,7 @@ export function account(c,hits){
  state.cooling=Math.min(1,state.cooling+delta*(normal?Math.max(0,normal.z):1)*Math.max(0,-z-1)*Math.exp(-x*x))
  // Two bumper halves, two arches and one door per side. Store the
  // work-weighted centre and inward force direction of each crush zone.
- const slot=(x>0?1:0)+(z<-1.72?0:z<-.65?2:z<.75?4:z<1.8?6:8)
+ const slot=(x>0?1:0)+(z<-1.72?0:z<-.65?2:z<.75+stretch?4:z<1.8+stretch?6:8)
  const old=state.panels[slot],prior=old?.severity??0
  if(prior>=1)continue
  const severityNext=Math.min(1,prior+delta)

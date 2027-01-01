@@ -16,6 +16,15 @@ On wet Falkengrat, listen for spray as your tyres cross water-filled ruts. The s
 
 Choose a different model to load its preview. The highlighted car has its own best times by stage and conditions. Rally AWD retains your existing records. FALKE-01 always uses Rally AWD. The five designs use illustrative engineering parameters and original liveries.
 
+| Car | Body | Wheelbase | Mass |
+|---|---|---:|---:|
+| Rally AWD | Upright five-door hatch | 2.550 m | 1,120 kg |
+| Vector GT | Short-wheelbase coupe | 2.225 m | 1,220 kg |
+| Boreal RS | Two-door saloon | 2.635 m | 1,250 kg |
+| Apex XR | Four-door sedan | 2.595 m | 1,270 kg |
+| Mistral 16 | Mid-engine compact | 2.445 m | 1,020 kg |
+
+
 Use the D-pad or left stick to move, A to confirm and B to go back. Start launches directly. Keyboard controls are arrows, Enter and Escape. You can also tap each choice. To leave an unfinished run, pause, choose Main menu and confirm Quit stage. No incomplete time is recorded.
 
 ## Test your device

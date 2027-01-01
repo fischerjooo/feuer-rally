@@ -1,6 +1,5 @@
-import {stretch} from './catalogue.js'
+import {span} from './catalogue.js'
 // Synthetic SI geometry. Model-specific Ackermann, .8 m half track, 540 degree lock to lock.
-const span=2.55+stretch
 export const ratio=1.5*Math.PI/.55,caster=6*Math.PI/180,trail=.375*Math.tan(caster)
 const limit=(v,max)=>Math.min(max,Math.max(-max,v))
 export function geometry(rack,w){

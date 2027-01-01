@@ -517,8 +517,8 @@ The catalogue loads one vehicle per document. The in-stage Cam action, controlle
 |---|---|---:|---:|---:|---|
 | Rally AWD | Box hatch | 1120 | 2.550 | 335 | awd |
 | Mistral 16 | Mid-engine compact | 1020 | 2.445 | 293 | compact |
-| Vector GT | Fastback | 1220 | 2.525 | 401 | coupe |
-| Boreal RS | Sport sedan | 1250 | 2.635 | 382 | sedan |
+| Vector GT | Fastback | 1220 | 2.225 | 401 | coupe |
+| Boreal RS | Two-door saloon | 1250 | 2.635 | 382 | sedan |
 | Apex XR | Competition sedan | 1270 | 2.595 | 390 | cross |
 
 These original models share cockpit hardware, tyre radius and track. Individual rear axle positions match the fitted wheel openings, steering geometry and chassis lengths. Each uses a synthetic mass distribution, inertia estimate, torque curve, transmission, centre and axle differential tune, tyre response and spring/damper calibration. A compact rearward mass bias represents engine location. Collision shapes approximate the bodies. Best times are separate by car. The original keys remain specific to Rally AWD. Benchmark uses that model irrespective of garage preference.

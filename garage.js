@@ -1,5 +1,5 @@
 import {spec} from './motor.js'
-import {models,carId,model} from './catalogue.js'
+import {models,carId,model,mass} from './catalogue.js'
 // Move the existing controls so their state and input handlers survive navigation.
 export function garage(root,focus,detail){
  const get=id=>document.getElementById(id)
@@ -40,7 +40,7 @@ export function garage(root,focus,detail){
    get('headline').textContent=({home:'Feuer Rally',car:model,stage:detail.title,setup:'Setup',settings:'Settings'})[page]
    get('summary').textContent=({
      home:model+' · '+detail.title+'   /   '+detail.distance+detail.best,
-     car:({awd:'Hatch',compact:'Mid-engine compact',sedan:'Sport sedan',coupe:'Fastback',cross:'Competition sedan'})[carId]+' · '+({awd:1120,compact:1020,coupe:1220,sedan:1250,cross:1270})[carId]+' kg · '+Math.max(...spec.curve.map(x=>x[1]))+' Nm',
+     car:({awd:'Five-door hatch',compact:'Mid-engine compact',sedan:'Two-door saloon',coupe:'Fastback',cross:'Four-door sedan'})[carId]+' · '+mass+' kg · '+Math.max(...spec.curve.map(x=>x[1]))+' Nm',
      stage:detail.country+'   ·   '+detail.distance+'   ·   '+detail.surface,
      setup:model+" · "+detail.title+'   ·   '+detail.distance,
      settings:'Auto graphics   ·   60 FPS target'

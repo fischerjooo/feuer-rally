@@ -509,6 +509,7 @@ const msg=$("#msg")
 let backing=false,blocked=false
 // Read-only race instrumentation for qualification without a second display.
 Object.defineProperty($("canvas"),"race",{get:()=>({
+  carId,mass:r.sim.body.mass(),span:r.wheels[0].forward-r.wheels[1].forward,
   elapsed:r.time+r.penalty+stalled,metres:Math.floor(r.s),
   gear:r.motor?.reverse?"R":String(r.gear),speed:Math.round(Math.abs(r.u)*3.6),inside
 })})

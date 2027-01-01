@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 // Each process selects its chassis once, as a page load does.
 test('Five AWD cars retain distinct mass, drivetrain and contact tuning after recovery',()=>{
   const profiles=[
-    ['awd',1120,0,0,2.55],['compact',1020,-.22,.195,2.445],['coupe',1220,.065,-.095,2.525],
+    ['awd',1120,0,0,2.55],['compact',1020,-.22,.195,2.445],['coupe',1220,-.235,-.22,2.225],
     ['sedan',1250,.285,-.045,2.635],['cross',1270,.18,-.07,2.595]
   ]
   const results=profiles.map(([id,mass,tail,cg,span])=>{

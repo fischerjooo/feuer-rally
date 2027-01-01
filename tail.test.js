@@ -1,3 +1,4 @@
+import {stretch,overhang} from './catalogue.js'
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vehicle } from "./vehicle.js";
@@ -21,7 +22,7 @@ test("rear shell and light lenses have no overlapping flat faces", () => {
           ),
         ),
       );
-      if (Math.min(...t.map((v) => v[2])) < 1.75) continue;
+      if (Math.min(...t.map((v) => v[2])) < 1.75+stretch+Math.min(0,overhang)) continue;
       for (const a of [0, 1, 2]) {
         if (!t.every((v) => Math.abs(v[a] - t[0][a]) < 1e-6)) continue;
         const key = a + ":" + t[0][a].toFixed(5);

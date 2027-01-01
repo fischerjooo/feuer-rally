@@ -26,6 +26,10 @@ try{
    await tap('start')
    await p.keyboard.down('w')
    await p.waitForFunction(()=>document.querySelector('canvas').race.metres>10)
+   const telemetry=await p.evaluate(()=>document.querySelector('canvas').race)
+   assert.equal(telemetry.carId,id)
+   const [mass,span]=({awd:[1120,2.55],compact:[1020,2.445],coupe:[1220,2.225],sedan:[1250,2.635],cross:[1270,2.595]})[id]
+   assert.ok(Math.abs(telemetry.mass-mass)<.001&&Math.abs(telemetry.span-span)<1e-6)
    for(const view of ['CAM','Driver','Hood']){
      if(view!=='CAM')await tap('view')
      await p.waitForTimeout(180)

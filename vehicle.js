@@ -1,4 +1,4 @@
-import {carId,stretch} from './catalogue.js'
+import {carId,stretch,overhang as extension} from './catalogue.js'
 import {sill,header} from './windshield.js'
 import {finish,paint as bodyFinish} from './finishes.js'
 import * as T from "three";
@@ -16,7 +16,7 @@ export function vehicle(cloud=false) {
   // B pillars back. Overhang starts beyond the swept rear tyre envelope.
   const compact=carId==='compact', coupe=carId==='coupe', sedan=carId==='sedan', cross=carId==='cross'
   const saloon=sedan||cross, club=carId==='awd'
-  const extension=compact?-.115:coupe?.09:sedan?.2:cross?.135:0
+  const fourDoors=club||cross
   const ivory=0xf7f3e7, blue=0x1558cc, gold=0xffc52c, scarlet=0xdf281d
   const white = sedan?0x1149bf:cross?0xc51a17:0xede9dc,
     black = 0x111823,
@@ -99,12 +99,12 @@ export function vehicle(cloud=false) {
   function quad(a, b, c, d, col) {
     face([a, b, c, a, c, d], col);
   }
-  const roofEnd = compact?1.43:coupe?.86:sedan?1.245:cross?1.307:1.735,
+  const roofEnd = compact?1.43:coupe?1.174:sedan?1.245:cross?1.307:1.804,
     tail = coupe?1.824:sedan?1.735:cross?1.76:1.954,
-    roof = compact?1.471:coupe?1.318:saloon?1.398:1.416,
+    roof = compact?1.471:coupe?1.337:saloon?1.398:1.416,
     glassBase=saloon||coupe?1.098:compact?1.065:.879,
     hatchWidth=saloon||coupe?.684:.727,
-    flare = compact?.093:club?.084:coupe?.079:cross?.065:.057;
+    flare = compact?.093:club?.084:coupe?.079:cross?.065:.087;
   const top = (z) =>
     z < -0.72
       ? 0.867 + (z + 0.72) * 0.148
@@ -196,7 +196,7 @@ export function vehicle(cloud=false) {
               [[.04,.70,white],[.13,.79,amber],[.16,.82,white],[.31,.97,red],[1,1,white]]
             for(const [u,v,tone] of stripes){
               const c=interp(points[1],points[2],v),d=interp(lastRow[1],lastRow[2],u)
-              if(saloon){
+              if(fourDoors){
                 // The division between the front and rear doors interrupts
                 // the paint, including the livery, along a single shut line.
                 const l=interp(a,b,.751),r=interp(a,b,.763),u=interp(d,c,.751),v=interp(d,c,.763)
@@ -206,13 +206,13 @@ export function vehicle(cloud=false) {
             }
             continue
           }
-          if(saloon && l===2 && z===.62){
+          if(fourDoors && l===2 && z===.62){
             const a=lastRow[2],b=points[2],c=points[3],d=lastRow[3]
             const i=interp(a,b,.751),j=interp(a,b,.763),k=interp(d,c,.751),m=interp(d,c,.763)
             quad(a,i,k,d,white);quad(i,j,m,k,black);quad(j,b,c,m,white)
             continue
           }
-          if(saloon && z>.90 && z<.92 && (l===1||l===2)){
+          if(fourDoors && z>.90 && z<.92 && (l===1||l===2)){
             // Follow the raised rear quarter, rather than drawing a flat
             // overlay through the wheel opening.
             const a=lastRow[l],b=points[l],c=points[l+1],d=lastRow[l+1]
@@ -258,8 +258,8 @@ export function vehicle(cloud=false) {
       B = [s*header[0],header[1],header[2]],
       C = [s * (club?.625:.572), roof, roofEnd],
       D = [s * hatchWidth, glassBase, tail];
-    const E = [s * 0.755, 0.868, saloon?.299:.72],
-      F = interp(B, C, (saloon?.442:.712) / (roofEnd + 0.055));
+    const E = [s * 0.755, 0.868, fourDoors?.299:.72],
+      F = interp(B, C, (fourDoors?.442:coupe?.861:.712) / (roofEnd + 0.055));
     rod([s * 0.77, 0.837, -0.584], [s * 0.888, 0.89, -0.588], 0.019, black);
     const rim = [
       [-0.88, 0.63],
@@ -311,7 +311,7 @@ export function vehicle(cloud=false) {
     const upper=interp(C,F,compact?.58:saloon?.13:club?.19:.27),
       lower=[s*.682,1.097,compact?1.39:coupe?1.38:saloon?tail-.19:1.66];
     const sillTurn=[s*.705,1.097,1.116];
-    if(saloon){
+    if(fourDoors){
       const waist=[s*.755,.868,.739]
       const divider=interp(F,upper,.54)
       if(s>0){
@@ -326,12 +326,17 @@ export function vehicle(cloud=false) {
       rod(waist,lower,.018,black)
       rod(interp(waist,lower,.59),interp(divider,upper,.59),.014,black)
       rod([s*.832,.84,.302],E,.009,black)
+    }else if(sedan){
+      if(s>0)windowPane(lower,E,F,upper)
+      else windowPane(E,lower,upper,F)
+      tri(E,sillTurn,lower,white)
+      rod(E,lower,.017,black)
     }else{
       quad(F,upper,lower,sillTurn,0x172832);
       tri(F,sillTurn,E,0x172832);
     }
     quad(upper,C,D,lower,white);
-    const rail=[saloon?[s*.755,.868,.739]:E,sillTurn,lower,D];
+    const rail=[fourDoors?[s*.755,.868,.739]:E,sillTurn,lower,D];
     if(saloon||coupe){
       const end=[s*.727,.879,1.954]
       const lip=[s*.705,1.041,1.916]
@@ -351,6 +356,13 @@ export function vehicle(cloud=false) {
         const t=.12+n*.17
         quad(panel(t,.12),panel(t+.108,.12),panel(t+.108,.81),panel(t,.81),black)
       }
+      // Open intakes lead into the louvred engine bay.
+      const cheek=(x,y,z)=>[s*x,y,z]
+      const a=cheek(.777,1.095,1.061),b=cheek(.767,1.287,1.09)
+      const c=cheek(.624,1.287,1.09),d=cheek(.683,1.095,1.061)
+      const e=cheek(.694,1.095,1.534),f=cheek(.622,1.239,1.45)
+      quad(a,b,c,d,black);quad(a,b,f,e,blue)
+      tri(b,c,f,gold);tri(a,d,e,black)
     }
     function foot(z){
       let j=0
@@ -364,7 +376,7 @@ export function vehicle(cloud=false) {
     }
     for(let j=1;j<rail.length;j++)rod(rail[j-1],rail[j],.013,black);
     rod(upper,lower,.013,black);
-    if(!saloon)rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
+    if(!fourDoors)rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
     rod(A,E,.028,black);
 
     const brace=Math.min(1.69,roofEnd-.05)
@@ -375,22 +387,31 @@ export function vehicle(cloud=false) {
     box(s * 0.745, 0.6, 0.12, 0.074, 0.49, 1.57, black);
     for (const z of [-1.16])
       box(0.8 * s, 0.2, z + 0.46, 0.31, 0.31, 0.031, red);
-    const handle=saloon?.154:.43
+    const handle=fourDoors?.154:.43
     box(s*.837,.754,handle,.038,.036,.158,black)
     box(s*.858,.761,handle,.008,.009,.119,alloy)
-    if(saloon){
+    if(fourDoors){
       box(s*.866,.758,.721,.049,.036,.139,black)
       box(s*.893,.765,.721,.008,.009,.113,alloy)
     }
     // Swept, tapered end plates on two spoiler pedestals.
-    if(saloon||coupe){
-      const h=cross?.33:sedan?.205:.062
+    if(coupe){
+      // Separate main plane and high trailing blade.
+      box(s*.576,1.184,1.861,.055,.312,.112,white,-.24)
+      box(s*.839,1.32,1.903,.032,.214,.325,gold,-.09)
+      box(s*.806,.236,-1.975,.066,.131,.249,black)
+      box(s*.434,.167,-2.006,.866,.044,.194,black)
+    }else if(saloon){
+      const h=cross?.372:.205
       box(s*(cross?.669:.501),1.045+h/2,1.869,.063,h+.044,.13,white,-.21)
-      if(cross)box(s*.747,1.36,1.903,.035,.12,.208,black)
-    }else if(!compact){
-      box(s*.52,1.445,1.757,.065,.126,.142,black,-.16);
-      quad([s*.734,1.445,1.704],[s*.734,1.46,1.963],
-           [s*.734,1.555,1.963],[s*.734,1.505,1.736],red);
+      if(cross)box(s*.795,1.412,1.903,.035,.12,.208,white)
+    }else if(compact){
+      box(s*.554,1.532,1.437,.047,.207,.129,blue,-.32)
+      box(s*.765,1.603,1.53,.03,.176,.312,blue,-.12)
+    }else{
+      box(s*.52,1.445,1.821,.065,.126,.142,black,-.16);
+      quad([s*.734,1.445,1.759],[s*.734,1.46,1.989],
+           [s*.734,1.555,1.989],[s*.734,1.505,1.771],red);
     }
     // Mudflaps and their alloy retainers sit behind the rear tyres.
     box(s * 0.767, 0.263, 1.827, 0.302, 0.358, 0.032, 0x29252a, -0.14);
@@ -423,7 +444,14 @@ export function vehicle(cloud=false) {
     // Taper the extractor into the crown, with a recessed dark throat.
     const vent=(x,y,z)=>[s*x,y,z];
     const a=vent(.16,1.028,-1.19), b=vent(.115,.926,-1.57);
-    if(!compact&&!cross){
+    if(sedan){
+      // Forward-facing charge-air scoop tapering into the scuttle.
+      const front=vent(.193,1.015,-1.543),rear=vent(.151,.986,-.906)
+      quad(front,rear,[0,.986,-.906],[0,1.015,-1.543],white)
+      quad(front,rear,vent(.201,.939,-.906),vent(.246,.904,-1.543),white)
+      quad(front,[0,1.015,-1.543],[0,.916,-1.543],vent(.238,.916,-1.543),black)
+      box(s*.096,1.011,-1.546,.191,.018,.02,white)
+    }else if(!compact&&!cross){
       quad([0,1.028,-1.19],a,b,[0,.926,-1.57],white);
       quad(a,b,vent(.148,.826,-1.57),vent(.186,.889,-1.19),white);
       quad([0,1.025,-1.194],vent(.156,1.025,-1.194),vent(.17,.88,-1.194),[0,.88,-1.194],black);
@@ -437,7 +465,8 @@ export function vehicle(cloud=false) {
         p[1]+=.004
         return p
       }
-      quad(at(.203,z),at(.319,z),at(.319,z+.031),at(.203,z+.031),black)
+      const x=sedan?.256:.203
+      quad(at(x,z),at(.319,z),at(.319,z+.031),at(x,z+.031),black)
     }
   }
   function tri(a, b, c, col) {
@@ -466,6 +495,11 @@ export function vehicle(cloud=false) {
   for(let j=0;j<3;j++)box(0,.565+.028*j,-2.079,.604,.009,.007,0x364049)
   box(0,.594,-2.086,.082,.067,.013,alloy)
   box(0,.594,-2.094,.05,.042,.006,red)
+  if(cross){
+    box(0,.388,-2.088,.875,.235,.024,black)
+    for(let i=0;i<6;i++)box(0,.306+i*.032,-2.102,.834,.011,.009,0x68737b)
+    for(const side of [-1,1])box(.422*side,.386,-2.103,.031,.251,.018,white,0,side*.22)
+  }
   for(const side of [-1,1]){
     box(side*.425,.37,-2.083,.025,.172,.032,white)
     box(side*.739,.581,-2.068,.045,.052,.018,0xff8921)
@@ -497,13 +531,17 @@ export function vehicle(cloud=false) {
   box(0,1.415,.147,.419,.066,.033,black)
   box(0,1.461,.324,.443,.018,.394,white,.073)
   if(compact){
-    box(0,roof+.04,roofEnd+.049,1.29,.072,.182,blue,-.14)
-    box(0,roof+.064,roofEnd+.142,1.29,.037,.018,gold)
-  }else if(saloon||coupe){
-    box(0,cross?1.375:sedan?1.25:1.11,1.895,cross?1.49:1.41,.047,.179,cross||coupe?black:white,-.14)
+    box(0,1.622,1.524,1.522,.052,.24,blue,-.14)
+    box(0,1.645,1.638,1.522,.03,.021,gold)
+  }else if(coupe){
+    box(0,1.296,1.834,1.684,.046,.173,white,-.09)
+    box(0,1.376,1.997,1.684,.039,.121,black,-.175)
+    box(0,1.396,2.053,1.647,.023,.014,red)
+  }else if(saloon){
+    box(0,cross?1.417:1.25,1.895,cross?1.59:1.41,.047,.179,cross?black:white,-.14)
   }else{
-    box(0,1.496,1.825,1.468,.042,.258,white,-.115);
-    box(0,1.519,1.948,1.466,.024,.031,amber);
+    box(0,1.496,1.864,1.468,.042,.245,white,-.115);
+    box(0,1.519,1.978,1.466,.024,.031,amber);
   }
   const mast=Math.min(1.3,roofEnd-.13)
   rod([0, roof+.029, mast], [0, roof+.424, mast+.17], 0.009, black);

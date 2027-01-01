@@ -8,9 +8,9 @@ test('formed rear glass seats on both pillars and responds to weather',()=>{
   const p=glass.geometry.attributes.position
   // Independent measurements of the roof and tail rails in chassis metres.
   const [header,sill]={
-    awd:[[.625,1.416,1.735],[.727,.879,1.954]],
+    awd:[[.625,1.416,1.804],[.727,.879,1.954]],
     compact:[[.572,1.471,1.43],[.727,1.065,1.892666667]],
-    coupe:[[.572,1.318,.86],[.684,1.098,1.824]],
+    coupe:[[.572,1.337,1.174],[.684,1.098,1.824]],
     sedan:[[.572,1.398,1.245],[.684,1.098,1.735]],
     cross:[[.572,1.398,1.307],[.684,1.098,1.76]]
   }[carId]

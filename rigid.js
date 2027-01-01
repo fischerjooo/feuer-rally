@@ -1,5 +1,5 @@
 import {placement} from './recovery.js'
-import {carId,stretch} from './catalogue.js'
+import {mass,cgZ,cgY,tail,rearAxle,span} from './catalogue.js'
 import {tread} from './tread.js'
 import {rain,flooded} from "./weather.js"
 import {strip} from "./falke.js"
@@ -29,12 +29,6 @@ const { sin, cos, abs, min, max } = Math,
   D = R.ColliderDesc;
 // Synthetic shared-platform chassis. Local +Z points aft. The longitudinal
 // mass centre is independent of the bumper extension and visual origin.
-const [mass,overhang,cgZ,cgY]={
-  awd:[1120,0,0,0],compact:[1020,-.115,.195,-.035],
-  coupe:[1220,.09,-.095,-.012],sedan:[1250,.20,-.045,-.049],
-  cross:[1270,.135,-.07,-.027]
-}[carId]
-const tail=overhang+stretch, rearAxle=1.39+stretch, span=2.55+stretch
 function shell(){
   const length=1.86+tail/2
   const shape=D.roundCuboid(.81,.36,length,.08)
