@@ -19,9 +19,15 @@ function reliefMap(cloud){
   const t=j/(h-1)
   for(let i=0;i<w;i++){
    const a=2*PI*i/w
-   const u=a+.18*t*sin(4*a)+.046*sin(7*a+6*t)+.021*sin(19*a-8*t)+.012*sin(31*a+39*t)
-   row[i]=Math.abs(sin(5*u+2*sin(2*u)))+.28*cos(17*u+sin(8*t+3*u))
-      +.13*sin(31*u+5*t)+.065*cos(63*u-8*t)+.04*sin(87*a+23*t)+.034*cos(81*u+59*t)
+   // Tributaries converge downhill. Perturb both coordinates so ledges
+   // cross the flutes instead of stretching one stripe down the cliff.
+   const u=a+.086*sin(5*a+9*t)+.029*cos(13*a-21*t)
+   const channel=sin(7*u+5*t+.45*sin(15*a))
+   const fork=Math.abs(channel)-Math.max(0,.48-t)*1.7
+   const joint=Math.min(Math.abs(channel),Math.abs(fork))
+   const bed=46*t+1.9*sin(4*a)+.7*cos(16*a+12*t)+1.1*joint
+   row[i]=.58+.35*sin(13*u+16*t)+.25*cos(23*u-42*t)
+     +.18*sin(2*bed)+.14*cos(3*bed+9*a)-.56*Math.max(0,1-6*joint)
   }
   for(let i=0;i<w;i++){
    const slope=row[(i+1)%w]-row[(i+w-1)%w]
@@ -35,8 +41,8 @@ function reliefMap(cloud){
    // narrow gullies retain blue skylight. Bake into the same mip chain.
    const lip=Math.max(0,seam)**4
    const shade=Math.min(1,(1-t)*1.65)
-   const face=(cloud?17:27)*slope+35*ice+19*(row[i]-.65)
-   const ledge=((cloud?19:33)*(lip-.24)+12*seam+13*fracture)*Math.max(.12,1.2-t*1.8)
+   const face=(cloud?17:27)*slope+35*ice+34*(row[i]-.55)
+   const ledge=((cloud?19:33)*(lip-.24)+12*seam+13*fracture)*Math.max(.12,1.4-t*1.6)
    const v=Math.max(0,Math.min(255,177+shade*(face+ledge)))
    const k=4*(j*w+i)
    const sky=shade*Math.max(0,177-v)*.35
@@ -73,7 +79,9 @@ export function horizon(cloud){
   for(let i=0;i<n;i++){
    const a=i*2*PI/n+layer*1.93
    const massif=.077*sin(4*a)+.054*cos(7*a)+.026*sin(13*a)
-   const ridge=1-abs(sin(10*a+.7*sin(5*a)))
+   // Broad asymmetric spurs share the massif but break at different saddles.
+   const fault=a+.073*sin(3*a)+.026*cos(9*a)
+   const ridge=1-abs(sin(8*fault+sin(5*a)+.41*cos(11*a)))
    const teeth=.012*sin(39*a)+.009*cos(73*a)+.005*sin(99*a)
    // Glacial bowls cut into the back range. The lower foothills have
    // broader, less jagged saddles than the exposed alpine skyline.
@@ -82,18 +90,18 @@ export function horizon(cloud){
    // all angular frequencies integral so the ridge wraps at 360°.
    if(layer===2){
     const spur=cos(6*a+.8*sin(4*a))
-    heights.push(.053+.44*massif+.031*spur+.027*ridge+.013*sin(51*a)+.008*cos(63*a)-.022*bowl)
+    heights.push(.064+.51*massif+.029*spur+.021*ridge+.009*sin(17*fault)+.004*cos(37*fault)-.018*bowl)
     continue
    }
-   heights.push(.285-layer*.115+massif*(1-.22*layer)
-     +(.092-.024*layer)*ridge+teeth*(1-.31*layer)-.042*bowl)
+   heights.push(.242-layer*.111+massif*(1-.22*layer)
+     +(.084-.031*layer)*ridge+teeth*(1-.31*layer)-.042*bowl)
   }
   const rings=[0,.18,.47,.92,2.7]
   for(const [j,t] of rings.entries()){
    for(let i=0;i<n;i++){
     const a=2*PI*i/n,b=a+layer*1.93
     // Wind the drainage lines obliquely down each flank.
-    const flow=(layer===1?-.19:.16)+.086*sin(4*b)+.045*cos(8*b)
+    const flow=.092*sin(4*b)+.056*cos(8*b)
     const angle=a+Math.min(1,t)*flow*(layer===2?.25:1)
     const relief=sin(20*b+sin(7*b)+3*t)+.55*cos(35*b-4*t)
     const radius=r*(1-.09*t-.018*relief*Math.min(1,t))
@@ -101,25 +109,29 @@ export function horizon(cloud){
     const slope=(heights[(i+n-1)%n]-heights[(i+1)%n])*n/(4*PI)
     const stone=sin(55*b+4*t+sin(17*b))+cos(36*b-5*t)
     const facet=unit(.49+.65*stone)
-    const face=unit(.25+.23*cos(a-.52)+.38*slope*sin(a-.52)+.16*relief+.24*(facet-.5))
-    const color=dark.clone().lerp(sun,face*(cloud?.23:.69)*(1-unit(t)))
+    // Inward rock normal, tangent deflected by the crest gradient.
+    // Project the stage sun (-80,54,-45) onto it, keeping cool sky fill.
+    const twist=slope*(1-unit(t))+.56*relief
+    const incidence=(cos(angle-.512)-twist*sin(angle-.512)+.25)/Math.sqrt(1.6+1.36*twist*twist)
+    const face=unit(1.4*incidence-.48+.32*(facet-.5))
+    const color=dark.clone().lerp(sun,face*(cloud?.17:.62)*(1-unit(t)))
     // Broken frost caps follow the high headwalls only.
-    const frost=layer===0?unit((h-.265-.071*relief+.05*stone+.064*(face-.5))*36):0
-    color.lerp(snow,frost*.94)
-    color.lerp(haze,unit(.24-.12*layer+.55*t))
+    const frost=layer===0?unit((h-.296-.046*relief+.027*stone)*36):0
+    color.lerp(snow,frost*(cloud?.62:.47+.51*face))
+    color.lerp(haze,unit(.25-.135*layer+.41*t))
     if(layer===2){
      // A cooler forest band below exposed brows, broken by gullies
      // running obliquely across the slope. Fade into the original fog.
      const spur=sin(11*b+sin(6*b)+3*t)
      const shade=unit(.56-.22*relief+.19*cos(31*b)+.24*spur)
      const clearing=unit(.28+.5*face+.21*spur-.38*shade)
-     color.copy(forest).lerp(sun,.11*clearing)
+     color.copy(forest).lerp(sun,(cloud?.045:.15)*clearing*face)
      color.lerp(dark,.48*shade)
-     color.lerp(mist,unit(.28+.53*t+.19*face+.14*spur))
+     color.lerp(mist,unit(.22+.57*t+.11*face+.09*spur))
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
-    uv.push(Math.abs(i*2/n-1)*(5-.5*layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):unit(.79-1.54*h-.16*layer))
+    uv.push(Math.abs(i*2/n-1)*(2.5-.25*layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):unit(.79-1.54*h-.16*layer))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){
