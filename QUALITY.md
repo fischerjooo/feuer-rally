@@ -502,3 +502,9 @@ The parked car uses the running stage scene and ordinary renderer. The menu firs
 Synthetic 60 Hz coarse pointer, DPR 2, starts at level 2 and first reaches 8 after 7.7 s of sampling. Sustained 30 Hz work against a 60 Hz target reaches level 0 in 1.4 s. Independently measured 30/50 Hz callback ceilings remain supported. See resolution.test.js and cadence.mjs for handoff, cache and slowdown tests.
 
 Local software Chromium, 832 × 384 touch, wet Falkengrat, 5 s menu then throttle to 6 m, baseline/preview/preview/baseline, each fresh page plus repeat. Ready observed at 2.13–3.25 s fresh and 1.77–2.14 s repeat before, 1.76–2.33 s and 1.60–1.64 s with preview. The old static menu had 17 ms p95 and 17–33 ms p99 callbacks. Rendering continuously costs more, 33–50 ms p95 and 67–83 ms p99. Start retained the measured 399 × 184 instead of 599 × 276. Synchronous Start took 10–16 ms versus 11–55 ms, maximum post-start intervals 100–200 versus 100–233 ms. Rounded JS heap readings were 131 MB in both. Small sample, no GPU timing, battery, long-run or handset conclusion. Timings precede a resize-only framing fix.
+
+## 0.14.0 · Rally menu
+
+Play uses the same live scene on the car, stage and setup screens. Switching routes or weather loads the selected stage shell. Setup and settings reuse the production controls. The one AWD car is 1,120 kg with five forward ratios. Quick start is available on the title screen.
+
+The controller replay navigates with a simulated Junglecat, including stick focus and returning from Setup. The offline workflow checks keyboard Enter through the full sequence and an updated shell, then changes stages without network access. The gallery exercises touch and mouse navigation, bounds and hit-testing at 320 × 568, 390 × 844, 844 × 390 and 1280 × 720, with a separate 568 × 320 vertical swipe from a stage button. Physical phone and controller validation remains outstanding.

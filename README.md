@@ -1,6 +1,6 @@
-# Feuer Rally · 0.13.2
+# Feuer Rally · 0.14.0
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.13.2) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.14.0) · [Validation](QUALITY.md)
 
 An experimental AWD rally time trial built with Rapier 3D WebAssembly and Three.js. Start with **Falkengrat**, a 5.44 km Austrian mountain stage. Switch between dry and wet conditions there, or race Kesselpass, Saarijärvi and Sierra Roja. Every stage uses the same rigid-body engine. Times start fresh with this physics generation.
 Read speed in km/h and the amber gear on the rear panel in Chase, the dash in Driver or the bonnet pod in Hood. The small Driver navigator shows the next stretch of road and stage progress. Roadside arrows mark upcoming bends. HP means hairpin, 2 is tight and 5 is fast. Listen for the co-driver as you approach. Check splits and total time at the finish.
@@ -9,6 +9,12 @@ Read speed in km/h and the amber gear on the rear panel in Chase, the dash in Dr
 The engine synthesizes four firing pulses per two revolutions. Listen for the drop in intake sound on lift-off, the brief torque cut on shifts and softer exhaust in Driver view. The turbo hiss estimates stored airflow from engine speed and load. Press M to mute.
 
 On wet Falkengrat, listen for spray as your tyres cross water-filled ruts. The sound follows tyre contact and water resistance, even under braking. Listen for a brighter scrub as loaded tyres slide sideways on wet ground. On gravel, a deeper scrape follows tyre slip under braking, wheelspin and cornering. It fades as grip returns.
+
+## Choose a run
+
+**Play → Car → Stage → Setup → Start stage** lets you inspect the single AWD car, choose a stage and set gears, ABS, brake balance and rear differential. Pick another stage to load its scenery. **Quick start** launches the current course immediately. **Settings** controls sound and menu motion. The camera respects reduced motion.
+
+Use the D-pad or left stick to move, A to confirm and B to go back. Start launches directly. Keyboard controls are arrows, Enter and Escape. You can also tap each choice. To leave an unfinished run, pause, choose Main menu and confirm Quit stage. No incomplete time is recorded.
 
 ## Test your device
 

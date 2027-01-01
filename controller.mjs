@@ -72,13 +72,24 @@ try {
   await p.screenshot({path:'reports/start.jpg'})
   const focused = () => p.evaluate(() => document.activeElement.id);
   await frames();
+  await tap(1)
+  assert.equal(await focused(),"Play")
+  await tap(0)
+  assert.equal(await focused(),"choose")
+  await tap(0)
+  assert.equal(await focused(),"continue")
   await p.evaluate(() => (sim.axes[0] = 0.86));
   await frames();
   await frames();
   assert.equal(await focused(), "stage");
   await p.evaluate(() => (sim.axes[0] = 0));
   await frames();
-  for (const id of ["alternate", "fourth", "gear","abs","balance"]) {
+  for (const id of ["alternate","fourth","garageBack",...(await visible("#fullscreen")?["fullscreen"]:[]),"continue"]) {
+    await tap(15);assert.equal(await focused(),id)
+  }
+  await tap(0)
+  assert.equal(await focused(),"start")
+  for (const id of ["gear","abs","balance"]) {
     await tap(15);
     assert.equal(await focused(), id);
   }
@@ -95,10 +106,12 @@ try {
     assert.equal(await focused(),"rearDiff")
   }
   await tap(1);
-  assert.equal(await focused(), "start");
+  assert.equal(await focused(), "continue");
   await tap(15);
   assert.equal(await focused(), "stage");
   await tap(14);
+  assert.equal(await focused(),"continue")
+  await tap(0)
   assert.equal(await p.evaluate(() => document.activeElement.id), "start");
   await tap(0);
   assert.ok(await visible("#hud"));
@@ -281,7 +294,7 @@ try {
   await p.waitForFunction(() => document.querySelector("#info")?.innerText.includes("SIERRA ROJA"));
   await p.evaluate(() => (window.device = sim));
   await frames();
-  await tap(0);
+  await tap(9);
   assert.ok(await visible("#hud"));
   console.log("Controller replay passed");
 } finally {
