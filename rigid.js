@@ -472,8 +472,8 @@ export class Rigid {
         .addScaledVector(side, wheel.fy)
         .multiplyScalar(dt);
       wheel.contact = contact;
+      wheel.loose=off?1:p.loose
       if(this.effects){
-        wheel.loose=off?1:p.loose
         wheel.roadSpeed=vel.dot(f)
         wheel.crossSpeed=vel.dot(side)
       }

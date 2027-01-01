@@ -31,3 +31,16 @@ test('wet scrub responds to lateral dissipation, even under matching lock',()=>{
  }
  assert.equal(cue({sideSpeed:40}).side,1)
 })
+
+test('gravel shear follows dissipated longitudinal and lateral work at individual contacts',()=>{
+ const w={gravel:true,hit:true,load:3000,loose:1,omega:0,patchSpeed:12,sideSpeed:0,fx:-1500,fy:0}
+ const cue=(o={},count=1)=>signals({gear:1,u:12,wheels:Array(count).fill({...w,...o})}).scatter
+ const locked=cue()
+ assert.ok(locked>.6&&locked<1)
+ assert.equal(cue({patchSpeed:-12,fx:1500}),locked)
+ assert.equal(cue({patchSpeed:0,omega:32,fx:1500}),locked)
+ assert.equal(cue({patchSpeed:0,sideSpeed:12,fy:-1500}),locked)
+ for(const o of [{hit:false},{load:0},{gravel:false},{omega:32},{fx:1500}])assert.equal(cue(o),0)
+ assert.ok(cue({film:1})<locked&&cue({loose:0})<locked)
+ assert.equal(cue({},4),1)
+})

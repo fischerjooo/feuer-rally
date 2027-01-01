@@ -1,3 +1,4 @@
+import {radius} from './tyre.js'
 import clips from './calls.js'
 import {notes,hazards,limits} from './stage.js'
 const unit=x=>Math.max(0,Math.min(1,x))
@@ -36,13 +37,22 @@ export function caller(list=survey){
 }
 export function signals(r,gas=0){
  const e=r.motor,v=Math.abs(r.u)
- let scrubPower=0,waterPower=0,grit=0,slip=0,bump=0,traction=0
+ let scatter=0,scrubPower=0,waterPower=0,grit=0,slip=0,bump=0,traction=0
  for(const w of r.wheels)if(w.hit&&w.load>0){
   const support=unit(w.load/3200)
   // Displaced water still makes noise with locked wheels. Use patch
   // translation and the solver's load-limited drag, independent of rpm.
   if(w.waterDrag>0)waterPower+=w.waterDrag*Math.abs(w.patchSpeed??r.u)
-  if(w.gravel)grit+=support*.25
+  if(w.gravel){
+   grit+=support*.25
+   // Dissipation at each contact (W). Do not count stored strain
+   // returning work to the wheel as gravel shearing.
+   if(w.patchSpeed!=null&&w.sideSpeed!=null&&w.omega!=null&&w.fx!=null&&w.fy!=null){
+    const power=w.fx*(radius*w.omega-w.patchSpeed)-w.fy*w.sideSpeed
+    const loose=unit(w.loose||0),damp=unit((w.film||0)/.6)
+    scatter+=Math.max(0,power)*(.55+.45*loose)*(1-.55*damp)
+   }
+  }
   traction+=Math.max(0,(w.fx||0)*Math.sign(r.u||1))
   const scrub=w.k==null?Math.max(Math.abs(r.v||0)/6,w.saturated?.65:0)*unit(v/5):Math.hypot(w.k,w.a||0)*3
   slip+=support*.25*unit(scrub)
@@ -57,7 +67,7 @@ export function signals(r,gas=0){
  // separately from combustion, including during a full-throttle shift.
  const shaft=(e?.drive||0)*(gear===0?-1:1)
  const throttle=e?.cut||e?.stalled?0:unit(e?.throttle??gas)
- return {rpm,gear,throttle,cut:!!e?.cut,stalled:!!e?.stalled,
+ return {scatter:Math.sqrt(unit(scatter/36000)),rpm,gear,throttle,cut:!!e?.cut,stalled:!!e?.stalled,
    drag:unit(-shaft/140),load:unit(e?Math.max(0,shaft)/720:gas*traction/6800),
    // Amplitude proxy, normalized near four tyres at 25 m/s in 2 mm.
    side:Math.sqrt(unit(scrubPower/30000)),water:Math.sqrt(unit(waterPower/13000)),speed:unit(v/32),slip,grit,bump,hit:unit((r.peakImpulse||0)/5500)}
@@ -126,6 +136,7 @@ export function mixer(c,destination=c.destination){
   },
   quiet(t){spool=0;previous=undefined;turbo(t,0,null,false,.004);master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(0,t,.008)
    rubber(t,0,800,false,.004)
+   grit(t,0,950,false,.004)
    if(spraying){spray(t,0,null,false,.004);spraying=false}
    if(voice)voice.stop(t+.03)
    voice=null;until=0},
@@ -156,7 +167,10 @@ export function mixer(c,destination=c.destination){
    const target=charge*unit((x.rpm-1900)/3000)
    spool+=(target-spool)*(1-Math.exp(-dt/(target>spool?.34:.12)))
    turbo(t,.055*spool+.16*Math.max(0,spool-target))
-   grit(t,.12*x.grit*x.speed,950+1800*x.speed)
+   // Reuse the rolling noise band. High shear produces a lower-pitched
+   // scrape, including stationary wheelspin and sliding locked wheels.
+   const scatter=x.scatter||0
+   grit(t,.12*x.grit*x.speed+.135*scatter,(950+1800*x.speed)*(1-.37*scatter))
    const side=x.side||0
    rubber(t,(.15*x.slip+.045*side)*(1-.65*x.grit),580+420*x.speed+700*side)
    wash(t,.055*x.speed*x.speed)
