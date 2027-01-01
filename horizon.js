@@ -29,10 +29,20 @@ function reliefMap(cloud){
    // Broken ledges traverse the fall lines. Keep their frequency below
    // the texel limit and let the mip chain filter distant ridges.
    const a=i*2*PI/w
-   const seam=sin(t*47+2*sin(6*a)+row[i]*2.7+sin(13*a+t*19))
-   const v=Math.max(0,Math.min(255,177+Math.min(1,(1-t)*2)*((cloud?17:25)*slope+31*ice+11*(row[i]-.65)+seam*(cloud?9:14))))
+   const seam=sin(t*117+3*sin(4*a)+row[i]*2.7+sin(13*a+t*19))
+   const fracture=sin(t*205+4*row[i]+sin(29*a+13*t)*2+sin(33*a-57*t))
+   // Eroded ledges break at flutes. Steep lips catch the sun while
+   // narrow gullies retain blue skylight. Bake into the same mip chain.
+   const lip=Math.max(0,seam)**4
+   const shade=Math.min(1,(1-t)*1.65)
+   const face=(cloud?17:27)*slope+35*ice+19*(row[i]-.65)
+   const ledge=((cloud?19:33)*(lip-.24)+12*seam+13*fracture)*Math.max(.12,1.2-t*1.8)
+   const v=Math.max(0,Math.min(255,177+shade*(face+ledge)))
    const k=4*(j*w+i)
-   rgba[k]=rgba[k+1]=rgba[k+2]=v
+   const sky=shade*Math.max(0,177-v)*.35
+   rgba[k]=v
+   rgba[k+1]=v+sky*.45
+   rgba[k+2]=v+sky
    rgba[k+3]=255
   }
  }
@@ -92,11 +102,11 @@ export function horizon(cloud){
     const stone=sin(55*b+4*t+sin(17*b))+cos(36*b-5*t)
     const facet=unit(.49+.65*stone)
     const face=unit(.25+.23*cos(a-.52)+.38*slope*sin(a-.52)+.16*relief+.24*(facet-.5))
-    const color=dark.clone().lerp(sun,face*(cloud?.18:.58)*(1-unit(t)))
+    const color=dark.clone().lerp(sun,face*(cloud?.23:.69)*(1-unit(t)))
     // Broken frost caps follow the high headwalls only.
     const frost=layer===0?unit((h-.265-.071*relief+.05*stone+.064*(face-.5))*36):0
     color.lerp(snow,frost*.94)
-    color.lerp(haze,unit(.32-.13*layer+.38*t))
+    color.lerp(haze,unit(.24-.12*layer+.55*t))
     if(layer===2){
      // A cooler forest band below exposed brows, broken by gullies
      // running obliquely across the slope. Fade into the original fog.
@@ -109,7 +119,7 @@ export function horizon(cloud){
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
-    uv.push(Math.abs(i*2/n-1)*(2+layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):Math.min(1,.11+.93*t-.42*(heights[i]-.24+layer*.1)+.025*relief))
+    uv.push(Math.abs(i*2/n-1)*(5-.5*layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):unit(.79-1.54*h-.16*layer))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){

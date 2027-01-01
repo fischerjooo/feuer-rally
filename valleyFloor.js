@@ -78,25 +78,37 @@ export function valleyFloor(world,map){
    const color=green.clone().lerp(rock,min(1,.52-.23*spur+.16*stream))
    return {height,color}
  }
- let lastX,lastZ,cache=new Map()
+ // Two fixed grids preserve the exact world lattice on reverse and jumps.
+ // A one-cell move samples one entering strip, retaining 702 of 729 cells.
+ let lastX,lastZ,cache=new Array(n*n),next=new Array(n*n)
  return (x,z)=>{
    const cx=Math.round(x/pitch),cz=Math.round(z/pitch)
    if(cx===lastX&&cz===lastZ)return
-   lastX=cx;lastZ=cz
-   const next=new Map()
+   const dx=cx-lastX,dz=cz-lastZ
+   let fresh=0
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-     const a=cx+i-half,b=cz+j-half,k=key(a,b)
-     next.set(k,cache.get(k)??sample(a*pitch,b*pitch))
+     const a=i+dx,b=j+dz,v=j*n+i
+     if(a>=0&&a<n&&b>=0&&b<n)next[v]=cache[b*n+a]
+     else{
+       next[v]=sample((cx+i-half)*pitch,(cz+j-half)*pitch)
+       fresh++
+     }
    }
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-     const a=cx+i-half,b=cz+j-half,k=key(a,b),v=j*n+i
-     const {height,color}=next.get(k)
-     const light=max(.38,min(1.4,.94+.4*((next.get(k+65536)?.height??height)-height)/pitch))
+     const a=cx+i-half,b=cz+j-half,v=j*n+i
+     const cell=next[v],{height,color}=cell
+     // Only the eastern edge lacks a neighbour. Never store its fallback
+     // as a permanent shade when a vertex comes back into the interior.
+     const light=i===n-1?.94:(cell.light??=max(.38,min(1.4,.94+.4*(next[v+1].height-height)/pitch)))
      colors.setXYZ(v,color.r*light,color.g*light,color.b*light)
      uv.setXY(v,a*.37,b*.37)
      pos.setXYZ(v,a*pitch,height,b*pitch)
    }
+   const old=cache
    cache=next
+   next=old
+   lastX=cx;lastZ=cz
    pos.needsUpdate=colors.needsUpdate=uv.needsUpdate=true
+   return fresh
  }
 }
