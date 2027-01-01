@@ -19,6 +19,7 @@ try {
   await p.evaluate(() => {
     localStorage["fr-rigid-v1-falke14_wet_0"] = "390";
     localStorage.feuerRigidSequential = "1";
+    localStorage.feuerCar = "coupe";
   });
   const state = () => p.evaluate(() => JSON.stringify(localStorage));
   for(const id of ["Play","choose","continue","abs","garageBack","garageBack","garageBack"])await p.locator("#"+id).tap()

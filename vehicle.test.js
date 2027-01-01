@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
+import {stretch,carId} from './catalogue.js'
 import { vehicle } from "./vehicle.js";
 
 test("both car mounts share chassis motion and a clear forward sightline", () => {
@@ -47,7 +48,7 @@ import { geometry } from "./rack.js";
 import { droop } from "./spring.js";
 
 for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" clears tyre through travel and damaged alignment", () => {
-  const axle=rear?1.39:-1.16;
+  const axle=rear?1.39+stretch:-1.16;
   const { chassis, tyres } = vehicle();
   const shell = chassis.children.find(
     (m) => m.geometry?.attributes.position.count > 5000,
@@ -128,7 +129,7 @@ for(const rear of [false,true])test((rear?"rear quarter":"front bodywork")+" cle
       damage==="combined" ? [
         {x:.89,y:.09,z:axle,nx:-1,nz:0,severity:1},
         {x:.89,y:0,z:rear?.62:-.42,nx:-1,nz:0,severity:1},
-        {x:.45,y:0,z:rear?1.94:-1.94,nx:0,nz:rear?-1:1,severity:1},
+        {x:.45,y:0,z:rear?1.94+stretch:-1.94,nx:0,nz:rear?-1:1,severity:1},
       ] : damage ? [{ x: 0.82, y: 0.04, z: rear?1.91:-1.91, severity: 1 }] : [],
     );
     for (const side of [-0.8, 0.8])
@@ -184,12 +185,13 @@ test("crushed bumper trim follows its backing face and restart restores the shel
   const {chassis}=vehicle()
   const mesh=chassis.children.find(m=>m.geometry?.attributes.position.count>5000).geometry.attributes.position
   const rest=mesh.array.slice()
+  const offset=stretch+({awd:0,compact:-.115,coupe:.09,sedan:.2,cross:.135})[carId]
   for(const sign of [-1,1]){
-    chassis.userData.deform([{x:.42,y:0,z:sign*1.94,nx:0,nz:-sign,severity:1}])
+    chassis.userData.deform([{x:.42,y:0,z:sign<0?-1.94:1.94+offset,nx:0,nz:-sign,severity:1}])
     let count=0,left,right
     for(let i=0;i<rest.length;i+=3){
       const x=rest[i],y=rest[i+1],z=rest[i+2]
-      if(sign*z<2||y>.96)continue
+      if(sign*z<(sign<0?2:2+stretch+(offset-stretch)*(.15/.195))||y>.96)continue
       const displacement=sign*(z-mesh.array[i+2])
       if(!left)left={x,displacement}
       else if(!right && Math.abs(x-left.x)>.5)right={x,displacement}

@@ -1,7 +1,13 @@
 import {heat} from './tread.js'
+import {carId} from './catalogue.js'
 // Local SI experiment. Synthetic coefficients, not measured compound data.
-export const radius = 0.375,
-  inertia = 1.65;
+export const radius = 0.375
+// Wheel inertia, longitudinal and cornering stiffness per unit normal load.
+const [wheelInertia,longitudinal,lateral]={
+ awd:[1.65,13,9],compact:[1.47,12.4,8.65],coupe:[1.84,13.4,9.25],
+ sedan:[1.72,12.85,8.85],cross:[1.78,13.55,9.5]
+}[carId]
+export const inertia=wheelInertia
 export function brush(omega, u, v, load, mu, camber = 0, lag = null) {
   const denom = Math.max(2, Math.abs(u)),
     ratio = (radius * omega - u) / denom,
@@ -9,8 +15,8 @@ export function brush(omega, u, v, load, mu, camber = 0, lag = null) {
   const limit = load * mu * Math.pow(2750 / Math.max(750, load), 0.1);
   const k = lag ? ratio + lag.ax * (lag.k - ratio) : ratio,
     a = lag ? angle + lag.ay * (lag.a - angle) : angle;
-  const x = load * 13 * k,
-    y = -load * (9 * a + 0.65 * camber);
+  const x = load * longitudinal * k,
+    y = -load * (lateral * a + 0.65 * camber);
   const q = Math.hypot(x, y),
     t = limit ? Math.min(1, q / (3 * limit)) : 0;
   const scale = q ? (limit * t * (3 - 3 * t + t * t)) / q : 0;

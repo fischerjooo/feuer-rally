@@ -1,4 +1,5 @@
 import {placement} from './recovery.js'
+import {mass,cgZ,cgY,tail,rearAxle,span} from './catalogue.js'
 import {tread} from './tread.js'
 import {rain,flooded} from "./weather.js"
 import {strip} from "./falke.js"
@@ -25,8 +26,18 @@ import {
   limits,
 } from "./stage.js";
 const { sin, cos, abs, min, max } = Math,
-  D = R.ColliderDesc,
-  mass = 1120;
+  D = R.ColliderDesc;
+// Synthetic shared-platform chassis. Local +Z points aft. The longitudinal
+// mass centre is independent of the bumper extension and visual origin.
+function shell(){
+  const length=1.86+tail/2
+  const shape=D.roundCuboid(.81,.36,length,.08)
+  if(!tail)return shape.setMass(mass)
+  // Approximate principal moments of a solid box around the tuned CG.
+  const x=.81**2,y=.36**2,z=length**2
+  return shape.setTranslation(0,0,tail/2).setMassProperties(mass,
+    new V(0,cgY,cgZ-tail/2),new V(y+z,x+z,x+y).multiplyScalar(mass/3),new Q())
+}
 // Synthetic rolling resistance in N. Preserve the original level-road
 // calibration at static quarter weight, then follow actual corner support.
 // Loose-soil displacement and water drag remain separate losses.
@@ -111,9 +122,8 @@ function build(hz, edges, aligned,finite) {
       .setCanSleep(false),
   );
   shape = world.createCollider(
-    D.roundCuboid(0.81, 0.36, 1.86, 0.08)
+    shell()
       .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS)
-      .setMass(mass)
       .setFriction(0.35)
       .setRestitution(0.08),
     body,
@@ -224,7 +234,7 @@ export class Rigid {
       pedalTime: 0,
       stuck: 0,
       wheels: [-1, 1].flatMap((side) =>
-        [1.16, -1.39].map((forward) => ({
+        [1.16, -rearAxle].map((forward) => ({
           tread:this.config.thermal?(old?.find(w=>w.forward===forward&&w.side===side*.8)?.tread??tread()):null,
           side: side * 0.8,
           forward,
@@ -286,6 +296,7 @@ export class Rigid {
     const q = new Q().copy(body.rotation()),
       down = new V(0, -1, 0).applyQuaternion(q),
       origin = body.translation(),
+      centre = tail ? body.worldCom() : origin,
       u = this.u;
     if (!manual && !this.motor) {
       if (u > limits[this.gear] * 0.94 && this.gear < 5) this.gear++;
@@ -371,7 +382,7 @@ export class Rigid {
       wheel.ground = contact.y;
       wheel.body = at.y - 0.64;
       const vel = new V().copy(body.velocityAtPoint(contact)),
-        load = this.rig ? support(wheel.jounce,wheel.rate=-vel.dot(normal)/max(.5,-normal.dot(down)),droop-this.wheels[index^2].travel,dt,mass*(front?1.39:1.16)/5.1) : clamp(
+        load = this.rig ? support(wheel.jounce,wheel.rate=-vel.dot(normal)/max(.5,-normal.dot(down)),droop-this.wheels[index^2].travel,dt,mass*(front?rearAxle-cgZ:1.16+cgZ)/(2*span)) : clamp(
           (0.73 - hit.timeOfImpact) * 31600 - 3200 * vel.dot(normal),
           0,
           11000,
@@ -477,7 +488,7 @@ export class Rigid {
         wheel.roadSpeed=vel.dot(f)
         wheel.crossSpeed=vel.dot(side)
       }
-      wheel.yawImpulse=-(contact.clone().sub(origin).cross(wheel.impulse).y+(wheel.align?.y||0));
+      wheel.yawImpulse=-(contact.clone().sub(centre).cross(wheel.impulse).y+(wheel.align?.y||0));
       if (this.sequential)
         body.applyImpulseAtPoint(wheel.impulse, contact, true);
     }
@@ -501,7 +512,7 @@ export class Rigid {
     const before=this.crash?kinetic(body):0
     world.step(events);
     const hits=this.crash?new Map():null
-    let loss=this.crash?Math.max(0,before-kinetic(body)+mass*9.81*(origin.y-body.translation().y)):0
+    let loss=this.crash?Math.max(0,before-kinetic(body)+mass*9.81*(centre.y-(tail?body.worldCom():body.translation()).y)):0
 
     this.time += dt;
     this.hit = max(0, this.hit - dt);
@@ -537,13 +548,15 @@ export class Rigid {
             .applyQuaternion(new Q().copy(body.rotation()).invert()).applyQuaternion(q).add(origin)
           else {located=false;at.copy(origin)}
         }
-        const lever=at.sub(origin)
+        const lever=at.sub(centre)
         const normal=new V().copy(e.totalForce()).normalize()
         if(normal.dot(lever)>0)normal.negate()
         const approach=Math.max(0,-normal.dot(new V().copy(spin).cross(lever).add(velocity)))
         const work=approach>.5?j*approach:0
         const inverse=q.clone().invert()
-        hits.set(id,{point:lever.applyQuaternion(inverse),normal:normal.applyQuaternion(inverse),located,work})
+        const point=lever.applyQuaternion(inverse)
+        if(tail){point.y+=cgY;point.z+=cgZ}
+        hits.set(id,{point,normal:normal.applyQuaternion(inverse),located,work})
       }
       if (j > impulse) {
         impulse = j;

@@ -1,3 +1,5 @@
+import {placement} from './recovery.js'
+import {spring,droop} from './spring.js'
 import {boards,routeScreen} from './navigator.js'
 import {meadow} from "./meadow.js"
 import {treeline,skerry} from './groves.js'
@@ -950,6 +952,7 @@ export function scene(canvas,showroom=false) {
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
+  let parked
   const draw=(r, inside, dt, braking, countdown=false,timestamp,look,orbit) => {
     if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
     // Keep prefetch running and ignore idle RAFs in the driving resolution budget.
@@ -973,20 +976,24 @@ export function scene(canvas,showroom=false) {
       mesh.renderOrder = abs(atS - r.s);
       mesh.visible = mesh.renderOrder < (lean&&falke?200:265);
     }
+    // Park on the same terrain and static strut equilibrium as recovery.
+    // Leave the timed rigid body and its contact history untouched.
+    if(preview && parked===undefined)parked=placement(r.sim,r.wheels,0)
+    const pose=preview&&parked?{height:parked.x.y-.64,pitch:parked.pitch,roll:parked.roll}:r.pose
     const p = point(r.s),
       [lf, lr, rf, rr] = r.wheels;
     const axlePitch = (lf.body + rf.body - lr.body - rr.body) / 5.1,
-      height = r.pose?.height ?? (lf.body + rf.body) / 2 - 1.16 * axlePitch,
-      pitch = r.pose?.pitch ?? axlePitch + 0.004 * r.ax,
+      height = pose?.height ?? (lf.body + rf.body) / 2 - 1.16 * axlePitch,
+      pitch = pose?.pitch ?? axlePitch + 0.004 * r.ax,
       roll =
-        r.pose?.roll ??
+        pose?.roll ??
         (rf.body + rr.body - lf.body - lr.body) / 3.2 + 0.009 * r.ay;
     tyres.visible = !inside
     if (!inside) {
       r.wheels.forEach((w, i) => {
         // Solve local hub height after chassis pitch and roll.
         const y =
-          w.travel != null
+          preview&&parked ? 1.015-parked.travel[i] : w.travel != null
             ? 0.64 + 0.375 - (r.rig ? r.hubTravel(w, patches[i]) : w.travel)
             : (0.375 +
                 w.ground -
@@ -995,7 +1002,11 @@ export function scene(canvas,showroom=false) {
                 w.forward * sin(pitch)) /
               (cos(roll) * cos(pitch));
         const patch=patches[i]
-        patch.load=w.load
+        if(preview&&parked){
+          patch.load=spring(droop-parked.travel[i])
+          patch.hit=parked.hits[i]
+          patch.local.copy(patch.hit.normal)
+        }else patch.load=w.load
         patch.delta=w.delta
         const rise=r.rig && patch.hit ? treadRise(w,patch.local,1.015-y) : 0
         hub.position.set(w.side, y+rise, -w.forward);
@@ -1042,7 +1053,8 @@ export function scene(canvas,showroom=false) {
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
     if(preview){
       const portrait=innerWidth<=600&&innerHeight>=innerWidth
-      const angle=.58+.33*sin(orbit*.23), distance=portrait?(innerHeight<665?8.4:7.2)/cam.aspect:Math.max(6.9,12.4/cam.aspect)
+      const angle=document.getElementById('menu')?.dataset.screen==='car' ? .58+orbit*.24 : .58+.33*sin(orbit*.23)
+      const distance=portrait?(innerHeight<665?8.4:7.2)/cam.aspect:Math.max(6.9,12.4/cam.aspect)
       cam.position.set(sin(angle)*distance,2.05+.18*cos(orbit*.23),cos(angle)*distance)
         .applyAxisAngle(world.up,-r.a).add(car.position)
       cam.lookAt(r.x,height+.78,-r.y)

@@ -508,3 +508,19 @@ Local software Chromium, 832 × 384 touch, wet Falkengrat, 5 s menu then throttl
 Play uses the same live scene on the car, stage and setup screens. Switching routes or weather loads the selected stage shell. Setup and settings reuse the production controls. The one AWD car is 1,120 kg with five forward ratios. Quick start is available on the title screen.
 
 The controller replay navigates with a simulated Junglecat, including stick focus and returning from Setup. The offline workflow checks keyboard Enter through the full sequence and an updated shell, then changes stages without network access. The gallery exercises touch and mouse navigation, bounds and hit-testing at 320 × 568, 390 × 844, 844 × 390 and 1280 × 720, with a separate 568 × 320 vertical swipe from a stage button. Physical phone and controller validation remains outstanding.
+
+## Five-car garage · 0.15.0
+
+The catalogue loads one vehicle per document. The in-stage Cam action, controller button and right-stick Driver look remain. The settings menu has no camera configuration. The reduced-motion system preference still stops orbiting. The parked preview uses terrain-supported suspension geometry without ticking the race.
+
+| Car | Class | kg | Wheelbase m | Peak Nm | Test ID |
+|---|---|---:|---:|---:|---|
+| Rally AWD | Box hatch | 1120 | 2.550 | 335 | awd |
+| Mistral 16 | Mid-engine compact | 1020 | 2.445 | 293 | compact |
+| Vector GT | Fastback | 1220 | 2.225 | 401 | coupe |
+| Boreal RS | Two-door saloon | 1250 | 2.635 | 382 | sedan |
+| Apex XR | Competition sedan | 1270 | 2.595 | 390 | cross |
+
+These original models share cockpit hardware, tyre radius and track. Individual rear axle positions match the fitted wheel openings, steering geometry and chassis lengths. Each uses a synthetic mass distribution, inertia estimate, torque curve, transmission, centre and axle differential tune, tyre response and spring/damper calibration. A compact rearward mass bias represents engine location. Collision shapes approximate the bodies. Best times are separate by car. The original keys remain specific to Rally AWD. Benchmark uses that model irrespective of garage preference.
+
+Run `node fleet.mjs` after building for all five offline selections, three moving views, pause, quit and reload. For the extended physical check use `CAR=compact npm run routes` and `CAR=compact node --test vehicle.test.js hatch.test.js tail.test.js`, repeating with the other test IDs. An early sedan calibration bottomed out three times in Finland. Revised damping and spring support cleared those landings. The final four additional models each finished all five scripted conditions without impacts or escape attempts. The driver limits speed, so these times do not measure competitive pace. Software browser captures cannot qualify phone thermals or physical controller feel.

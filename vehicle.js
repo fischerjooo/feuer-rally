@@ -1,3 +1,4 @@
+import {carId,stretch,overhang as extension} from './catalogue.js'
 import {sill,header} from './windshield.js'
 import {finish,paint as bodyFinish} from './finishes.js'
 import * as T from "three";
@@ -11,16 +12,42 @@ export function vehicle(cloud=false) {
     rigid = [],
     moving = [],
     rims = [];
-  const white = 0xede9dc,
+  // Shared safety cell and running gear, independent coachwork from the
+  // B pillars back. Overhang starts beyond the swept rear tyre envelope.
+  const compact=carId==='compact', coupe=carId==='coupe', sedan=carId==='sedan', cross=carId==='cross'
+  const saloon=sedan||cross, club=carId==='awd'
+  const fourDoors=club||cross
+  const ivory=0xf7f3e7, blue=0x1558cc, gold=0xffc52c, scarlet=0xdf281d
+  const white = sedan?0x1149bf:cross?0xc51a17:0xede9dc,
     black = 0x111823,
-    red = 0xe33921,
-    amber = 0xffb834,
+    red = sedan?gold:cross?ivory:compact?blue:0xe33921,
+    amber = compact||coupe?gold:sedan?ivory:cross?black:0x1440a4,
     alloy = 0x9cabb5;
   const mix = (a, b, t) => a + (b - a) * t,
     clamp = (t) => Math.min(1, Math.max(0, t)),
     cos = Math.cos,
     sin = Math.sin;
   const interp = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
+  function fitTail(g){
+    if(!extension)return
+    const p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+      const z=p.getZ(i)
+      if(z>.3)p.setZ(i,z+stretch*clamp((z-.3)/.54)+extension*clamp((z-1.85)/.195))
+    }
+  }
+  const windows=[], hoodPod=[]
+  function windowPane(a,b,c,d){
+    const g=new T.PlaneGeometry(1,1,6,3)
+    const {position,uv}=g.attributes
+    for(let i=0;i<position.count;i++){
+      const u=uv.getX(i),v=uv.getY(i)
+      position.setXYZ(i,...interp(interp(a,b,u),interp(d,c,u),v))
+    }
+    g.computeVertexNormals()
+    windows.push(g)
+  }
+  windowPane(sill,[-sill[0],sill[1],sill[2]],[-header[0],header[1],header[2]],header)
   let exterior=true
   function add(g, c, target = rigid) {
     if (g.index) g = g.toNonIndexed();
@@ -72,10 +99,12 @@ export function vehicle(cloud=false) {
   function quad(a, b, c, d, col) {
     face([a, b, c, a, c, d], col);
   }
-  const roofEnd = 1.77,
-    tail = 1.954,
-    roof = 1.346,
-    flare = 0.061;
+  const roofEnd = compact?1.43:coupe?1.174:sedan?1.245:cross?1.307:1.804,
+    tail = coupe?1.824:sedan?1.735:cross?1.76:1.954,
+    roof = compact?1.471:coupe?1.337:saloon?1.398:1.416,
+    glassBase=saloon||coupe?1.098:compact?1.065:.879,
+    hatchWidth=saloon||coupe?.684:.727,
+    flare = compact?.093:club?.084:coupe?.079:cross?.065:.087;
   const top = (z) =>
     z < -0.72
       ? 0.867 + (z + 0.72) * 0.148
@@ -95,12 +124,27 @@ export function vehicle(cloud=false) {
     // Close the inner tub behind the full swept tyre envelope.
     for(const axle of [-1.16,1.39]){
       const x=s*.335
+      // Inboard coil-over and upper perch. Keep the assembly on the sprung
+      // side of the wheel well, clear of both full bump and steering lock.
+      const strut=(t,offset=0,dz=0)=>[s*(.485-.078*t+offset),.445+.436*t,axle+dz]
+      rod(strut(0),strut(1),.032,alloy)
+      rod(strut(.69),strut(1),.046,0x424857)
+      rod(strut(.89),strut(.96),.085,black)
+      rod(strut(.91),[x,.86,axle],.051,0x495364)
+      rod(strut(0),[x,.375,axle+.18],.026,0x454b52)
+      rod(strut(0),[x,.375,axle-.18],.026,0x454b52)
+      const coils=[]
+      for(let j=0;j<=32;j++){
+        const a=j*Math.PI/4
+        coils.push(new T.Vector3(...strut(.29+.58*j/32,.064*cos(a),.064*sin(a))))
+      }
+      add(new T.TubeGeometry(new T.CatmullRomCurve3(coils),32,.012,4),0x695339)
       const row=arch.slice(axle<0?0:15,axle<0?15:30)
       for(let j=1;j<row.length;j++){
         const [a,h]=row[j-1],[b,k]=row[j]
         // Taper the inner tub toward the engine without lowering the outer arch.
         const inner=y=>axle<0?Math.min(.795,y):y
-        quad([x,inner(h),a],[x,inner(k),b],[s*.6,k,b],[s*.6,h,a],0x23242a)
+        quad([x,inner(h),a],[x,inner(k),b],[s*.6,k,b],[s*.6,h,a],0x343943)
         quad([x,inner(h),a],[x,inner(k),b],[x,.155,b],[x,.155,a],0x101217)
       }
     }
@@ -120,7 +164,7 @@ export function vehicle(cloud=false) {
     const nose = [], hip = [];
     let lastRow;
     for (const [z, y, x] of contour) {
-      const inarch = y > 0.19;
+      const inarch = y > 0.19 && z<1.9;
       const waist = z>.6 ? .826+.067*sin((z-.6)*2.2)-.045*clamp((z-1.77)/.244) : Math.min(
         0.823,
         0.822 - Math.max(0, Math.abs(z) - 1.81) * 0.24,
@@ -133,8 +177,8 @@ export function vehicle(cloud=false) {
         1.066 - .80 * (z + 1.16) ** 2) : Math.max(top(z), y + .026, 1.079 - .59*(z-1.39)**2);
       const points = [
         [s * (x + shoulder * 0.56), y, z],
-        [s * (x + 0.004 + shoulder), mix(y, lip, 0.16), z],
-        [s * (waist + 0.015 + shoulder), mix(y, lip, 0.73), z],
+        [s * (x + 0.004 + shoulder), mix(y, lip, club?.24:.16), z],
+        [s * (waist + 0.015 + shoulder*(club||coupe?1.65:1)), mix(y, lip, club||coupe?.87:.73), z],
         [s * waist, lip, z],
         [s * 0.696, lip + (front ? 0 : .014), z],
       ];
@@ -145,10 +189,35 @@ export function vehicle(cloud=false) {
           if(l===1 && z===.62 && lastRow[0][2]===-.7){
             // Split the actual skin at the livery seams, with no floating decals.
             let a=lastRow[1],b=points[1]
-            for(const [u,v,tone] of [[.04,.70,white],[.08,.74,amber],[.11,.77,white],[.31,.97,red],[1,1,white]]){
+            const stripes=compact?[[.14,.54,white],[.25,.65,blue],[.36,.76,gold],[.47,.87,scarlet],[1,1,white]]:
+              coupe?[[.12,.12,black],[.31,.31,red],[.48,.48,gold],[1,1,white]]:
+              sedan?[[.04,.34,white],[.18,.42,gold],[.27,.47,white],[.36,.51,gold],[1,1,white]]:
+              cross?[[.17,.13,black],[.44,.2,ivory],[.61,.39,black],[1,1,white]]:
+              [[.04,.70,white],[.13,.79,amber],[.16,.82,white],[.31,.97,red],[1,1,white]]
+            for(const [u,v,tone] of stripes){
               const c=interp(points[1],points[2],v),d=interp(lastRow[1],lastRow[2],u)
-              quad(a,b,c,d,tone);a=d;b=c
+              if(fourDoors){
+                // The division between the front and rear doors interrupts
+                // the paint, including the livery, along a single shut line.
+                const l=interp(a,b,.751),r=interp(a,b,.763),u=interp(d,c,.751),v=interp(d,c,.763)
+                quad(a,l,u,d,tone);quad(l,r,v,u,black);quad(r,b,c,v,tone)
+              }else quad(a,b,c,d,tone)
+              a=d;b=c
             }
+            continue
+          }
+          if(fourDoors && l===2 && z===.62){
+            const a=lastRow[2],b=points[2],c=points[3],d=lastRow[3]
+            const i=interp(a,b,.751),j=interp(a,b,.763),k=interp(d,c,.751),m=interp(d,c,.763)
+            quad(a,i,k,d,white);quad(i,j,m,k,black);quad(j,b,c,m,white)
+            continue
+          }
+          if(fourDoors && z>.90 && z<.92 && (l===1||l===2)){
+            // Follow the raised rear quarter, rather than drawing a flat
+            // overlay through the wheel opening.
+            const a=lastRow[l],b=points[l],c=points[l+1],d=lastRow[l+1]
+            const i=interp(a,b,.788),j=interp(a,b,.842),k=interp(d,c,.788),m=interp(d,c,.842)
+            quad(a,i,k,d,white);quad(i,j,m,k,black);quad(j,b,c,m,white)
             continue
           }
           quad(
@@ -161,18 +230,36 @@ export function vehicle(cloud=false) {
         }
         let a = lastRow[0],
           b = points[0];
-        quad(a, b, [s * 0.6, y, z], [s * 0.6, a[1], a[2]], "#120e13");
-        if (inarch) rod(a, b, 0.009, "#26262b");
+        quad(a, b, [s * 0.6, y, z], [s * 0.6, a[1], a[2]], inarch?0x20242b:"#120e13");
+        if (inarch && y<.55) rod(a, b, 0.009, '#26262b');
       }
       lastRow = points;
+    }
+    // Rolled outer aperture. Keep the inboard tub tall for full jounce,
+    // with more relief around the front tyre's steering sweep.
+    for(const axle of [-1.16,1.39]){
+      const front=axle<0
+      let last
+      for(let j=0;j<=12;j++){
+        const t=Math.PI*j/12,v=sin(t),z=axle-.45*cos(t)
+        const x=(j===0||j===12?.945:.949)+flare*.56*clamp((.59-Math.abs(z-axle))/.19)
+        const outside=front?1.01+.105*v:1.012
+        const y=.55+.50*v
+        const bottom=y-(front?.151:.205)*v
+        const row=[[s*x,y,z],[s*outside,y-.055*v,z],
+          [s*outside,bottom+.018*v,z],[s*(outside-.005),bottom,z]]
+        if(last)for(let k=0;k<3;k++)
+          quad(last[k],row[k],row[k+1],last[k+1],k===2?black:white)
+        last=row
+      }
     }
     // Cabin, tapered window frames and rear quarter glass.
     const A = [s*sill[0],sill[1],sill[2]],
       B = [s*header[0],header[1],header[2]],
-      C = [s * 0.572, roof, roofEnd],
-      D = [s * 0.727, 0.879, tail];
-    const E = [s * 0.755, 0.868, 0.72],
-      F = interp(B, C, 0.712 / (roofEnd + 0.055));
+      C = [s * (club?.625:.572), roof, roofEnd],
+      D = [s * hatchWidth, glassBase, tail];
+    const E = [s * 0.755, 0.868, fourDoors?.299:.72],
+      F = interp(B, C, (fourDoors?.442:coupe?.861:.712) / (roofEnd + 0.055));
     rod([s * 0.77, 0.837, -0.584], [s * 0.888, 0.89, -0.588], 0.019, black);
     const rim = [
       [-0.88, 0.63],
@@ -186,8 +273,8 @@ export function vehicle(cloud=false) {
     ];
     const ring = (depth, r) =>
       rim.map(([x, y]) => [
-        s * (0.923 + x * r * 0.076),
-        0.902 + y * r * 0.043,
+        s * (0.923 + x * r * (club?.091:.076)),
+        0.902 + y * r * (club?.056:.043),
         -0.581 + depth + x * r * 0.014,
       ]);
     const mirror = [
@@ -209,24 +296,77 @@ export function vehicle(cloud=false) {
           a[j],
           b[j],
           b[i],
-          ["", "#372d2b", "#241f21", "#151317", "#332b2b"][k],
+          ["", white, compact?blue:red, "#151317", "#332b2b"][k],
         );
       }
       tri(mirror[4][i], mirror[4][j], [s * 0.923, 0.902, -0.555], "#5d5056");
     }
     rod(A, B, 0.02, black);
+    if(s>0)windowPane(E,A,B,F)
+    else windowPane(A,E,F,B)
     rod(B, C, 0.034, black);
     rod(C, D, .023, black);
     rod(F, E, 0.047, black);
     // Wide swept C pillar and inset quarter light follow the arch shoulder.
-    const upper=interp(C,F,.27), lower=[s*.682,1.097,1.66];
+    const upper=interp(C,F,compact?.58:saloon?.13:club?.19:.27),
+      lower=[s*.682,1.097,compact?1.39:coupe?1.38:saloon?tail-.19:1.66];
     const sillTurn=[s*.705,1.097,1.116];
-    quad(F,upper,lower,sillTurn,0x172832);
-    tri(F,sillTurn,E,0x172832);
+    if(fourDoors){
+      const waist=[s*.755,.868,.739]
+      const divider=interp(F,upper,.54)
+      if(s>0){
+        windowPane(waist,E,F,divider)
+        windowPane(lower,waist,divider,upper)
+      }else{
+        windowPane(E,waist,divider,F)
+        windowPane(waist,lower,upper,divider)
+      }
+      tri(waist,sillTurn,lower,white)
+      rod(E,waist,.023,black)
+      rod(waist,lower,.018,black)
+      rod(interp(waist,lower,.59),interp(divider,upper,.59),.014,black)
+      rod([s*.832,.84,.302],E,.009,black)
+    }else if(sedan){
+      if(s>0)windowPane(lower,E,F,upper)
+      else windowPane(E,lower,upper,F)
+      tri(E,sillTurn,lower,white)
+      rod(E,lower,.017,black)
+    }else{
+      quad(F,upper,lower,sillTurn,0x172832);
+      tri(F,sillTurn,E,0x172832);
+    }
     quad(upper,C,D,lower,white);
-    const rail=[E,sillTurn,lower,D];
+    const rail=[fourDoors?[s*.755,.868,.739]:E,sillTurn,lower,D];
+    if(saloon||coupe){
+      const end=[s*.727,.879,1.954]
+      const lip=[s*.705,1.041,1.916]
+      rail.push(lip,end)
+      // Crown the boot lid and close it at the bumper's top edge.
+      quad(D,lip,[0,lip[1],lip[2]],[0,glassBase,tail+.038],sedan?0x154ab8:cross?0xc31c1a:white)
+      quad(lip,end,[0,.879,1.992],[0,lip[1],lip[2]],white)
+    }
+    if(compact){
+      const base=[s*.727,.879,tail]
+      quad(D,base,[0,.879,tail+.038],[0,glassBase,tail+.038],black)
+      for(let j=0;j<4;j++)box(s*.333,.906+j*.04,1.994,.64,.018,.03,0x434957,-.2)
+      rod(D,base,.018,blue)
+      // Inset black intake on the broad mid-engine quarter pillar.
+      const panel=(a,b)=>{const p=interp(interp(upper,C,a),interp(lower,D,a),b);p[0]+=s*.014;return p}
+      for(let n=0;n<4;n++){
+        const t=.12+n*.17
+        quad(panel(t,.12),panel(t+.108,.12),panel(t+.108,.81),panel(t,.81),black)
+      }
+      // Open intakes lead into the louvred engine bay.
+      const cheek=(x,y,z)=>[s*x,y,z]
+      const a=cheek(.777,1.095,1.061),b=cheek(.767,1.287,1.09)
+      const c=cheek(.624,1.287,1.09),d=cheek(.683,1.095,1.061)
+      const e=cheek(.726,1.095,1.534),f=cheek(.67,1.239,1.45)
+      quad(a,b,c,d,black);quad(a,b,f,e,blue)
+      tri(b,c,f,gold);tri(a,d,e,black);tri(e,f,cheek(.631,1.138,1.509),blue)
+    }
     function foot(z){
-      const j=z<sillTurn[2]?0:z<lower[2]?1:2;
+      let j=0
+      while(j+2<rail.length&&z>rail[j+1][2])j++
       const a=rail[j],b=rail[j+1];
       return interp(a,b,clamp((z-a[2])/(b[2]-a[2])));
     }
@@ -236,22 +376,44 @@ export function vehicle(cloud=false) {
     }
     for(let j=1;j<rail.length;j++)rod(rail[j-1],rail[j],.013,black);
     rod(upper,lower,.013,black);
-    rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
+    if(!fourDoors)rod([s*.829,.835,.601],[s*.835,.245,.66],.005,black);
     rod(A,E,.028,black);
 
-    rod([s * 0.58, 1.29, 1.69], [-s * 0.288, 0.78, 1.66], 0.024, alloy);
+    const brace=Math.min(1.69,roofEnd-.05)
+    rod([s * 0.53, roof-.056, brace], [-s * 0.288, 0.78, brace-.03], 0.024, alloy);
     box(s * 0.39, 0.69, 0.61, 0.45, 0.69, 0.14, black, -0.12);
     box(s * 0.39, 1.09, 0.67, 0.29, 0.24, 0.16, black);
     box(s * 0.39, 1.12, 0.757, 0.19, 0.035, 0.02, red);
     box(s * 0.745, 0.6, 0.12, 0.074, 0.49, 1.57, black);
     for (const z of [-1.16])
       box(0.8 * s, 0.2, z + 0.46, 0.31, 0.31, 0.031, red);
-    box(s*.837,.754,.43,.038,.036,.158,black)
-    box(s*.858,.761,.43,.008,.009,.119,alloy)
+    const handle=fourDoors?.154:.43
+    const handleX=club||coupe?.882:.858
+    box(s*(handleX-.031),.754,handle,.062,.036,.158,black)
+    box(s*handleX,.761,handle,.008,.009,.119,alloy)
+    if(fourDoors){
+      box(s*.866,.758,.721,.049,.036,.139,black)
+      box(s*.893,.765,.721,.008,.009,.113,alloy)
+    }
     // Swept, tapered end plates on two spoiler pedestals.
-    box(s*.52,1.391,1.79,.045,.109,.162,black,-.16);
-    quad([s*.808,1.394,1.72],[s*.808,1.405,2.025],
-         [s*.808,1.49,2.025],[s*.808,1.454,1.77],red);
+    if(coupe){
+      // Separate main plane and high trailing blade.
+      box(s*.576,1.184,1.861,.055,.312,.112,white,-.24)
+      box(s*.839,1.32,1.903,.032,.214,.325,gold,-.09)
+      box(s*.806,.236,-1.975,.066,.131,.249,black)
+      box(s*.434,.167,-2.006,.866,.044,.194,black)
+    }else if(saloon){
+      const h=cross?.372:.205
+      box(s*(cross?.669:.501),1.045+h/2,1.869,.063,h+.044,.13,white,-.21)
+      if(cross)box(s*.795,1.412,1.903,.035,.12,.208,white)
+    }else if(compact){
+      box(s*.554,1.532,1.437,.047,.207,.129,blue,-.32)
+      box(s*.765,1.603,1.53,.03,.176,.312,blue,-.12)
+    }else{
+      box(s*.52,1.445,1.821,.065,.126,.142,black,-.16);
+      quad([s*.734,1.445,1.759],[s*.734,1.46,1.989],
+           [s*.734,1.555,1.989],[s*.734,1.505,1.771],red);
+    }
     // Mudflaps and their alloy retainers sit behind the rear tyres.
     box(s * 0.767, 0.263, 1.827, 0.302, 0.358, 0.032, 0x29252a, -0.14);
     box(s * 0.767, 0.196, 1.861, 0.282, 0.036, 0.014, red, -0.14);
@@ -262,14 +424,14 @@ export function vehicle(cloud=false) {
     function skin(x, edge) {
       const [, rim, z] = edge;
       const t = (z + 2.06) / 1.35;
-      const crown = .688 + .246 * t + .105 * sin(Math.PI * t);
-      const fold = clamp((x - .33) / .285);
+      const crown = .688 + .246 * t + .162 * sin(Math.PI * t);
+      const fold = clamp((x - .16) / .52);
       const y = mix(crown, rim, fold * fold * (3 - 2 * fold));
       return [s * x, y, z];
     }
     for (const [a,b,color] of [
-      [0,.19,white],[.19,.33,white],[.33,.369,white],
-      [.369,.409,black],[.409,.475,red],[.475,.58,white],
+      [0,.19,coupe?black:white],[.19,.33,white],[.33,.369,compact?scarlet:white],
+      [.369,.409,compact||coupe?gold:saloon?white:amber],[.409,.475,red],[.475,.58,white],
       [.58,.685,white],[.685,.696,0x35383c],
     ]) {
       for(const [edge,y,tone] of [[nose[0],.666,white],[nose.at(-1),.845,black]]){
@@ -282,14 +444,30 @@ export function vehicle(cloud=false) {
     }
     // Taper the extractor into the crown, with a recessed dark throat.
     const vent=(x,y,z)=>[s*x,y,z];
-    const a=vent(.16,.968,-1.19), b=vent(.115,.851,-1.57);
-    quad([0,.968,-1.19],a,b,[0,.851,-1.57],white);
-    quad(a,b,vent(.148,.826,-1.57),vent(.186,.889,-1.19),white);
-    quad([0,.962,-1.194],vent(.156,.962,-1.194),vent(.17,.88,-1.194),[0,.88,-1.194],black);
+    const a=vent(.16,1.028,-1.19), b=vent(.115,.926,-1.57);
+    if(sedan){
+      // Forward-facing charge-air scoop tapering into the scuttle.
+      const front=vent(.193,1.015,-1.543),rear=vent(.151,.986,-.906)
+      quad(front,rear,[0,.986,-.906],[0,1.015,-1.543],white)
+      quad(front,rear,vent(.201,.939,-.906),vent(.246,.904,-1.543),white)
+      quad(front,[0,1.015,-1.543],[0,.916,-1.543],vent(.238,.916,-1.543),black)
+      box(s*.096,1.011,-1.546,.191,.018,.02,white)
+    }else if(!compact&&!cross){
+      quad([0,1.028,-1.19],a,b,[0,.926,-1.57],white);
+      quad(a,b,vent(.148,.826,-1.57),vent(.186,.889,-1.19),white);
+      quad([0,1.025,-1.194],vent(.156,1.025,-1.194),vent(.17,.88,-1.194),[0,.88,-1.194],black);
+    }
     for(let j=0;j<4;j++){
       const z=-1.02-j*.087;
-      const y=skin(.26,[0,0,z])[1];
-      box(s*.26,y+.002,z,.122,.012,.038,black,-.13);
+      const i=nose.findIndex(p=>p[2]>=z)
+      const l=nose[i-1],r=nose[i]
+      const at=(x,d)=>{
+        const p=interp(skin(x,l),skin(x,r),(d-l[2])/(r[2]-l[2]))
+        p[1]+=.004
+        return p
+      }
+      const x=sedan?.256:.203
+      quad(at(x,z),at(.319,z),at(.319,z+.031),at(x,z+.031),black)
     }
   }
   function tri(a, b, c, col) {
@@ -301,9 +479,9 @@ export function vehicle(cloud=false) {
     let previous
     for(const [y,width,depth,tones] of [
       [.165,.775,2.06], [.21,.775,2.085,[black,black,black]],
-      [.28,.775,2.06,[white,red,white]], [.47,.775,2.079,[black,black,white]],
+      [.28,.775,2.06,[white,red,white]], [.47,.775,2.079,[black,cross||compact?white:black,white]],
       [.523,.775,2.081,[white,white,white]], [.553,.775,2.074,[black,black,black]],
-      [.638,.775,2.068,[black,0xffdf9e,black]], [.672,.775,2.06,[white,white,white]]
+      [.638,.775,2.068,[black,club?black:0xffdf9e,black]], [.672,.775,2.06,[white,white,white]]
     ]){
       const row=[[0,y,-depth],[side*(.31+.11*(.64-y)),y,-depth],
                  [side*.708,y+.018,-2.061],[side*width,y,-2.06]]
@@ -313,13 +491,39 @@ export function vehicle(cloud=false) {
     }
   }
   box(0, 0.2, 0.09, 0.80, 0.091, 3.91, black);
+  // Recessed cooling matrix and pressed grille vanes.
+  for(let j=0;j<6;j++)box(0,.304+.027*j,-2.081,.65,.009,.009,0x3d464e)
+  for(let j=0;j<3;j++)box(0,.565+.028*j,-2.079,.604,.009,.007,0x364049)
+  box(0,.594,-2.086,.082,.067,.013,alloy)
+  box(0,.594,-2.094,.05,.042,.006,red)
+  if(cross){
+    box(0,.388,-2.088,.875,.235,.024,black)
+    for(let i=0;i<6;i++)box(0,.306+i*.032,-2.102,.834,.011,.009,0x68737b)
+    for(const side of [-1,1])box(.422*side,.386,-2.103,.031,.251,.018,white,0,side*.22)
+  }
+  for(const side of [-1,1]){
+    box(side*.425,.37,-2.083,.025,.172,.032,white)
+    box(side*.739,.581,-2.068,.045,.052,.018,0xff8921)
+    box(side*.553,.237,-2.075,.33,.018,.024,black)
+    if(!sedan&&!cross){
+      box(side*.607,.371,-2.078,.145,.095,.018,black)
+      box(side*.607,.371,-2.089,.118,.061,.008,0xffeaac)
+    }
+  }
   // Crown the roof between the screen header and the hatch.
   for(const side of [-1,1]){
-    const roofAt=(x,z)=>[side*x,1.355+.037*(1-(x/.58)**2)+.008*sin(z*2),z];
-    const edges=[0,.335,.371,.466,.575]
-    for(const [j,tone] of [white,black,red,white].entries()){
+    const roofAt=(x,z)=>[side*x,1.355+.037*(1-(x/.58)**2)+.008*sin(z*2)
+      +(roof-1.346)*clamp((z+.055)/(roofEnd+.055)),z];
+    const edges=[0,.335,.371,.466,club?.625:.575]
+    // Seal the curved crown into the straight windscreen header.
+    const edge=side*header[0]
+    for(let i=1;i<edges.length;i++){
+      const a=edges[i-1],b=edges[i]
+      quad(roofAt(a,-.055),roofAt(b,-.055),[edge*b/edges.at(-1),header[1],header[2]],[edge*a/edges.at(-1),header[1],header[2]],black)
+    }
+    for(const [j,tone] of [compact?blue:cross?black:white,compact||coupe?gold:saloon?white:amber,compact?scarlet:red,white].entries()){
       const a=edges[j],b=edges[j+1]
-      for(const [u,v] of [[-.055,.77],[.77,1.776]])
+      for(const [u,v] of [[-.055,.77],[.77,roofEnd+.006]])
         quad(roofAt(a,u),roofAt(b,u),roofAt(b,v),roofAt(a,v),tone)
     }
     quad([side*.226,1.385,.14],[side*.215,1.457,.14],
@@ -327,9 +531,21 @@ export function vehicle(cloud=false) {
   }
   box(0,1.415,.147,.419,.066,.033,black)
   box(0,1.461,.324,.443,.018,.394,white,.073)
-  box(0,1.441,1.872,1.616,.034,.258,black,-.083);
-  box(0,1.466,1.988,1.61,.025,.031,red);
-  rod([0, 1.39, 1.3], [0, 1.77, 1.47], 0.009, black);
+  if(compact){
+    box(0,1.622,1.524,1.522,.052,.24,blue,-.14)
+    box(0,1.645,1.638,1.522,.03,.021,gold)
+  }else if(coupe){
+    box(0,1.296,1.834,1.684,.046,.173,white,-.09)
+    box(0,1.376,1.997,1.684,.039,.121,black,-.175)
+    box(0,1.396,2.053,1.647,.023,.014,red)
+  }else if(saloon){
+    box(0,cross?1.417:1.25,1.895,cross?1.59:1.41,.047,.179,cross?black:white,-.14)
+  }else{
+    box(0,1.496,1.864,1.468,.042,.245,white,-.115);
+    box(0,1.519,1.978,1.466,.024,.031,amber);
+  }
+  const mast=Math.min(1.3,roofEnd-.13)
+  rod([0, roof+.029, mast], [0, roof+.424, mast+.17], 0.009, black);
   // Loft a single wraparound tail skin. Each course has a centre,
   // plate recess, shoulder and corner return. Paint breaks share edges.
   const courses=[
@@ -345,25 +561,34 @@ export function vehicle(cloud=false) {
     let row
     for(const [y,z,recess,tone] of courses){
       const inset=clamp((y-.74)/.139)
+      // Roll the upper return under the quarter panel. The old bumper
+      // width projected through the shoulder beside the rear light.
+      const corner=clamp((y-.49)/.196)
       const next=[[0,z-recess],[.287,z-recess],[.346,z],
         [.445,z-.006],[.681,z-.023],[.80-.073*inset,z-.077],
-        [.853-.126*inset,1.963-.009*inset]].map(([x,d])=>[side*x,y,d])
+        [mix(.853-.043*corner,.727,inset),1.963-.009*inset]].map(([x,d])=>[side*x,y,d])
       if(row)for(let j=1;j<next.length;j++){
-        const paint=y===.456&&j===5?red:y===.456&&j===6?black:tone
+        const paint=y===.73&&j>=5?white:y===.456&&j===5?red:y===.456&&j===6?black:tone
         quad(row[j-1],row[j],next[j],next[j-1],paint)
       }
       row=next
     }
     // Black bezel follows the wing. Lamp lenses are inset in this frame.
-    box(side*.608,.759,2.05,.364,.147,.054,black)
-    box(side*.577,.707,2.084,.235,.017,.012,alloy)
+    if(compact||club){
+      box(side*.665,.678,2.05,.244,.332,.073,black)
+      box(side*.665,.624,2.09,.19,.047,.012,gold)
+      box(side*.665,.559,2.09,.19,.026,.012,ivory)
+    }else{
+      box(side*.608,.759,2.05,.364,.147,.054,black)
+      box(side*.577,.707,2.084,.235,.017,.012,alloy)
+    }
     box(side*.662,.405,2.115,.193,.037,.018,black)
     for(let i=0;i<3;i++)box(side*(.17+.104*i),.237,2.049,.018,.119,.171,black)
   }
   // Body-mounted race display and hood telemetry pod.
   box(0,.616,2.094,.806,.31,.094,black)
-  box(.135,1.051,-1.326,.174,.079,.046,black,-.24)
-  box(.135,.969,-1.34,.05,.15,.036,black)
+  box(.135,1.051,-1.326,.174,.079,.046,black,-.24,0,hoodPod)
+  box(.135,.969,-1.34,.05,.15,.036,black,0,0,hoodPod)
   box(-.134,.96,-.39,.14,.225,.04,black,-.26)
   box(0,.763,2.069,.096,.039,.013,alloy)
   box(0,.763,2.081,.063,.022,.01,red)
@@ -385,7 +610,7 @@ export function vehicle(cloud=false) {
     );
   // Formed hatch glass. The side edges follow the D-C pillar rake.
   function pane(u,t) {
-    return [u*mix(.727,.572,t),mix(.879,roof,t),
+    return [u*mix(hatchWidth,club?.625:.572,t),mix(glassBase,roof,t),
       mix(tail,roofEnd,t)+.038*(1-u*u)+.038*t*(1-t)]
   }
   const sheet=new T.PlaneGeometry(2,1,10,5)
@@ -425,30 +650,48 @@ export function vehicle(cloud=false) {
   }))
   glass.name='Hatch'
   chassis.add(glass)
+  const glazing=new T.Mesh(mergeGeometries(windows),glass.material)
+  glazing.name='Windscreen and side glass'
+  // A transparent visual layer, never an opaque sightline obstruction.
+  glazing.raycast=()=>{}
+  chassis.add(glazing)
   const lifted=(u,t,h)=>{const p=pane(u,t);p[2]+=h;return p}
-  for(let i=-3;i<3;i++)
-    rod(lifted(.16*i,.095+.013*i,.014),lifted(.16*(i+1),.108+.013*i,.014),.009,black)
-  rod([-.21,.89,2.015],lifted(.03,.095,.022),.014,black)
-  box(0,1.35,1.765,1.146,.043,.099,black)
+  if(club){
+    for(let i=-3;i<3;i++)
+      rod(lifted(.16*i,.095+.013*i,.014),lifted(.16*(i+1),.108+.013*i,.014),.009,black)
+    rod([-.21,.89,2.015],lifted(.03,.095,.022),.014,black)
+  }
+  box(0,roof+.009,roofEnd,club?1.25:1.146,.056,.099,black)
   rod(lifted(-1,0,.008),lifted(0,0,.008),.017,black)
   rod(lifted(0,0,.008),lifted(1,0,.008),.017,black)
-  box(0,1.315,1.814,.55,.068,.054,black)
+  const [,stopY,stopZ]=lifted(0,.88,.009)
+  box(0,stopY,stopZ,.55,.054,.047,black)
   // Recessed stop bar and twin hooked lenses share one emissive draw.
   const lenses=[]
   function lens(x,y,z,w,h){
     lenses.push(new T.BoxGeometry(w,h,.018).translate(x,y,z))
   }
-  lens(0,1.315,1.845,.505,.039)
+  lens(0,stopY,stopZ+.026,.505,.032)
   for(const side of [-1,1]){
-    lens(side*.608,.791,2.093,.317,.042)
-    lens(side*.743,.729,2.093,.047,.062)
-    lens(side*.567,.745,2.093,.224,.016)
+    if(compact||club){
+      for(let j=0;j<(club?3:2);j++)lens(side*.665,.683+j*(club?.055:.086),2.096,.194,club?.045:.066)
+    }else if(sedan){
+      for(const x of [.526,.685])lenses.push(new T.CylinderGeometry(.056,.056,.017,14).rotateX(Math.PI/2).translate(side*x,.767,2.094))
+    }else if(cross){
+      lens(side*.608,.788,2.093,.317,.054)
+      lens(side*.71,.742,2.093,.113,.035)
+    }else{
+      lens(side*.608,.788,2.093,.317,.052)
+      lens(side*.608,.735,2.093,.317,.033)
+    }
   }
   const lamp=new T.Mesh(mergeGeometries(lenses),new T.MeshBasicMaterial())
   lamps.push(lamp)
   chassis.add(lamp)
-  chassis.userData.attachPanel=g=>fittings.push([g,g.attributes.position.array.slice()])
-  const fittings=[glass,lamp].map(o=>[o.geometry,o.geometry.attributes.position.array.slice()])
+  fitTail(glazing.geometry);fitTail(sheet);fitTail(lamp.geometry)
+  sheet.computeVertexNormals()
+  chassis.userData.attachPanel=g=>{fitTail(g);fittings.push([g,g.attributes.position.array.slice()])}
+  const fittings=[glass,lamp,glazing].map(o=>[o.geometry,o.geometry.attributes.position.array.slice()])
   chassis.userData.brakes=on=>lamp.material.color.set(on?0xff5529:0x761215)
   exterior=false // Keep harnesses, instruments and rear badge legible.
   for(const side of [-1,1]){
@@ -457,11 +700,11 @@ export function vehicle(cloud=false) {
       rod([x+offset,.51,.50],[x+offset,1.03,.495],.024,red)
       rod([x+offset,1.03,.495],[x+offset,.91,1.37],.024,red)
     }
-    rod([side*.676,.35,.84],[side*.676,1.34,.78],.027,alloy)
-    rod([side*.676,1.34,.78],[side*.635,1.34,-.28],.027,alloy)
+    rod([side*.656,.35,.84],[side*.518,1.29,.78],.027,alloy)
+    rod([side*.518,1.29,.78],[side*.518,1.29,-.055],.027,alloy)
     box(x,.46,.33,.45,.12,.46,black)
   }
-  rod([-.676,1.34,.78],[.676,1.34,.78],.027,alloy)
+  rod([-.518,1.29,.78],[.518,1.29,.78],.027,alloy)
   // Raked instrument pod and its foot share the dashboard, clear of the column.
   box(-.21873,1.11006,-.28376,.11224,.05856,.04453,black,-.22)
   rod([-.19,.904,-.4],[-.19,1.089,-.298],.013,black)
@@ -485,6 +728,11 @@ export function vehicle(cloud=false) {
     needles.push(needle);
     chassis.add(needle);
     add(new T.CircleGeometry(.084,24).translate(x,.819,-.366),0x141921)
+    add(new T.RingGeometry(.078,.083,24).translate(x,.819,-.364),alloy)
+    for(let i=0;i<=10;i++){
+      const a=-2.21+.442*i
+      box(x+.067*sin(a),.819+.067*cos(a),-.362,.004,.014,.002,i>8?scarlet:ivory,0,-a)
+    }
   }
   // Recessed matte instrument hood with folded edge and two side cheeks.
   box(-.368,.912,-.422,.406,.012,.152,0x252d36)
@@ -536,6 +784,10 @@ export function vehicle(cloud=false) {
     box(.126*side,-.025,.009,.012,.022,.004,red,0,-side*.19,moving)
   }
   const material = bodyFinish();
+  const pod=new T.Mesh(mergeGeometries(hoodPod),material)
+  pod.name='Hood instrument'
+  pod.visible=false
+  chassis.add(pod)
   chassis.userData.roadFilm=material.userData.roadFilm
   const wheel = new T.Mesh(mergeGeometries(moving), material);
   column.add(wheel);
@@ -546,9 +798,16 @@ export function vehicle(cloud=false) {
     box(s*.833,.188,.11,.078,.064,1.58,black);
     box(s*.845,.238,.11,.056,.023,1.54,amber);
     box(s*.929,.906,-.613,.105,.011,.009,amber);
-    for(let j=0;j<3;j++){
-      box(s*(.49+j*.087),.625,-2.086,.071,.017,.01,0xfff6e0);
-
+    if(club||sedan){
+      for(const x of (club?[.412,.613]:[.57])){
+        const y=club?.594:.368,r=club?.087:.104
+        add(new T.CylinderGeometry(r,r,.045,16).rotateX(Math.PI/2).translate(s*x,y,-2.065),black)
+        add(new T.CircleGeometry(r*.81,16).rotateY(Math.PI).translate(s*x,y,-2.089),0xfff6e0)
+      }
+    }else{
+      box(s*.512,.593,-2.073,.365,.103,.029,black)
+      box(s*.514,.594,-2.089,compact?.256:.338,cross?.044:.072,.004,compact?0xffd05c:0xfff6e0)
+      if(cross)box(s*.536,.369,-2.077,.208,.101,.022,black)
     }
     box(s*.335,.176,-1.37,.085,.018,.8,black);
   }
@@ -556,12 +815,14 @@ export function vehicle(cloud=false) {
   const cutoff=g=>{g.computeBoundingBox();return g.boundingBox.min.z}
   const ordered=rigid.map(g=>[g,cutoff(g)]).sort((a,b)=>a[1]-b[1])
   const shell = new T.Mesh(mergeGeometries(ordered.map(([g])=>g)), material);
+  fitTail(shell.geometry)
   const limits=[Infinity,.48,-.65].map(z=>ordered.reduce((n,[g,start])=>n+(start<z?g.attributes.position.count:0),0))
   chassis.userData.cutaway=view=>{
     shell.geometry.setDrawRange(0,limits[view]??limits[0])
     column.visible=view!==2
     for(const n of needles)n.visible=view!==2
-    glass.visible=lamp.visible=!view
+    glazing.visible=glass.visible=lamp.visible=!view
+    pod.visible=view===2
   }
   chassis.add(shell);
   const positions = shell.geometry.attributes.position,
@@ -576,14 +837,17 @@ export function vehicle(cloud=false) {
     // a curved field sampled independently by their smaller fittings.
     const caps = Array.isArray(dent) && dent.length ? [-1,1].map(side=>
       [-.8,.8].map(x=>{
-        const z=side*2.07
+        const z=side<0?-2.07:2.07+stretch+extension
         const [a,b,c]=bend(x,.61,z,true)
         return [a-x,b-.61,c-z]
       })) : null
     // One continuous displacement field across trim, lights and shell.
     function bend(x, y, z, anchor=false) {
       if(Array.isArray(dent) && !dent.length)return [x,y,z]
-      const end=clamp((Math.abs(z)-1.84)/.16)*clamp((1.28-y)/.32)
+      const rear=z-stretch
+      const localZ=z<0?-z:rear<=1.85?rear:rear>=2.045+extension?rear-extension:
+        1.85+(rear-1.85)*.195/(.195+extension)
+      const end=clamp((localZ-1.84)/.16)*clamp((1.28-y)/.32)
       if(!anchor && end && caps){
         const [a,b]=caps[z>0?1:0],t=(x+.8)/1.6
         const local=end===1?[x,y,z]:bend(x,y,z,true)
@@ -591,7 +855,7 @@ export function vehicle(cloud=false) {
       }
       if(Array.isArray(dent)){
         let dx=0,dy=0,dz=0,weight=0
-        const axle=z<0?-1.16:1.39
+        const axle=z<0?-1.16:1.39+stretch
         const freedom=clamp((Math.abs(z-axle)-.43)/.22)*.9
         for(const d of dent)if(d){
           const r2=(x-d.x)**2+(z-d.z)**2+(.86*(y-d.y-.64))**2
@@ -637,16 +901,19 @@ export function vehicle(cloud=false) {
       add(new T.LatheGeometry(profile.map(([x,r])=>new T.Vector2(r,x)),n).rotateZ(-Math.PI/2),tone,rims);
     }
     lathe([[-.16,.226],[-.16,.327],[-.127,.375],[.127,.375],[.16,.327],[.16,.226],[-.16,.226]],0x181b21);
-    lathe([[-.156,.229],[-.156,.208],[.156,.208],[.156,.229]],white);
+    const rim=sedan?gold:cross?0x586373:ivory
+    lathe([[-.156,.229],[-.156,.208],[.156,.208],[.156,.229]],rim);
     add(new T.CylinderGeometry(.184,.184,.026,n).rotateZ(Math.PI/2),0x646b71,rims);
     add(new T.CylinderGeometry(.061,.061,.316,10).rotateZ(Math.PI/2),amber,rims);
     for(const side of [-1,1]){
-      for(let j=0;j<(close?8:5);j++){
-        const a=j*2*Math.PI/(close?8:5);
-        add(new T.BoxGeometry(.031,.034,.19).rotateX(.17).translate(side*.133,0,.132).rotateX(a),white,rims);
+      const spokes=close?(sedan?10:compact?5:club?12:cross?6:8):5
+      for(let j=0;j<spokes;j++){
+        const a=j*2*Math.PI/spokes;
+        add(new T.BoxGeometry(.031,compact?.063:club?.023:.034,.19).rotateX(.17).translate(side*.133,0,.132).rotateX(a),rim,rims);
         if(close)add(new T.BoxGeometry(.013,.015,.015).translate(side*.154,0,.049).rotateX(a),black,rims);
       }
       if(close){
+        add(new T.RingGeometry(.091,.181,n).rotateY(side*Math.PI/2).translate(side*.081,0,0),alloy,rims)
         lathe([[side*.161,.264],[side*.161,.274]],0x3c4047);
         for(let j=0;j<n;j++){
           const a=j*2*Math.PI/n;

@@ -1,3 +1,4 @@
+import {tail} from './catalogue.js'
 import R from '@dimforge/rapier3d-compat'
 import {Vector3} from 'three'
 const {sin,cos,abs,atan2,min,max,exp}=Math
@@ -97,7 +98,7 @@ export class CameraRig {
   return result
  }
  chase(cam,r,height,grade,heading,crest,roll){
-  const yaw=this.yaw,dist=5.95+.78*this.reach
+  const yaw=this.yaw,dist=5.95+.78*this.reach+tail*(1-this.reverse)
   const slope=grade*cos(yaw-heading)
   const centre=new Vector3(r.x,height+.64,-r.y)
   const flip=min(1,abs(roll)/Math.PI)
