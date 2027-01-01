@@ -48,13 +48,19 @@ import {
   sin,
   abs,
 } from "./stage.js";
-export function scene(canvas) {
+export function scene(canvas,showroom=false) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false });
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
   const growth=new URLSearchParams(location.search).has("canopy")?canopy:legacyGrowth
   const requested=new URLSearchParams(location.search).get("quality")
-  const {small:lean,observe,idle,capacity}=graphics({preset:requested,coarse:matchMedia("(pointer: coarse)").matches,
+  const profile=()=>[innerWidth,innerHeight,devicePixelRatio,navigator.hardwareConcurrency,navigator.deviceMemory,matchMedia('(pointer: coarse)').matches].join('/')
+  let saved,autoSeed,profileId=profile()
+  if(showroom&&!requested)try{
+    saved=JSON.parse(localStorage.getItem('feuerAutoV1'))
+    if(saved?.profile===profileId&&Date.now()-saved.time<604800000)autoSeed=saved.level
+  }catch{}
+  const {small:lean,observe,idle,capacity,verified}=graphics({preset:requested,seed:autoSeed,coarse:matchMedia("(pointer: coarse)").matches,
     cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,dpr:devicePixelRatio})
   const mobile=requested==="mobile"
   const quality=lean?"low":requested==="detail"?"detail":"balanced"
@@ -65,6 +71,8 @@ export function scene(canvas) {
   canvas.addEventListener("webglcontextrestored", invalidate);
   document.addEventListener("visibilitychange", invalidate);
   function resize() {
+    const key=profile()
+    if(key!==profileId){autoSeed=undefined;profileId=key}
     invalidate();
     const pixel=ratio(innerWidth,innerHeight,budget.scale)
     if(canvas.width!==Math.floor(innerWidth*pixel)||canvas.height!==Math.floor(innerHeight*pixel))
@@ -942,7 +950,7 @@ export function scene(canvas) {
   const drawTrail=trails(world,quality,Number(new URLSearchParams(location.search).get("moisture"))||0,capacity)
   const contactShade=(new URLSearchParams(location.search).has('packedShade')&&compatible()?packed:grounding)(world)
   const rig=new CameraRig()
-  const draw=(r, inside, dt, braking, countdown=false,timestamp,look) => {
+  const draw=(r, inside, dt, braking, countdown=false,timestamp,look,orbit) => {
     if(rig.owner!==r||rig.body!==r.sim?.body||rig.time!==r.time)rig.tick(r,dt||1/120)
     // Keep prefetch running and ignore idle RAFs in the driving resolution budget.
     if(falke)stream(r.s)
@@ -951,7 +959,12 @@ export function scene(canvas) {
       if(timestamp!==undefined&&!document.hidden)idle(timestamp)
       return
     }
-    const next=observe(countdown?0:dt)
+    const preview=orbit!==undefined
+    const next=observe(countdown?0:dt,preview)
+    if(showroom&&!requested&&verified()&&next.level!==autoSeed){
+      autoSeed=next.level
+      try{localStorage.setItem('feuerAutoV1',JSON.stringify({profile:profileId,time:Date.now(),level:autoSeed}))}catch{}
+    }
     if(next!==budget){budget=next;resize()}
     relief?.(budget.level)
     vergeCover(r.s,dt,budget.level===8)
@@ -1025,9 +1038,17 @@ export function scene(canvas) {
     car.userData.brakes(braking)
     const parent = mounts[inside] || world;
     if (cam.parent !== parent) parent.add(cam);
-    const fov=cam.aspect<1?(inside===1?74:77):inside===1?67:60
+    const fov=preview?40:cam.aspect<1?(inside===1?74:77):inside===1?67:60
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    if (inside) {
+    if(preview){
+      const portrait=innerWidth<=600
+      const angle=.58+.33*sin(orbit*.23), distance=portrait?(innerHeight<665?8.4:7.2)/cam.aspect:Math.max(6.9,12.4/cam.aspect)
+      cam.position.set(sin(angle)*distance,2.05+.18*cos(orbit*.23),cos(angle)*distance)
+        .applyAxisAngle(world.up,-r.a).add(car.position)
+      cam.lookAt(r.x,height+.78,-r.y)
+      cam.rotateY(portrait?0:Math.atan(.15*cam.aspect))
+      cam.rotateX(portrait?(innerHeight<665?-.263:-.134):.012)
+    }else if (inside) {
       cam.position.set(0, 0, 0);
       // Keep the eye fixed to the shell. A small head correction damps
       // transient body roll and looks down a falling road over a crest.

@@ -20,7 +20,7 @@ import {share} from "./brake.js";
 import {createCar} from "./car.js";
 import { primeContacts } from "./rigid.js";
 const $ = (s) => document.querySelector(s),
-  draw = scene($("canvas"));
+  draw = scene($("canvas"),true);
 import {rain,minutes} from './weather.js'
 
 let absOption=location.hash==="#return-abs", graphicsLost=false;
@@ -569,9 +569,23 @@ function pump(){
 }
 // Keep physics and pad edges responsive when the browser throttles WebGL.
 setInterval(()=>{if(mode==="play"||pad.connected)pump()},8)
+// One foreground loop and the same car, renderer and budget as driving.
+// First present the parked car, then sample unloaded callbacks separately.
+let orbit=0,previewLast,idles=0
+function restartPreview(){previewLast=undefined;idles=0;draw.idle()}
+addEventListener("resize",restartPreview)
+document.addEventListener("visibilitychange",restartPreview)
 function loop(timestamp){
   requestAnimationFrame(loop)
   pump()
+  if(mode==="ready"&&!updating&&!graphicsLost&&!document.hidden){
+    if(idles++<32){draw.idle(timestamp);return}
+    const dt=previewLast===undefined?0:(timestamp-previewLast)/1000
+    previewLast=timestamp
+    if(!reducedLook.matches)orbit+=Math.min(.08,dt)
+    draw(r,0,dt,false,false,timestamp,look,orbit)
+    return
+  }
   if(mode!=="play"){if(!document.hidden)draw.idle(timestamp);return}
   const now=performance.now()
   render(Math.min(.5,(now-rendered)/1000),timestamp)
@@ -643,7 +657,8 @@ $("canvas").addEventListener("webglcontextlost", event=>{
 })
 $("canvas").addEventListener("webglcontextrestored", ()=>{
   if(!graphicsLost)return
-  render(0)
+  restartPreview()
+  refreshBackdrop()
   graphicsLost=false
   clear()
   for(const id of ["#start","#restart","#recover"])$(id).disabled=false
@@ -652,9 +667,13 @@ $("canvas").addEventListener("webglcontextrestored", ()=>{
   if(!$("#start").disabled)$("#start").focus()
 })
 // A canvas resize clears the presented frame even while the driving loop is paused.
-addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")render(0)});
+function refreshBackdrop(){
+  if(mode==="ready")draw(r,0,0,false,false,undefined,look,orbit)
+  else render(0)
+}
+addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")refreshBackdrop()});
 menu();
-render(0);
+refreshBackdrop();
 if (r.power) {
   menuRun = r;
   requestAnimationFrame(() => setTimeout(() => {

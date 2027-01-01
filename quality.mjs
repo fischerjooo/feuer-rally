@@ -79,6 +79,7 @@ for(const root of process.argv.slice(2).length?process.argv.slice(2):['.']){
        const source=readFileSync(file,'utf8')
        let contents=source.replace('let budget=observe(0)',
          'for(let i=0;i<1600;i++)observe(1/60);let budget=observe(0)')
+         .replace('const next=observe(countdown?0:dt,preview)','const next=budget')
          .replace('const next=observe(countdown?0:dt)','const next=budget')
        if(!contents.includes('const next=budget')||!contents.includes('i<1600'))throw Error('Unknown budget hook')
        if(source.includes('const relief=')){

@@ -326,6 +326,12 @@
       ><button data-key="ArrowUp" id="gas">GAS</button>
     </div>
   </div>
+  <style>
+  @media(min-width:601px){#menu:has(#benchmark:not([hidden]))>div:has(#stage){max-width:54vw}}
+  @media(max-width:375px){#menu:has(#benchmark:not([hidden])) #start{min-width:0;width:67vw}#menu:has(#benchmark:not([hidden])) #brand{display:none}}
+  @media(max-height:480px){#menu:has(#benchmark:not([hidden])){gap:3px}}
+  @media(max-width:600px){#menu:has(#benchmark:not([hidden])){justify-content:safe end;padding-bottom:20px}}
+  </style>
   <div id="menu" inert>
     <style>#menu[inert] button { visibility:hidden }</style>
     <aside id="display"><b class="version"></b><button hidden id="fullscreen" aria-keyshortcuts="F">⛶</button></aside>

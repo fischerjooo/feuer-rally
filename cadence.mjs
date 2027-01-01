@@ -57,5 +57,31 @@ try{
       await Promise.all([p.waitForNavigation(),p.locator('#stage').tap()])
     }
   }
+  // Same live renderer as the menu. Drive RAF timestamps, never the physics clock.
+  await p.setViewportSize({width:320,height:568})
+  await p.reload()
+  const ready=()=>p.waitForFunction(()=>window.frame&&!document.querySelector('#menu').inert)
+  await ready()
+  const result=await p.evaluate(()=>{
+    const c=document.querySelector('canvas')
+    const initial=c.width
+    for(let i=0;i<95;i++)frame(i*1000/60)
+    const calibrated=c.width, saved=JSON.parse(localStorage.feuerAutoV1)
+    const metres=c.race.metres
+    document.querySelector('#start').click()
+    return {initial,calibrated,drive:c.width,metres,level:saved.level}
+  })
+  assert.deepEqual(result,{initial:230,calibrated:262,drive:262,metres:0,level:2})
+  await p.evaluate(()=>{
+    const remembered=JSON.parse(localStorage.feuerAutoV1)
+    localStorage.feuerAutoV1=JSON.stringify({...remembered,level:5})
+  })
+  await p.reload()
+  await ready()
+  assert.equal(await p.evaluate(()=>sample(0).level),5)
+  await p.setViewportSize({width:390,height:844})
+  await p.reload()
+  await ready()
+  assert.equal(await p.evaluate(()=>sample(0).level),2)
   assert.deepEqual(errors,[])
 }finally{await b.close()}

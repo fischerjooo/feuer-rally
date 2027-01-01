@@ -154,3 +154,29 @@ test('Auto adds roadside cover only after sustained headroom, without resizing',
   assert.equal(run(g,Math.ceil(.65*hz),2/hz).level,5)
  }
 })
+
+test('Menu measures the same ladder faster and hands it to driving without resetting quality',()=>{
+ const g=graphics({coarse:true,dpr:2})
+ const race=graphics({coarse:true,dpr:2})
+ for(let i=0;i<660;i++){g.observe(1/60,true);race.observe(1/60)}
+ assert.equal(g.observe(0).level,8)
+ assert.ok(race.observe(0).level<8)
+ for(let i=0;i<36;i++)g.observe(1/30,true)
+ assert.ok(g.observe(0).level<=5)
+ for(let i=0;i<1800;i++)g.observe(1/60)
+ assert.equal(g.observe(0).level,8)
+})
+test('Cached Auto quality obeys new display bounds, manual presets and sustained pressure',()=>{
+ for(const hz of [30,50,60]){
+  const g=graphics({coarse:true,dpr:2,seed:7})
+  assert.equal(g.observe(0).level,7)
+  for(let i=0;i<=31;i++)g.idle(i*1000/hz)
+  for(let i=0;i<hz*6;i++)g.observe(1/hz,true)
+  assert.equal(g.verified(),true)
+  assert.equal(g.observe(0).level,8)
+  for(let i=0;i<140;i++)g.observe(1/15,true)
+  assert.equal(g.observe(0).level,0)
+ }
+ assert.equal(graphics({seed:8,dpr:1}).observe(0).level,5)
+ assert.equal(graphics({seed:8,preset:'low'}).observe(0).level,2)
+})
