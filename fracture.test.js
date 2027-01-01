@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {bedrock,limestone,bedding,packBeds} from './fracture.js'
+import {rockPlane,rockUV,bedrock,limestone,bedding,packBeds} from './fracture.js'
 import {aggregate} from './finishes.js'
 import {mobile39} from './mobile39.js'
 const ctx={getImageData:()=>({data:new Uint8ClampedArray(128*128*4).fill(195)})}
@@ -49,4 +49,22 @@ test('low and baked terrain share a single packed lookup without changing aggreg
   assert.match(shader.fragmentShader,/mineral.aaa,step\(8192\./)
  }
  for(let i=0;i<before.length;i++)assert.equal(m.map.image.data[i],i%4===3?tile.image.data[i-3]:before[i])
+})
+
+test('outcrops retain projected area on caps, oblique faces and walls parallel to the old projection',()=>{
+ const origin=[21,-8,57]
+ function checkFace(b,c){
+  const axis=rockPlane(origin,b,c)
+  const [a,u,v]=[origin,b,c].map(p=>rockUV(p,axis))
+  assert.ok([a,u,v].every(([x])=>Math.abs(x)<8192))
+  const area=Math.abs((u[0]-a[0])*(v[1]-a[1])-(u[1]-a[1])*(v[0]-a[0]))*3.8*3.2
+  const vec=p=>new T.Vector3(...p).sub(new T.Vector3(...origin))
+  const actual=vec(b).cross(vec(c)).length()
+  assert.ok(area>=actual/Math.sqrt(3)-1e-8 && area<=actual+1e-8)
+  return axis
+ }
+ assert.equal(checkFace([20.32,-8,58],[21,-3,57]),0)
+ assert.equal(checkFace([28,-8,57],[21,-8,62]),1)
+ assert.equal(checkFace([28,-8,57],[21,-3,57]),2)
+ for(let i=0;i<360;i++)checkFace([21+Math.sin(i),-7,57+Math.cos(i)],[24,-4+Math.sin(i*2),59])
 })

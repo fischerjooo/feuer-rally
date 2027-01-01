@@ -447,3 +447,16 @@ Kesselpass, Saarijärvi and Sierra Roja now have two continuous ridge belts with
 Chromium SwiftShader at 844 × 390 CSS, DPR 2. Each trial combined 20 seconds per short course following a four-second warmup per course. Start at 601 m and 14 m/s with policy(2.8,6), 120 Hz physics and camera changes every 800 ticks through tick 2880. In three serial AB/BA/AB pairs at 1097 × 507, median trial p50/p95/p99 intervals were 116.6/150.1/200 ms before and 83.3/116.7/183.3 ms after. Peak calls stayed at 21 and peak triangles fell from 46,172 to 43,772. Separate Auto pairs averaged 46.88 → 49.15 and 45.88 → 52.79 RAF FPS across stages. Kesselpass alone showed a p95 increase from 33.4 to 50 ms once, then 33.4 to 33.3 ms. No measured GPU time or hardware generalization. These tests exclude startup and render different numbers of frames along identical routes.
 
 A previous 200 ms Auto interval on Falkengrat followed Chase tick 157 at level 0. Six instrumented starts through 3.5 s peaked at 66.7–116.7 ms, with at most 8.2 ms in terrain streaming. No consistent causal link to the active terrain strip or a resize. The original stall remains unexplained. No scheduling change.
+
+### 0.12.62 · Sierra and Kesselpass outcrop mapping
+
+At 608 and 614 m, pan Driver toward the guarded cut. The old mapping collapsed on horizontal caps and on walls parallel to its projection. The new mapping chooses the largest projected triangle area and shades the existing vertices by elevation and position. It retains at least 1/√3 of face area in projected metres. Hard corners can still show a change of grain direction. Forward driving differences are subtle. A separate joint-pattern treatment was rejected after two fixed-quality p95 increases of about 33 ms.
+
+Local Chromium SwiftShader, touch 844×390, DPR 2. Start each course at 601 m and 14 m/s, warm for 4 s, measure 30 s per course at 120 physics ticks/s, cycling Chase, Driver and Hood. Three serial paired trials per mode against 0.12.61. These targeted outcrop runs are separate from FALKE-01.
+
+| Mode | Baseline → candidate RAF FPS by pair | p95 interval ms by pair | p99 interval ms by pair |
+|---|---|---|---|
+| Fixed 8, 1097×507 | 11.84→12.60, 12.09→12.04, 12.26→11.61 | 133→117, 117→117, 117→133 | 167→150, 150→150, 150→217 |
+| Auto | 52.19→45.80, 53.56→52.47, 49.55→48.14 | 33→33 throughout | 50→67, 34→50, 50→50 |
+
+Fixed peaked at 21 draws, about 41.2k triangles and 8 textures. Auto peaked at 20 draws, about 39.4k triangles and 6 textures. The geometry, shader and texture budgets are unchanged. All three Auto rates declined, with a median paired loss around 2.8%. Monitor the two slower Auto tails on hardware. These trials do not establish performance parity or handset FPS.

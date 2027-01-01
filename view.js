@@ -14,7 +14,7 @@ import {poolReturn,pavement,roadU,surfaceTile,roadMaterial,wear} from './road87.
 import {packer} from './index53.js'
 import {grounding as packed,compatible} from './packed52.js'
 import {grounding} from './ground51.js'
-import {limestone,bedrock,bedding,packBeds} from './fracture.js'
+import {rockPlane,rockUV,limestone,bedrock,bedding,packBeds} from './fracture.js'
 import {mobile39,bake39} from './mobile39.js'
 import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
@@ -237,7 +237,7 @@ export function scene(canvas) {
             y + lift,
             z - sin(angle) * u + cos(angle) * v,
           ],
-          tint: tone * (0.94 + 0.14 * sin(t * 0.28 + j * 4)),
+          tint: tone * (0.94 + 0.14 * sin(t * 0.28 + j * 4) + 0.17 * sin((y + lift) * 1.82 + v * .28 + x * .17)),
         };
       }),
     );
@@ -246,9 +246,10 @@ export function scene(canvas) {
       0.31 + 0.29 * cos(t * 0.26),
     );
     function tri(...corners) {
+      const axis=rockPlane(corners[0].point,corners[1].point,corners[2].point)
       for (const { point, tint } of corners) {
         verts.push(...point);
-        uv.push((point[0] + point[2] * 0.68) / 4, point[1] / 2.6);
+        uv.push(...rockUV(point,axis));
         colors.push(stone.r * tint, stone.g * tint, stone.b * tint);
       }
     }
