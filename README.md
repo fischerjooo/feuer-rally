@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.3
+# Feuer Rally · 0.16.4
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.3) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.4) · [Validation](QUALITY.md)
+
+Kesselpass now keeps nearby switchbacks visible across the ravine. Folded chevrons share the terrain batch that supports them. The graded fill beyond the 15 m bank is scenery only. Wheel support and off-road recovery are unchanged.
 
 The five bodies now have fitted rear lamp clusters, revised front arches and distinct bonnet pressings. The two saloons and the coupé use shaped rear decks. Mistral has a recessed side intake.
 
