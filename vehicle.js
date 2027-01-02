@@ -609,7 +609,7 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
         if(i===0 && (j===3||j===7))continue
         if((cross||compact||coupe||club)&&j===3&&i===1){
           const edge=(u,v)=>interp(interp(a[1],a[2],u),interp(b[1],b[2],u),v)
-          const vents=club?3:cross?2:1
+          const vents=club||cross?2:1
           for(let n=0;n<vents;n++){
             const l=n/vents,h=(n+1)/vents
             const panel=[edge(l,0),edge(h,0),edge(h,1),edge(l,1)]
