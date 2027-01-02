@@ -465,7 +465,7 @@ test("rear aero has paired slim webs under the blade and clear space between the
   chassis.updateMatrixWorld()
   const [x,y,z,top]={
     awd:[.514,1.47,1.56,1.502],compact:[.528,1.503,1.446,1.555],
-    coupe:[.598,1.2,1.84,1.30],sedan:[.57,1.19,1.84,1.25],
+    coupe:[.598,1.2,1.84,1.30],sedan:[.619,1.19,1.84,1.288],
     cross:[.635,1.25,1.816,1.41]
   }[carId]
   const ray=new T.Raycaster(new T.Vector3(-1,y,z+stretch),new T.Vector3(1,0,0))
@@ -516,5 +516,16 @@ if(carId==='compact')test('Mistral twin feeds sit inboard of the clamshell and b
     const depth=y=>new T.Raycaster(new T.Vector3(s*.795,y,0),new T.Vector3(0,0,1)).intersectObject(chassis)[0].point.z
     assert.ok(depth(1.29)-depth(1.37)>.04)
     assert.ok(depth(1.29)<1)
+  }
+})
+
+if(carId==='sedan')test('Boreal rear liner remains below the painted shoulders',()=>{
+  const {chassis}=vehicle()
+  const body=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  body.material.side=T.DoubleSide
+  for(const side of [-1,1])for(const dz of [-.03,0,.03]){
+    const ray=new T.Raycaster(new T.Vector3(side*.95,1.3,1.39+stretch+dz),new T.Vector3(0,-1,0))
+    const hits=ray.intersectObject(body,false)
+    assert.ok(hits[0]?.point.y>1.032)
   }
 })
