@@ -466,7 +466,7 @@ test("rear aero has paired slim webs under the blade and clear space between the
   const [x,y,z,top]={
     awd:[.514,1.47,1.56,1.502],compact:[.528,1.503,1.446,1.555],
     coupe:[.598,1.2,1.84,1.30],sedan:[.619,1.19,1.84,1.288],
-    cross:[.635,1.25,1.816,1.41]
+    cross:[.68,1.25,1.815,1.347]
   }[carId]
   const ray=new T.Raycaster(new T.Vector3(-1,y,z+stretch),new T.Vector3(1,0,0))
   const hits=ray.intersectObject(chassis).map(hit=>hit.point.x)
@@ -527,5 +527,35 @@ if(carId==='sedan')test('Boreal rear liner remains below the painted shoulders',
     const ray=new T.Raycaster(new T.Vector3(side*.95,1.3,1.39+stretch+dz),new T.Vector3(0,-1,0))
     const hits=ray.intersectObject(body,false)
     assert.ok(hits[0]?.point.y>1.032)
+  }
+})
+
+if(carId==='cross')test('Apex rear bridge has a sealed lower step and open upper slot',()=>{
+  const {chassis}=vehicle()
+  chassis.updateMatrixWorld()
+  const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  shell.material.side=T.DoubleSide
+  for(const x of [-.6,0,.6]){
+    const ray=new T.Raycaster(new T.Vector3(x,1.13,3),new T.Vector3(0,0,-1))
+    const rear=()=>ray.intersectObject(shell,false)[0]?.point.z??0
+    assert.ok(rear()>1.94)
+    ray.ray.origin.y=1.237
+    assert.ok(rear()<1.78)
+    ray.ray.origin.y=1.346
+    assert.ok(rear()>1.88)
+  }
+})
+
+if(carId==='cross')test('both Apex bumper returns cover the joint from chin to lamp',()=>{
+  const {chassis}=vehicle()
+  const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  shell.material.side=T.DoubleSide
+  for(const side of [-1,1]){
+    const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(-side,0,0))
+    for(const y of [.34,.45,.6,.71,.8])for(const mm of [1815.5,1816,...Array.from({length:41},(_,i)=>1960+i)]){
+      ray.ray.origin.set(side*2,y,-mm/1000)
+      const hit=ray.intersectObject(shell,false)[0]
+      assert.ok(hit&&hit.point.x*side>.83,JSON.stringify({side,y,mm,x:hit?.point.x}))
+    }
   }
 })
