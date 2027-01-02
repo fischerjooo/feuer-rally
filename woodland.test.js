@@ -98,3 +98,27 @@ test('broadleaf crowns are closed around the branches and preserve the scenery s
   }
  }
 })
+
+test('crown light is continuous at every shared point and biased toward the stage sun',()=>{
+ for(const wet of [.24,.68]){
+  let n=0,lit=0,dark=0,lc=0,dc=0
+  for(let seed=0;seed<40;seed++){
+   const points=new Map()
+   tree((a,b,c,rgb,shade,light)=>{
+    if(!light)return
+    for(const [i,v] of [a,b,c].entries()){
+     const l=light[i]*shade
+     assert.ok(l>0&&l<1.5)
+     if(points.has(v))assert.equal(l,points.get(v))
+     points.set(v,l)
+    }
+   },(_,d,y)=>[d,y,0],{},{d:0,h:9,base:0},{wet,exposure:.32,grove:.6},()=>++n*73%311/311)
+   assert.equal(points.size,wet>.46?30:32)
+   for(const [[x,,z],l] of points){
+    if(-80*x-45*z>45){lit+=l;lc++}
+    if(-80*x-45*z<-45){dark+=l;dc++}
+   }
+  }
+  assert.ok(lit/lc>dark/dc+.1)
+ }
+})

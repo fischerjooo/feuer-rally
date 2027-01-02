@@ -14,9 +14,9 @@ export function habitat(i,side){
 // Emit directly into the road batch. No scene nodes, textures or materials per plant.
 export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
  const {wet,grove,exposure}=env
- function tri(a,b,c,rgb,shade){
+ function tri(a,b,c,rgb,shade,light){
   verts.push(...a,...b,...c);uv.push(0,0,.14,0,.07,.12)
-  for(const k of [.76,.94,1.18])for(const channel of rgb)colors.push(channel*k*shade)
+  for(const k of light??[.76,.94,1.18])for(const channel of rgb)colors.push(channel*k*shade)
  }
  function tuft([x,y,z],r,h,tone,n){
   const start=rand()*6.28,lean=(rand()-.5)*r
@@ -78,45 +78,60 @@ export function tree(tri,at,p,stand,{wet,grove,exposure},rand){
     tri(root[j],toe,[x+radius*cos(a),y+.52,z+radius*sin(a)],stem,tone)
    }
   }
+  // Bake sun-facing outer growth and sheltered inner foliage per shared
+  // point. The light points towards (-80,54,-45) on Falkengrat.
+  function foliage(a,b,c,tone){
+   tri(a,b,c,tone,1,[a.light,b.light,c.light])
+  }
+  function lit(point,value){
+   point.light=min(1.45,value)
+   return point
+  }
+  const sun=a=>.5-.435*cos(a)-.245*sin(a)
   if(deciduous){
-   const leaf=next()<.23?[.38,.29,.057]:[.105+.17*grove,.245+.14*wet,.052]
-   // Three connected rounded crowns, each with offset upper and lower rings.
-   const cool=[leaf[0]*.69,leaf[1]*.79,leaf[2]*1.26]
+   const leaf=next()<.23?[.38,.29,.057]:[.105+.15*grove,.245+.14*wet,.052]
+   const narrow=next(),fork=1.95+.85*next()
    for(let j=0;j<3;j++){
-    const a=phase+j*2.84,b=j===2?0:(.105+.069*next())*h
-    const cy=.51+.122*j+.045*next(),r=h*(.184+.075*next())
+    const a=phase+j*fork,b=(j===2?.038:.11+.046*next())*h
+    const cy=.5+.102*j+.045*next()+narrow*.028*j,r=h*(.236+.046*next()-.06*narrow)
     const center=[x+b*cos(a)+wind*cy,y+h*cy,z+b*sin(a)]
     const lower=[],upper=[]
+    const open=.54+j*.21
     for(let k=0;k<4;k++){
-     const f=a+k*Math.PI/2,m=r*(.76+.38*next()),n=r*(.58+.44*next())
-     lower.push([center[0]+m*cos(f),center[1]-r*(.12+.39*next()),center[2]+m*sin(f)])
-     upper.push([center[0]+n*cos(f+.72),center[1]+r*(.19+.49*next()),center[2]+n*sin(f+.72)])
+     const f=a+k*Math.PI/2,g=f+.77,m=r*(.84+.28*next()),n=r*(.78+.28*next())
+     const flank=cos(f-a)
+     lower.push(lit([center[0]+m*cos(f),center[1]-r*(.12+.32*next()),center[2]+m*sin(f)],
+       .23+.35*sun(f)+.08*flank))
+     upper.push(lit([center[0]+n*cos(g),center[1]+r*(.28+.34*next()),center[2]+n*sin(g)],
+       .43+open*(.15+.71*sun(g))+.11*cos(g-a)))
     }
-    const tip=[center[0]+wind*.26,center[1]+r*(.8+.42*next()),center[2]]
-    const bottom=[center[0],center[1]-r*.85,center[2]]
+    const tip=lit([center[0]+wind*.26,center[1]+r*(.88+.21*next()),center[2]],.7+.59*open)
+    const bottom=lit([center[0],center[1]-r*.78,center[2]],.21)
     for(let k=0;k<4;k++){
-     const t=(k+1)%4,f=a+k*Math.PI/2
-     const sun=.5-.44*cos(f+.72)-.24*sin(f+.72)
-     tri(lower[k],lower[t],upper[k],leaf,.48+.44*sun)
-     tri(upper[k],lower[t],upper[t],leaf,.59+.43*sun)
-     tri(upper[k],upper[t],tip,leaf,.84+.37*sun)
-     tri(lower[t],lower[k],bottom,cool,.38+.19*sun)
+     const t=(k+1)%4
+     foliage(lower[k],lower[t],upper[k],leaf)
+     foliage(upper[k],lower[t],upper[t],leaf)
+     foliage(upper[k],upper[t],tip,leaf)
+     foliage(lower[t],lower[k],bottom,leaf)
     }
     for(let k=0;k<(j===2?3:2);k++)
      tri(neck[(j+k)%5],neck[(j+k+1)%5],center,stem,.73)
    }
   }else{
    const tone=[.033+.04*wet,.127+.09*grove,.067+.045*exposure]
-   const skirt=.15+.22*next(),spread=.14+.085*next()-.024*exposure
+   const skirt=.13+.26*next(),spread=.128+.095*next()-.018*exposure
+   const taper=.15+.065*next()
    for(let j=0;j<4;j++){
-    const low=skirt+j*(.79-skirt)/3,r=h*spread*(1-j*.18)
-    const tip=[x+wind*(low+.25),y+h*min(1,low+.34),z]
+    const low=skirt+j*(.78-skirt)/3,r=h*spread*(1-j*taper)
+    const tip=lit([x+wind*(low+.25),y+h*min(1,low+.34),z],j===3?1.39:.63+.12*j)
     const rim=[]
     for(let k=0;k<7;k++){
-     const a=phase+k*.898+j*2.4,b=r*(.54+.62*next())
-     rim.push([x+low*wind+cos(a)*b,y+h*low+b*(next()-.6)*.56,z+sin(a)*b])
+     const a=phase+k*.898+j*2.4,b=r*(.51+.61*next())
+     const drop=(b/r-.8)*.64
+     rim.push(lit([x+low*wind+cos(a)*b,y+h*low+r*((next()-.53)*.42-drop),z+sin(a)*b],
+       .26+.11*j+.76*sun(a)+drop))
     }
-    for(let k=0;k<7;k++)tri(rim[k],rim[(k+1)%7],tip,tone,.53+.57*next())
+    for(let k=0;k<7;k++)foliage(rim[k],rim[(k+1)%7],tip,tone)
    }
   }
   // Advance past unused samples so the next stand stays in place.

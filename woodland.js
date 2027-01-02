@@ -15,9 +15,9 @@ export function habitat(i,side){
 // Emit directly into the road batch. No scene nodes, textures or materials per plant.
 export function growth(verts,colors,uv,at,p,side,stand,env,rand,detail){
  const {wet,grove,exposure}=env
- function tri(a,b,c,rgb,shade){
+ function tri(a,b,c,rgb,shade,light){
   verts.push(...a,...b,...c);uv.push(0,0,.14,0,.07,.12)
-  for(const k of [.76,.94,1.18])for(const channel of rgb)colors.push(channel*k*shade)
+  for(const k of light??[.76,.94,1.18])for(const channel of rgb)colors.push(channel*k*shade)
  }
  function tuft([x,y,z],r,h,tone,n){
   const start=rand()*6.28,lean=(rand()-.5)*r
