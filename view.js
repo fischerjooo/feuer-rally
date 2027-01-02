@@ -20,7 +20,7 @@ import {grounding as packed,compatible} from './packed52.js'
 import {stageProbe} from './finishes.js'
 import {grounding} from './ground51.js'
 import {cutProfile,rockPlane,rockUV,limestone,bedrock,bedding,packBeds} from './fracture.js'
-import {mobile39,bake39} from './mobile39.js'
+import {mobile39,bake39,bankLighting} from './mobile39.js'
 import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
 import {crew} from './crew.js'
@@ -195,6 +195,10 @@ export function scene(canvas,showroom=false) {
   const forest=(!pack&&falke&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position):null
   let strength=0
   const pass=!lake&&!falke&&!sierra
+  const bankStone=new T.Color(0x695a41)
+  const smoothBank=(pass||lake)&&bankLighting(sun,skyLight,(t,side)=>
+    bank(t,side).map(([d,h])=>new T.Vector3(...at(road[t],side*d,h))),
+    Math.floor((road.length-1)/2)*2)
   function flush(atS) {
     let fine=0
     if(batch.detail){
@@ -503,6 +507,7 @@ export function scene(canvas,showroom=false) {
     function slope(side, section, strata=false, lanes=false, guard=false) {
       const near = section(i),
         far = section(i + 2);
+      const hillside=smoothBank && !lanes && !guard && near.length===6
       for (let n = 1; n < near.length; n++) {
         for (const [j, k] of [
           [0, n - 1],
@@ -528,12 +533,17 @@ export function scene(canvas,showroom=false) {
           else if(lanes)laneUV(n,k,j,d,v[0],v[2]);
           else if(strata)uv.push((i+2*j)/4.8,(v[1]*.66+d*.17)/1.24);
           else uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
-          const rgb = new T.Color(color).multiplyScalar(
-            (0.92 +
-              (pass&&d>15?.11*sin(v[0]*.14+v[2]*.19):0.14 * sin((i + j * 2) * 1.31 + k)) +
-              (pass&&d>15?.045:.13) * cos(v[0] * 0.27 + v[2] * 0.38)) *
-              (falke?1:light(v[0], v[2], i + j * 2)),
-          );
+          const rgb = new T.Color(color)
+          if(hillside && k>=2){
+            // A continuous cross-slope soil field replaces alternating
+            // station tints that stretch across wide triangles.
+            const bed=sin(.116*v[0]+.062*v[2]+.34*v[1])
+            const seam=cos(.071*v[0]-.096*v[2]+bed)
+            if(pass&&k===4)rgb.setHex(0x647142).lerp(bankStone,.34-.29*seam)
+            rgb.multiplyScalar((.94+.085*bed+.065*seam)*light(v[0],v[2],i+2*j))
+          }else rgb.multiplyScalar(
+            (.92+.14*sin((i+j*2)*1.31+k)+.13*cos(v[0]*.27+v[2]*.38))*
+            (falke?1:light(v[0],v[2],i+j*2)))
           if(lanes && lean && !mobile)rgb.multiplyScalar(wear(i+2*j,k))
           if(!falke&&!sierra&&d>road[i+2*j].width+3&&d<=15)
             rgb.multiplyScalar(undergrowth(i+2*j,side,d))
@@ -589,6 +599,7 @@ export function scene(canvas,showroom=false) {
           if(lanes)row[3]=[...v,rgb.r,rgb.g,rgb.b]
           colors.push(rgb.r, rgb.g, rgb.b);
         }
+        if(hillside && n>=3)smoothBank(verts,colors,i,side,n)
         // Decorative chips lie inside the actual first triangle at the slope toe.
         if(fractured && strata && n===3 && near[7][1]>1 && sin(i*2.39+side)>.04){
           const [v,c,u]=batch.detail??=[[],[],[]]
