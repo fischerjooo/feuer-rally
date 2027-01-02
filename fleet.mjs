@@ -15,6 +15,7 @@ try{
  await tap('Play')
  for(const id of ['compact','coupe','sedan','cross','awd']){
    await tap('car-'+id)
+   await p.waitForFunction(car=>localStorage.feuerCar===car,id)
    await p.waitForFunction(model=>document.querySelector('#summary')?.textContent.includes(model),models[id])
    assert.equal(await p.evaluate(()=>localStorage.feuerCar),id)
    assert.equal(await p.locator('#actions [id^=car-]').count(),5)
