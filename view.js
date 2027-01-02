@@ -339,7 +339,7 @@ export function scene(canvas,showroom=false,shared={}) {
     ];
   }
   const distances=railDistances(at)
-  const landscape=valleyFloor(world,staticMat.map)
+  const landscape=valleyFloor(world)
   const box = (w, h, l) => new T.BoxGeometry(w, h, l);
   // Preserve the original three samples per distant peak on all stages.
   for(let i=0;i<120;i++)rand()
