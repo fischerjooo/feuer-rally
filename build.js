@@ -1,13 +1,13 @@
 import {mkdirSync as ensure} from "node:fs";ensure("reports",{recursive:true});
-import { buildSync } from "esbuild";
+import { build } from "./bundle.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8");
-const code = buildSync({
+const code = (await build({
   entryPoints: ["boot.js"],
   bundle: true,
   minify: true,
   write: false,
-}).outputFiles[0].text;
+})).outputFiles[0].text;
 writeFileSync(
   "Feuer-Rally.html",
   read("index.html").replace(
