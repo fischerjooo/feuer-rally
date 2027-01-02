@@ -64,3 +64,62 @@ test('rear disconnect restores the current world step even on recovery',()=>{
  assert.deepEqual(calls,[1/240,1/240,1/120])
  assert.equal(car.sim.world.timestep,1/120)
 })
+
+test('loaded lateral slide refines the chassis without adding driver time',()=>{
+ for(const substeps of [1,2,4])for(const sign of [-1,1]){
+  const h=1/120,world={timestep:h/substeps}
+  const w={load:3500,hit:true,sideSpeed:sign*2.1}
+  let calls=0,elapsed=0
+  const c={motor:{disconnect:0},lsd:true,substeps,wheels:[w],sim:{world},integrate(dt){
+   assert.equal(this.sim.world.timestep,dt)
+   elapsed+=dt
+   calls++
+  }}
+  function check(n){
+   calls=elapsed=0
+   Rigid.prototype.step.call(c,h,{})
+   assert.equal(calls,Math.max(substeps,n))
+   assert.equal(elapsed,h)
+   assert.equal(world.timestep,h/substeps)
+  }
+  check(2)
+  c.motor.disconnect=.4
+  check(4)
+  w.load=0
+  check(2)
+  c.motor.disconnect=0
+  check(1)
+  w.load=3500;w.hit=null
+  check(1)
+  w.hit=true;w.off=true;check(1);w.off=false
+  w.hit=true;w.sideSpeed=sign*.5
+  check(1)
+ }
+})
+
+test('wet corner entry and countersteer track the fine chassis reference',async()=>{
+ const {createCar}=await import('./car.js')
+ const {motor,spec}=await import('./motor.js')
+ const stock=createCar()
+ function run(c){
+  try{
+   c.reset(65,0,0,18)
+   c.rain=true
+   c.motor=motor(18/.375*spec.final*spec.gears[1]*30/Math.PI)
+   const samples=[]
+   for(let i=-30;i<141;i++){
+    c.step(1/120,{gas:i<0?.24:.8,turn:i<0?0:i<55?.82:i<105?-.5:0,slide:i>=24&&i<50?1:0})
+    if([39,79,107,140].includes(i))samples.push({beta:Math.atan2(c.v,c.u)*180/Math.PI,yaw:c.w})
+   }
+   assert.equal(c.impacts+c.autoRecoveries,0)
+   assert.ok(Math.abs(c.time-171/120)<1e-8)
+   assert.ok(samples[1].beta< -8&&samples[2].yaw<0&&Math.abs(samples[3].beta)<3)
+   return samples
+  }finally{c.dispose()}
+ }
+ const ref=run(new Rigid({...stock.config,substeps:4}))
+ run(stock).forEach(({beta,yaw},i)=>{
+  assert.ok(Math.abs(beta-ref[i].beta)<.75)
+  assert.ok(Math.abs(yaw-ref[i].yaw)<.04)
+ })
+})
