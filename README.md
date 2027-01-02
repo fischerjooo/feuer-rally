@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.6
+# Feuer Rally · 0.17.7
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.6) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.7) · [Validation](QUALITY.md)
+
+Boreal RS gains a reprofiled two-door cabin, a wider rear quarter window and a swept deck wing. See the [saloon study](BOREAL-RS.md).
 
 Mistral 16 gains a reshaped engine cover, recessed upper and lower air feeds and a roof-edge wing. See the [mid-engine hatch study](MISTRAL-16.md).
 
