@@ -1,3 +1,4 @@
+import {sunlightField,penumbra} from './canopyLight.js'
 import {placement} from './recovery.js'
 import {spring,droop} from './spring.js'
 import {boards,routeScreen} from './navigator.js'
@@ -191,6 +192,8 @@ export function scene(canvas,showroom=false) {
     const lanes=surfaceTile()
     pavement(staticMat,lanes)
   }
+  const forest=(!pack&&falke&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position):null
+  let strength=0
   function flush(atS) {
     let fine=0
     if(batch.detail){
@@ -216,7 +219,16 @@ export function scene(canvas,showroom=false) {
     }
     const mesh = new T.Mesh(geo, baked&&atS?baked:staticMat);
     world.add(mesh);
-    if (atS) chunks.push({ mesh, atS, fine, blocks });
+    if (atS) {
+      const sections=forest?[]:null
+      let start=0
+      if(forest)for(const piece of batch){
+        const {count}=piece.attributes.position
+        if(piece.userData.ground)for(const [a,b] of piece.userData.ground)sections.push([start+a,start+b,piece.userData.station])
+        start+=count
+      }
+      chunks.push({mesh,atS,fine,blocks,sections})
+    }
     batch = [];
   }
   // Three irregular courses of bedrock. Folded edges catch the sun while the
@@ -358,9 +370,10 @@ export function scene(canvas,showroom=false) {
         // Keep the stand RNG stable while opening accessible meadows.
         if(open && sin(i*.033+side)+.52*cos(i*.078)+.6*cos(i*.011-side)<-.42)continue;
         stands.set(i + side * 0.5, { d, h, base });
-        const [x, , z] = at(p, d);
+        const [x,Y,z]=at(p,d,base);
+        const field=forest&&habitat(i,side)
         const reach = (h * 0.76+base) / sun.position.y;
-        const crown = {
+        const crown = {X:x,Y,Z:z,h,broad:field&&field.wet>.46&&field.exposure<.69,
           x: x - reach * sun.position.x,
           z: z - reach * sun.position.z,
           r: 3 + h * 0.24,
@@ -617,6 +630,7 @@ export function scene(canvas,showroom=false) {
       [d,0,roadMaterial(road,t,k,d,p.gravel)]),false,true)
     else if (p.gravel || q.gravel) band(-0.42, 0.42, dirt);
     else band(-w, w, 0x515060);
+    const ground=forest?[[0,verts.length/3]]:null
     for (const side of [-1, 1]) {
       if(!falke){
       const apex = sierra && !p.gravel && side * p.bank < -0.029;
@@ -701,9 +715,10 @@ export function scene(canvas,showroom=false) {
           }
         }
       } else {
-        // Drainage and cut banks start outside the collision rail.
+        const edgeStart=verts.length/3
         slope(side, (t) => {
           return falke?section(t,side):bank(t,side)},falke);
+        if(ground)ground.push([edgeStart,edgeStart+24])
       }
       if (!falke && !water && i % 4 === 0) {
         // Three folded blades share the terrain buffer, with no per-blade meshes.
@@ -867,6 +882,7 @@ export function scene(canvas,showroom=false) {
       }
     }
     const geo = new T.BufferGeometry();
+    if(forest){geo.userData.station=i;geo.userData.ground=ground}
     geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
 
@@ -971,6 +987,19 @@ export function scene(canvas,showroom=false) {
       try{localStorage.setItem('feuerAutoV1',JSON.stringify({profile:profileId,time:Date.now(),level:autoSeed}))}catch{}
     }
     if(next!==budget){budget=next;resize()}
+    if(forest&&(strength||budget.level===8||requested==="detail")){
+      const delta=Math.min(.075,dt||0)*2
+      strength=budget.level===8||requested==='detail'?Math.min(1,strength+delta):Math.max(0,strength-delta)
+      // Prepare at most one visible strip per draw, closest first. Spend no
+      // CPU on per-frame shading after demotion. Colour bytes are reversible.
+      let closest,range=152
+      if(strength)for(const strip of chunks){
+        const distance=Math.abs(strip.atS-r.s)
+        if(strip.shade===undefined&&distance<range){closest=strip;range=distance}
+      }
+      if(closest)closest.shade=penumbra(closest.mesh.geometry,closest.sections,shade,forest,cloud)
+      for(const strip of chunks)strip.shade?.(strength)
+    }
     relief?.(budget.level)
     vergeCover(r.s,dt,budget.level===8)
     for (const { mesh, atS, fine } of chunks) {
@@ -1043,7 +1072,15 @@ export function scene(canvas,showroom=false) {
 
     }
     if(falke){
-      const cover=ridge.shade([r.x,height+.72,-r.y],r.s)
+      let cover=ridge.shade([r.x,height+.72,-r.y],r.s)
+      if(strength){
+        const list=shade[Math.max(0,Math.min(road.length-1,Math.round(r.s/2)*2))]
+        const ax=sin(r.a)*1.18,az=cos(r.a)*1.18
+        const roof=forest(list,r.x,height+1.38,-r.y)
+        const hood=forest(list,r.x+ax,height+.9,-r.y-az)
+        const tail=forest(list,r.x-ax,height+.9,-r.y+az)
+        cover=Math.max(cover,strength*(.48*roof+.26*(hood+tail)))
+      }
       const loss=cover*(cloud?.22:.59)
       wheel.material.color.setRGB(1-loss,1-.82*loss,1-.51*loss)
     }
