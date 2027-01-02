@@ -30,3 +30,22 @@ test('bedding follows elevation across adjacent mountain faces with bounded text
   }
  }
 })
+
+test('watershed tile stays world-locked and mipmapped on a single valley draw',()=>{
+ const scene=new Scene(),move=valleyFloor(scene)
+ move(0,0)
+ const {geometry:g,material:m}=scene.children[0]
+ const tex=m.uniforms.stone.value
+ assert.equal(tex.image.data.byteLength,65536)
+ assert.equal(tex.generateMipmaps,true)
+ assert.equal(g.index.count,26*26*6)
+ const uv=g.attributes.uv
+ const centre=13*27+13
+ const coord=i=>[uv.getX(i),uv.getY(i)]
+ const sample=coord(centre+27)
+ assert.notDeepEqual(sample,coord(centre))
+ move(0,18)
+ assert.deepEqual(coord(centre),sample)
+ assert.equal(m.uniforms.stone.value,tex)
+ assert.equal(scene.children.length,1)
+})
