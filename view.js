@@ -1023,6 +1023,7 @@ export function scene(canvas,showroom=false) {
       }
       if(closest)closest.shade=penumbra(closest.mesh.geometry,closest.sections,shade,forest,cloud)
       for(const strip of chunks)strip.shade?.(strength)
+      if(!falke&&!strength)wheel.material.color.setRGB(1,1,1)
     }
     relief?.(budget.level)
     vergeCover(r.s,dt,budget.level===8)
@@ -1101,7 +1102,7 @@ export function scene(canvas,showroom=false) {
       car.translateY(-0.64);
 
     }
-    if(falke||forest){
+    if(falke||strength){
       let cover=falke?ridge.shade([r.x,height+.72,-r.y],r.s):0
       if(strength){
         const list=shade[Math.max(0,Math.min((road.length-1)&~1,Math.round(r.s/2)*2))]
