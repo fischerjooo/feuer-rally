@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.7
+# Feuer Rally · 0.16.8
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.7) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.8) · [Validation](QUALITY.md)
+
+In Driver view, the roll cage follows each windscreen pillar and continues to the floor. The inner doors now have fitted panels, latches and pull straps or armrests. Looking sideways keeps the roof and rear of the cabin visible.
 
 Driver view now uses a different dashboard and gauge hood for each car, from the exposed cross tube of Mistral to the wraparound pad of Boreal. The digital speed and gear display keeps its original mount position. Its support now clears the left edge of the navigation screen.
 
