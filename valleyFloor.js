@@ -1,9 +1,41 @@
 import * as T from 'three'
 import {road,lake,sierra} from './stage.js'
 
+// A world-locked 192 m ground-cover tile. Broken stands follow
+// branching draws, leaving the intervening ridges as open grass.
+// Bake crown variation and exposed grass into one mip chain.
+function watershed(){
+ const n=128,data=new Uint8Array(n*n*4)
+ const {cos,sin,PI}=Math
+ let seed=971
+ function rand(){
+   seed=(Math.imul(1664525,seed)+1013904223)>>>0
+   return seed/4294967296
+ }
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const x=i*2*PI/n,y=j*2*PI/n
+   const bend=sin(y+2*x)+.35*cos(3*y-x)
+   const basin=sin(2*x-y+bend)+.6*cos(3*x+2*y-bend)+.32*sin(8*x+7*y)
+   const crown=basin+.86*rand()>(sierra?1.23:lake?.23:.57)
+   const light=crown?54+rand()*74:172+rand()*69
+   const k=4*(j*n+i)
+   data[k]=light*(crown?.59:1)
+   data[k+1]=light*(crown?.83:1)
+   data[k+2]=light*(crown?1.12:.81)
+   data[k+3]=255
+ }
+ const map=new T.DataTexture(data,n,n)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.magFilter=T.LinearFilter
+ map.minFilter=T.LinearMipmapLinearFilter
+ map.generateMipmaps=true
+ map.needsUpdate=true
+ return map
+}
+
 // World-aligned relief below the surveyed shoulders. Shared vertices even
 // where the road folds back on itself. This layer is outside wheel support.
-export function valleyFloor(world,map){
+export function valleyFloor(world){
  const pitch=18,n=27,half=(n-1)/2
  const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*n*3),3)
  const colors=new T.BufferAttribute(new Uint8Array(n*n*3),3,true)
@@ -18,7 +50,7 @@ export function valleyFloor(world,map){
  // texture on the near slopes and the normal scene colour conversion.
  const mat=new T.ShaderMaterial({
   vertexColors:true,
-  uniforms:{stone:{value:map},haze:{value:world.fog?.color??new T.Color()},density:{value:world.fog?.density??0}},
+  uniforms:{stone:{value:watershed()},haze:{value:world.fog?.color??new T.Color()},density:{value:world.fog?.density??0}},
   vertexShader:`
    varying vec3 ground;
    varying vec2 coord;
@@ -59,7 +91,7 @@ export function valleyFloor(world,map){
      bins.get(id).push(p)
    }
  }
- const green=new T.Color(lake?0x536947:sierra?0xb78752:0x728846)
+ const green=new T.Color(lake?0x64794d:sierra?0xc19058:0x84974d)
  const rock=new T.Color(sierra?0x8b4d32:lake?0x344e48:0x494c43)
  function sample(x,z){
    let weight=0,h=0,d=500,ceiling=Infinity
@@ -110,7 +142,7 @@ export function valleyFloor(world,map){
        light=cell.light
      }
      colors.setXYZ(v,color.r*light,color.g*light,color.b*light)
-     uv.setXY(v,a*.37,b*.37)
+     uv.setXY(v,(a*.8+b*.6)*.09375,(b*.8-a*.6)*.09375)
      pos.setXYZ(v,a*pitch,height,b*pitch)
    }
    const old=cache
