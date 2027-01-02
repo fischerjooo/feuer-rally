@@ -1,6 +1,6 @@
 // Approximate the crown by a tapered screen on the sun-facing plane.
 // The same ray test applies at the road, verge and car heights.
-export function sunlightField(sun){
+export function sunlightField(sun,tiers=0){
  const length=Math.hypot(sun.x,sun.z)
  const x=sun.x/length,z=sun.z/length,slope=sun.y/length
  return (trees,X,Y,Z)=>{
@@ -12,7 +12,22 @@ export function sunlightField(sun){
      const lateral=Math.abs(dx*z-dz*x)
      if(lateral>tree.h*.36)continue
      const u=(Y+dist*slope-tree.Y)/tree.h
-     if(u<=0||u>1)continue
+     if(u<=0)continue
+     if(tiers){
+       // Envelope of the actual stacked conifers. Blend through the
+       // ragged skirts so crossing a cone base doesn't flash the cabin.
+       let radius=.14
+       for(let k=0;k<tiers;k++){
+         const v=u-.20-k*.68/tiers
+         if(v>-.09&&v<.54)
+           radius=Math.max(radius,tree.h*(.24-.033*k)*Math.min(1+v/.09,1-v/.54))
+       }
+       const tip=.74+(tiers-1)*.68/tiers
+       const f=Math.max(0,Math.min(1,(tip-u)*12,.5+(radius-lateral)/(.65+.05*dist)))
+       cover=Math.max(cover,f*f*(3-2*f))
+       continue
+     }
+     if(u>1)continue
      const span=tree.broad?.32*Math.max(0,1-5.4*(u-.585)**2):
        u<.23?0:(1-u)*.21+.045*(1-(u*5%1))
      const penumbra=.32+.036*dist
