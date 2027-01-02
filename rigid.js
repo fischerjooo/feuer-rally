@@ -663,7 +663,7 @@ export class Rigid {
         if(shape.contactCollider(other,.003))stranded=true
       })
     }
-    const demand=!slide&&slow?(reverse&&brake>.4&&!gas?-1:gas>.4&&!brake?1:0):0
+    const demand=!slide&&slow?(reverse&&(this.motor?this.motor.throttle>.18:brake>.4)&&!gas?-1:gas>.4&&!brake?1:0):0
     const reason=tipped?(v.x*v.x+v.y*v.y+v.z*v.z<4?2:0):stranded?3:demand
     if(!reason){
       this.trap=null

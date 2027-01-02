@@ -172,3 +172,17 @@ test('blocked automatic placement never charges for a failed attempt',()=>{
   assert.deepEqual(c.times,[])
  }finally{c.dispose()}
 })
+
+test('reverse drive into a barrier counts after the brake switches to torque',()=>{
+ const c=make(1)
+ try{
+  tick(c,1)
+  c.reset(64)
+  const p=point(64)
+  c.sim.world.createCollider(R.ColliderDesc.cuboid(6,1,.3).setTranslation(p.x,p.h,-p.y+2.6))
+  tick(c,300,{brake:1})
+  assert.ok(c.motor.reverse&&c.motor.service===0&&c.stuck>1)
+  tick(c,270,{brake:1})
+  assert.equal(c.autoRecoveries,1)
+ }finally{c.dispose()}
+})
