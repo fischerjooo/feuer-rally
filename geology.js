@@ -13,7 +13,7 @@ export function section(t,side){
  const talus=.16+.21*sin(t*.29)+.12*cos(t*.71)
  const seam=.39+.07*sin(t*.064+side)
  const out=a+1.9+.24*cos(t*.33)
- const ditch=.18+min(.27,grade*2.5)+.09*cleft
+ const ditch=.065+min(.045,grade*.45)+.025*cleft
  // Beyond the shared 15 m floor, weathering cuts back the outer bench.
  // A dipping bed crosses the valley side. Runoff deepens the existing clefts
  // on steep exposures. Keep the apron descending away from the guardrail.
