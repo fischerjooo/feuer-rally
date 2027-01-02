@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.5
+# Feuer Rally · 0.16.6
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.5) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.6) · [Validation](QUALITY.md)
+
+Each car now has its own radiator opening and chin profile. Mistral and Vector use side cooling ducts, Boreal keeps its round auxiliary lamps, and Apex has lower bonnet vents. Wheel travel, camera mounts and handling are unchanged.
 
 Kesselpass and Saarijärvi now share daylight smoothly across exposed hillside triangles, including at terrain chunk boundaries. The lighting correction is baked into the existing vertex colors during stage construction.
 Kesselpass now keeps nearby switchbacks visible across the ravine. Folded chevrons share the terrain batch that supports them. The graded fill beyond the 15 m bank is scenery only. Wheel support and off-road recovery are unchanged.
