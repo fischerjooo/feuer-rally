@@ -321,3 +321,22 @@ if(carId==='compact')test("the duct inner returns penetrate the quarter skin on 
     assert.ok(xs[0]>.82 && xs[1]-xs[2]>.015 && xs[2]>.55,JSON.stringify({side,y,z,xs}))
   }
 })
+
+test("upper grille has an open reveal and recessed backing on both sides",()=>{
+ const mesh=vehicle().chassis.children.find(m=>m.geometry?.attributes.position.count>5000)
+ mesh.material.side=T.DoubleSide
+ const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1))
+ const lift={awd:.192,compact:.146,coupe:.138,sedan:.149,cross:.171}[carId]
+ const lip=.647+lift*(.647-.195)/.475
+ for(const side of [-1,1]){
+   function depth(y){
+     ray.ray.origin.set(.08*side,y,-3)
+     const hit=ray.intersectObject(mesh,false)[0]
+     assert.ok(hit && hit.distance<1.1)
+     return hit.distance
+   }
+   // Cast between horizontal slats to measure the back of the duct.
+   const reveal=Math.max(...[.02,.025,.03,.035,.04].map(d=>depth(lip-d)))-depth(lip)
+   assert.ok(reveal>.019 && reveal<.05,JSON.stringify({carId,side,reveal}))
+ }
+})
