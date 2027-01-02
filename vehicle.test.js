@@ -459,3 +459,21 @@ test('lower liner closes the view into the nose and sill at both axles',()=>{
    }
  }
 })
+
+test("rear aero has paired slim webs under the blade and clear space between them",()=>{
+  const {chassis}=vehicle()
+  chassis.updateMatrixWorld()
+  const [x,y,z,top]={
+    awd:[.514,1.50,1.82,1.53],compact:[.528,1.56,1.46,1.62],
+    coupe:[.598,1.2,1.84,1.30],sedan:[.57,1.19,1.84,1.25],
+    cross:[.635,1.25,1.816,1.41]
+  }[carId]
+  const ray=new T.Raycaster(new T.Vector3(-1,y,z+stretch),new T.Vector3(1,0,0))
+  const hits=ray.intersectObject(chassis).map(hit=>hit.point.x)
+  for(const side of [-1,1]){
+    assert.ok(hits.some(value=>Math.abs(value-side*x)<.034),carId+" missing pedestal")
+    const down=new T.Raycaster(new T.Vector3(side*x,2,z+stretch),new T.Vector3(0,-1,0))
+    assert.ok(Math.abs(down.intersectObject(chassis)[0].point.y-top)<.035)
+  }
+  assert.ok(hits.every(value=>Math.abs(value)>x-.034))
+})

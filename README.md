@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.1
+# Feuer Rally · 0.17.2
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.1) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.2) · [Validation](QUALITY.md)
+
+The five cars now have individually shaped rear wings and mounting hardware. Vector GT uses a twin-plane assembly with dark deck feet, and Apex XR uses open bracing. Vehicle dynamics and stage records are unchanged.
 
 Car, stage and weather previews now switch in place. You can keep browsing while the previous scene stays visible. Press Start during preparation to launch the selected pairing when ready. Changing the selection cancels that start.
 

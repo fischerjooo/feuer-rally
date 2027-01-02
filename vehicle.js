@@ -484,24 +484,9 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
     }
     handle(0,1,fourDoors?.625:compact?.822:coupe?.83:.807,club?.132:.158)
     if(fourDoors)handle(1,2,.382,.126)
-    // Swept, tapered end plates on two spoiler pedestals.
     if(coupe){
-      // Separate main plane and high trailing blade.
-      box(s*.576,1.176,1.841,.075,.264,.169,white,-.24)
-      box(s*.839,1.32,1.903,.032,.214,.325,gold,-.09)
       box(s*.779,.236,-1.975,.066,.131,.249,black)
       box(s*.407,.167,-1.989,.812,.044,.194,black)
-    }else if(saloon){
-      const h=cross?.372:.205
-      box(s*(cross?.669:.501),1.045+h/2,1.868,cross?.075:.088,h+.044,cross?.154:.183,white,-.21)
-      if(cross)box(s*.795,1.412,1.903,.035,.12,.208,white)
-    }else if(compact){
-      box(s*.554,1.532,1.437,.047,.207,.129,blue,-.32)
-      box(s*.765,1.603,1.53,.03,.176,.312,blue,-.12)
-    }else{
-      box(s*.52,1.445,1.821,.065,.126,.142,black,-.16);
-      quad([s*.734,1.445,1.759],[s*.734,1.46,1.989],
-           [s*.734,1.555,1.989],[s*.734,1.505,1.771],red);
     }
     // Mudflaps and their alloy retainers sit behind the rear tyres.
     box(s * 0.767, 0.263, 1.827, 0.302, 0.358, 0.032, 0x29252a, -0.14);
@@ -715,19 +700,57 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
       box(side*.111,h+.047,.444,.223,.018,.404,white,.102)
     }
   }
-  if(compact){
-    box(0,1.622,1.524,1.522,.052,.24,blue,-.14)
-    box(0,1.645,1.638,1.522,.03,.021,gold)
-  }else if(coupe){
-    box(0,1.296,1.834,1.684,.046,.173,white,-.09)
-    box(0,1.376,1.997,1.684,.039,.121,black,-.175)
-    box(0,1.396,2.053,1.647,.023,.014,red)
-  }else if(saloon){
-    box(0,cross?1.417:1.25,1.895,cross?1.59:1.41,.047,.179,cross?black:white,-.14)
-  }else{
-    box(0,1.526,1.864,1.468,.042,.245,white,-.115);
-    box(0,1.549,1.978,1.466,.024,.031,amber);
+  // Closed rear aero sections in (aft, height) metres. Profiles run
+  // clockwise looking in from +X. Both sides share the tail fitting.
+  function section(x,width,profile,paint,edge=paint){
+    const n=profile.length
+    const side=k=>profile.map(([z,y])=>[x+k*width/2,y,z])
+    const l=side(-1),r=side(1)
+    for(let i=1;i<n-1;i++){
+      tri(r[0],r[i],r[i+1],paint)
+      tri(l[0],l[i+1],l[i],paint)
+    }
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n
+      quad(l[i],l[j],r[j],r[i],i===2?edge:paint)
+    }
   }
+  // Rounded leading edge, cambered skin, narrow trailing return.
+  function foil(span,z,y,chord,rise,paint,edge){
+    section(0,span,[[z,y],[z+chord*.18,y+.019],[z+chord,y+rise],
+      [z+chord,y+rise-.014],[z+chord*.28,y-.018]],paint,edge)
+  }
+  for(const side of [-1,1]){
+    function web(x,w,shape,color){section(side*x,w,shape,color)}
+    if(coupe){
+      const x=.598
+      box(side*x,1.09,1.814,.09,.045,.187,black)
+      web(x,.036,[[1.734,1.088],[1.824,1.293],[1.898,1.3],[1.878,1.088]],0x383d44)
+      box(side*x,1.279,1.852,.066,.031,.114,black)
+      web(.836,.021,[[1.736,1.245],[1.755,1.342],[2.041,1.439],[2.073,1.428],[2.063,1.284]],gold)
+    }else if(cross){
+      // Open pedestal: separate load paths from deck to blade.
+      web(.635,.052,[[1.713,1.04],[1.843,1.418],[1.903,1.418],[1.802,1.04]],white)
+      web(.635,.046,[[1.9,1.04],[1.893,1.417],[1.935,1.421],[1.963,1.04]],white)
+      web(.786,.024,[[1.767,1.375],[1.813,1.446],[2.004,1.485],[2.012,1.404]],white)
+    }else if(sedan){
+      web(.57,.062,[[1.728,1.045],[1.821,1.218],[1.86,1.25],[1.964,1.258],[1.905,1.045]],white)
+      web(.695,.022,[[1.791,1.221],[1.831,1.263],[1.983,1.293],[1.996,1.249]],white)
+    }else if(compact){
+      web(.528,.047,[[1.336,1.454],[1.426,1.623],[1.55,1.627],[1.494,1.457]],blue)
+      web(.756,.024,[[1.356,1.534],[1.407,1.645],[1.681,1.706],[1.662,1.568]],blue)
+    }else{
+      web(.514,.064,[[1.726,1.42],[1.795,1.526],[1.926,1.535],[1.855,1.421]],black)
+      web(.728,.019,[[1.736,1.465],[1.768,1.538],[1.989,1.581],[1.983,1.52]],red)
+    }
+  }
+  if(compact)foil(1.51,1.387,1.608,.269,.055,blue,gold)
+  else if(coupe){
+    foil(1.67,1.749,1.29,.177,.028,white,black)
+    foil(1.67,1.935,1.368,.124,.037,black,red)
+  }else if(cross)foil(1.57,1.794,1.407,.203,.036,black,alloy)
+  else if(sedan)foil(1.39,1.802,1.242,.181,.03,white,white)
+  else foil(1.456,1.747,1.512,.232,.046,white,amber)
   const mast=Math.min(1.3,roofEnd-.13)
   rod([0, roof+.029, mast], [0, roof+.424, mast+.17], 0.009, black);
   // Loft a single wraparound tail skin. Each course has a centre,
