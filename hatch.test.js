@@ -10,14 +10,14 @@ test('formed rear glass seats on both pillars and responds to weather',()=>{
   const [header,sill]={
     awd:[[.625,1.468,1.815],[.727,.879,1.954]],
     compact:[[.572,1.493,1.54],[.727,1.065,1.892666667]],
-    coupe:[[.572,1.308,1.095],[.684,1.098,1.84]],
-    sedan:[[.572,1.364,1.077],[.684,1.098,1.656]],
-    cross:[[.572,1.459,1.352],[.684,1.098,1.723]]
+    coupe:[[.572,1.308,1.095],[.684,1.098,1.645]],
+    sedan:[[.572,1.364,1.012],[.684,1.098,1.49]],
+    cross:[[.572,1.459,1.242],[.684,1.098,1.565]]
   }[carId]
   for(const [i,x,y,z] of [[0,...header],[55,...sill]]){
     assert.ok(Math.abs(p.getX(i)+x)<1e-6 && Math.abs(p.getX(i+10)-x)<1e-6)
     assert.ok(Math.abs(p.getY(i)-y)<1e-6 && Math.abs(p.getZ(i)-z-stretch)<1e-6)
-    const crown=i===55?({compact:.01559,coupe:.05092308}[carId]??.038):.038
+    const crown=i===55?({compact:.01559}[carId]??.038):.038
     assert.ok(Math.abs(p.getZ(i+5)-z-stretch-crown)<1e-5)
   }
   assert.ok(glass.material.transparent && !glass.material.depthWrite)
@@ -62,4 +62,20 @@ test('braking brightens both clusters and high stop together through damage and 
   assert.equal(light.material.color.r,dim)
   assert.deepEqual(vertices(glass),pane)
   assert.deepEqual(vertices(light),lens)
+})
+
+test('paired rear lenses follow the quarter panel return and stay mirrored',()=>{
+ const {lamps:[lamp]}=vehicle()
+ const p=lamp.geometry.attributes.position
+ const sides=[[],[]]
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i)
+  if(p.getY(i)<1)sides[Number(x>0)].push([Math.abs(x),p.getZ(i)])
+ }
+ for(const points of sides){
+  const lo=Math.min(...points.map(q=>q[0])),hi=Math.max(...points.map(q=>q[0]))
+  const depth=x=>Math.max(...points.filter(q=>Math.abs(q[0]-x)<.002).map(q=>q[1]))
+  assert.ok(depth(lo)-depth(hi)>.022 && depth(lo)-depth(hi)<.085)
+ }
+ assert.deepEqual(...sides.map(q=>q.map(([x,z])=>[x.toFixed(4),z.toFixed(4)]).sort()))
 })
