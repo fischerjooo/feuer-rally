@@ -37,6 +37,10 @@ export function vehicle(cloud=false,probe=null,wet=false) {
     }
   }
   const windows=[], hoodPod=[]
+  // Full stick travel sees behind the driver on wide screens. Keep
+  // contiguous cabin pieces in the Driver range, without retaining the tail.
+  const cabin = new Set()
+  const retain = start => { for(let i=start;i<rigid.length;i++)cabin.add(rigid[i]) }
   function windowPane(a,b,c,d){
     const g=new T.PlaneGeometry(1,1,6,3)
     const {position,uv}=g.attributes
@@ -350,12 +354,14 @@ export function vehicle(cloud=false,probe=null,wet=false) {
     rod(A, B, 0.02, black);
     if(s>0)windowPane(E,A,B,F)
     else windowPane(A,E,F,B)
+    const upperFrame=rigid.length
     const centreRail=interp(B,C,(.77-header[2])/(roofEnd-header[2]))
     centreRail[1]+=sedan?.055:compact?.043:coupe?.012:.019
     rod(B,centreRail,.032,black);rod(centreRail,C,.032,black)
     tri(B,centreRail,C,black)
     rod(C, D, .023, black);
     rod(F, E, 0.047, black);
+    retain(upperFrame)
     // Wide swept C pillar and inset quarter light follow the arch shoulder.
     const upper=interp(C,F,compact?.58:saloon?.13:club?.19:.27),
       lower=[s*.682,1.097,compact?1.39:coupe?1.38:saloon?tail-.19:1.66];
@@ -450,10 +456,18 @@ export function vehicle(cloud=false,probe=null,wet=false) {
 
     const brace=Math.min(1.69,roofEnd-.05)
     rod([s * 0.53, roof-.056, brace], [-s * 0.288, 0.78, brace-.03], 0.024, alloy);
+    const seatStart=rigid.length
     box(s * 0.39, 0.69, 0.61, 0.45, 0.69, 0.14, black, -0.12);
-    box(s * 0.39, 1.09, 0.67, 0.29, 0.24, 0.16, black);
+    // Taper the upper bolster into the integrated head restraint.
+    const cushion=(x,y,z)=>[s*.39+x,y,z]
+    const padEdge=[[-.194,.983],[-.14,1.158],[-.103,1.202],[.103,1.202],[.14,1.158],[.194,.983]]
+    for(let i=1;i<padEdge.length;i++){
+      const a=padEdge[i-1],b=padEdge[i]
+      quad(cushion(...a,.584),cushion(...b,.584),cushion(...b,.748),cushion(...a,.748),0x252b33)
+      for(const z of [.584,.748])tri(cushion(0,.987,z),cushion(...a,z),cushion(...b,z),black)
+    }
     box(s * 0.39, 1.12, 0.757, 0.19, 0.035, 0.02, red);
-    box(s * 0.745, 0.6, 0.12, 0.074, 0.49, 1.57, black);
+    retain(seatStart)
     for (const z of [-1.16])
       box(0.8 * s, 0.2, z + 0.46, 0.31, 0.31, 0.031, red);
     const handle=fourDoors?.154:compact?.42:coupe?.615:.538
@@ -666,6 +680,7 @@ export function vehicle(cloud=false,probe=null,wet=false) {
   box(0,.2,.09,.80,.091,3.91,black)
   // Crown the roof between the screen header and the hatch.
   for(const side of [-1,1]){
+    const crownStart=rigid.length
     const roofAt=(x,z)=>{
       const t=clamp((z-header[2])/(roofEnd-header[2]))
       const bow=sedan?.057:compact?.046:coupe?.017:.022
@@ -683,6 +698,7 @@ export function vehicle(cloud=false,probe=null,wet=false) {
       for(const [u,v] of [[header[2],.77],[.77,roofEnd+.006]])
         quad(roofAt(a,u),roofAt(b,u),roofAt(b,v),roofAt(a,v),tone)
     }
+    retain(crownStart)
     if(compact||cross){
       const h=header[1]+.049
       quad([side*.22,h-.052,.25],[side*.217,h+.06,.25],
@@ -885,11 +901,88 @@ export function vehicle(cloud=false,probe=null,wet=false) {
       rod([x+offset,.51,.50],[x+offset,1.03,.495],.024,red)
       rod([x+offset,1.03,.495],[x+offset,.91,1.37],.024,red)
     }
-    rod([side*.656,.35,.84],[side*.518,1.29,.78],.027,alloy)
-    rod([side*.518,1.29,.78],[side*.518,1.29,-.055],.027,alloy)
     box(x,.46,.33,.45,.12,.46,black)
   }
-  rod([-.518,1.29,.78],[.518,1.29,.78],.027,alloy)
+  // Centreline stations follow each shell's glazing. Use a single
+  // continuous tube per side, with common rings at the bends.
+  const cockpitStart=rigid.length
+  const hoopZ=.78
+  const hoopY=mix(header[1],roof,(hoopZ-header[2])/(roofEnd-header[2]))-.052
+  const hoopX=club?.55:.519
+  function sideCage(s){
+    const knee=[s*.66,sill[1]-.032,sill[2]+.086]
+    const crown=[s*(header[0]-.044),header[1]-.051,header[2]+.043]
+    const spine=[
+      [s*.648,.22,-.507],knee,interp(knee,crown,.91),
+      interp(crown,[s*hoopX,hoopY,hoopZ],.075),
+      [s*hoopX,hoopY,hoopZ],[s*.656,.22,.84]
+    ].map(p=>new T.Vector3(...p))
+    const points=[]
+    let last
+    for(const [i,p] of spine.entries()){
+      const along=new T.Vector3()
+      for(const j of [i-1,i+1])if(spine[j])
+        along.addScaledVector(spine[j].clone().sub(p).normalize(),j-i)
+      along.normalize()
+      const v=along.clone().cross(new T.Vector3(1,0,0)).normalize()
+      const u=v.clone().cross(along)
+      const rim=[]
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3
+        rim.push(p.clone().addScaledVector(u,.023*cos(a)).addScaledVector(v,.023*sin(a)).toArray())
+      }
+      if(last)for(let k=0;k<6;k++){
+        const j=(k+1)%6
+        points.push(last[k],last[j],rim[j],last[k],rim[j],rim[k])
+      }
+      last=rim
+    }
+    face(points,0x646b71)
+    for(const z of [-.507,.84])box(s*.65,.217,z,.112,.034,.11,0x414955)
+  }
+  rod([-hoopX,hoopY,hoopZ],[hoopX,hoopY,hoopZ],.023,0x646b71,true)
+  for(const side of [-1,1])sideCage(side)
+
+  // Folded interior door skins. The upper return meets the painted
+  // shoulder and the short doors break at their own B pillar.
+  for(const s of [-1,1]){
+    const end=fourDoors?.299:compact?.614:coupe?.823:.747
+    const trim=compact?0x254491:club?0x812c24:coupe?0x936725:sedan?0x324a70:0x8d3026
+    const rise=compact?.046:cross?.065:sedan?.088:coupe?.028:.061
+    const card=(z,y,x=.701)=>[x*s,y,z]
+    const top=z=>mix(sill[1],belt,clamp((z+.71)/1.33))
+    function skin(a,b){
+      const section=z=>[card(z,top(z),.696),card(z,top(z)-.018,.683),
+        card(z,top(z)-rise,.683),card(z,top(z)-rise-.012),
+        card(z,.458),card(z,.28,.748)]
+      const l=section(a),r=section(b)
+      const colors=[0x424750,black,trim,compact?0x293444:sedan?0x252e3b:0x303032,black]
+      for(let i=0;i<5;i++)quad(l[i],r[i],r[i+1],l[i+1],colors[i])
+    }
+    skin(-.675,end)
+    skin(end,.905)
+    // Upper rear trim closes the view past the hoop on short shells.
+    quad(card(.905,top(.905),.696),card(.956,.953,.578),
+      card(.956,.48,.578),card(.905,.458),black)
+    box(s*.699,.63,end,.028,.501,.017,black)
+    // Recessed release lever and either webbing pull or moulded armrest.
+    const latch=compact?-.24:coupe?-.14:fourDoors?-.235:-.165
+    box(s*.691,.758,latch,.028,.064,.145,black)
+    box(s*.673,.766,latch,.014,.017,.099,alloy)
+    if(compact||coupe){
+      const p=card(latch+.11,.745,.699),q=card(latch+.21,.59,.648),r=card(latch+.31,.745,.699)
+      for(const [a,b] of [[p,q],[q,r]])
+        quad(a,b,[b[0],b[1],b[2]+.034],[a[0],a[1],a[2]+.034],compact?blue:gold)
+    }else{
+      const a=card(latch+.076,.67,.703),b=card(latch+.144,.601,.654)
+      const c=card(end-.079,sedan?.632:.601,.654)
+      for(const [l,r] of [[a,b],[b,c]]){
+        quad(l,r,[r[0],r[1]-.035,r[2]],[l[0],l[1]-.035,l[2]],black)
+        quad(l,r,card(r[2],r[1]-.008),card(l[2],l[1]-.008),0x4b5056)
+      }
+    }
+  }
+  retain(cockpitStart)
   // Raked instrument pod and its foot share the dashboard, clear of the column.
   box(-.21873,1.11006,-.28376,.11224,.05856,.04453,black,-.22)
   rod([-.242,.896,-.401],[-.242,1.089,-.298],.013,black)
@@ -1044,7 +1137,7 @@ export function vehicle(cloud=false,probe=null,wet=false) {
     box(s*.335,.176,-1.37,.085,.018,.8,black);
   }
   // Group whole components by forward extent once. Keep every straddling part.
-  const cutoff=g=>{g.computeBoundingBox();return g.boundingBox.min.z}
+  const cutoff=g=>{g.computeBoundingBox();return cabin.has(g)?Math.min(0,g.boundingBox.min.z):g.boundingBox.min.z}
   const ordered=rigid.map(g=>[g,cutoff(g)]).sort((a,b)=>a[1]-b[1])
   const shell = new T.Mesh(mergeGeometries(ordered.map(([g])=>g)), material);
   // Form the forward clip as one pressing. Carry the lamp carriers, grille
