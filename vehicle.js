@@ -892,17 +892,61 @@ export function vehicle(cloud=false,probe=null,wet=false) {
   rod([-.518,1.29,.78],[.518,1.29,.78],.027,alloy)
   // Raked instrument pod and its foot share the dashboard, clear of the column.
   box(-.21873,1.11006,-.28376,.11224,.05856,.04453,black,-.22)
-  rod([-.19,.904,-.4],[-.19,1.089,-.298],.013,black)
-  // Instrument binnacle, mesh vents, tachometer and passenger grab rail.
-  box(0, 0.703, -0.549, 1.486, 0.267, 0.313, 0x212735);
-  box(0, 0.837, -0.546, 1.444, 0.038, 0.319, black);
-  box(0, 0.75, -0.381, 1.434, 0.019, 0.022, red);
-  box(-0.368, 0.832, -0.497, 0.476, 0.14, 0.253, black);
-  // Recessed navigator console and offset vent louvers.
-  box(0.236, 0.777, -0.37, 0.43, 0.098, 0.019, black);
-  for (let i = 0; i < 4; i++)
-    box(0.236, 0.748 + i * 0.019, -0.357, 0.395, 0.007, 0.014, 0x687381, -0.24);
-  box(-0.368, 0.9, -0.454, 0.488, 0.015, 0.206, 0x3d4651);
+  rod([-.242,.896,-.401],[-.242,1.089,-.298],.013,black)
+  // Dash sections run across the car. Heights describe the anti-glare
+  // pad above the footwell, depths are measured back from the bulkhead.
+  const stations = {
+    awd: [[-.74,.85,-.42],[-.60,.85,-.40],[-.57,.92,-.39],[-.17,.92,-.39],[-.12,.87,-.39],[.16,.87,-.39],[.18,.83,-.41],[.72,.83,-.41]],
+    compact: [[-.74,.79,-.45],[-.58,.82,-.41],[-.53,.89,-.40],[-.21,.89,-.40],[-.15,.82,-.41],[.02,.82,-.41],[.10,.767,-.432],[.71,.767,-.432]],
+    coupe: [[-.74,.852,-.41],[-.61,.887,-.395],[-.54,.923,-.39],[.075,.923,-.389],[.157,.823,-.422],[.64,.823,-.422],[.73,.805,-.445]],
+    sedan: [[-.74,.80,-.46],[-.59,.859,-.408],[-.51,.915,-.392],[-.39,.933,-.386],[-.25,.917,-.39],[-.12,.861,-.401],[.04,.884,-.392],[.21,.863,-.405],[.45,.838,-.423],[.72,.795,-.463]],
+    cross: [[-.74,.835,-.432],[-.59,.846,-.409],[-.52,.909,-.393],[-.23,.909,-.393],[-.16,.849,-.399],[-.025,.918,-.39],[.098,.918,-.39],[.184,.841,-.416],[.72,.812,-.433]]
+  }[carId]
+  const pad=compact?0x242833:sedan?0x202735:0x202123
+  const trim=club?0x912c20:compact?0x496799:coupe?0xb38841:sedan?0x475e81:0x984038
+  const panel=compact?0x354055:coupe?0x333334:sedan?0x30394a:cross?0x41454a:0x2e2c2d
+  let prev
+  for(const [x,h,z] of stations){
+    const roll=sedan?.044:compact?.014:cross?.031:.021
+    const row=[[x,.762,-.70],[x,h,z-.074],[x,h-roll*.25,z-.018],
+      [x,h-roll,z],[x,h-roll-.009,z],[x,.57,z-.04]]
+    if(prev)for(let i=0;i<5;i++)
+      quad(prev[i],prev[i+1],row[i+1],row[i],[pad,pad,0x404349,trim,panel][i])
+    prev=row
+  }
+  // Ducts are inset behind the edge of the pad. Only the visible
+  // faces of the blades are needed within the driver's head travel.
+  function outlet(x,y,z,w,h,n,vertical=false){
+    box(x,y,z,w,h,.07,black)
+    for(let i=1;i<=n;i++){
+      const d=i/(n+1)-.5
+      const u=x+(vertical?d*w:0),v=y+(vertical?0:d*h)
+      const a=vertical?.003:w*.46,b=vertical?h*.43:.003
+      quad([u-a,v-b,z+.037],[u+a,v-b,z+.037],[u+a,v+b,z+.04],[u-a,v+b,z+.04],0x74808b)
+    }
+  }
+  if(club){
+    for(const x of [.006,.143])outlet(x,.782,-.405,.13,.09,4)
+    box(.448,.742,-.434,.38,.099,.074,0x191b1e)
+    box(.448,.76,-.393,.091,.016,.013,alloy)
+  }else if(compact){
+    // Exposed painted cross tube and a short vertical demister.
+    rod([.045,.803,-.46],[.70,.803,-.46],.023,blue)
+    for(const x of [.12,.56])box(x,.774,-.46,.036,.068,.064,black)
+    outlet(.013,.728,-.405,.103,.15,5,true)
+  }else if(coupe){
+    outlet(-.028,.817,-.409,.168,.081,7,true)
+    outlet(.253,.752,-.434,.151,.067,3)
+    box(.491,.748,-.441,.267,.079,.067,0x232528)
+    box(.49,.749,-.403,.199,.013,.011,alloy)
+  }else if(sedan){
+    for(const x of [.022,.149])outlet(x,.775,-.407,.12,.079,3)
+    outlet(.567,.722,-.456,.118,.064,3)
+  }else{
+    outlet(.044,.815,-.404,.179,.094,4)
+    box(.044,.816,-.361,.008,.093,.018,alloy)
+    outlet(.51,.737,-.439,.154,.065,4)
+  }
   const needles = [];
   for (const x of [-0.457, -0.28]) {
     const needle = new T.Mesh(
@@ -919,18 +963,32 @@ export function vehicle(cloud=false,probe=null,wet=false) {
       box(x+.067*sin(a),.819+.067*cos(a),-.362,.004,.014,.002,i>8?scarlet:ivory,0,-a)
     }
   }
-  // Recessed matte instrument hood with folded edge and two side cheeks.
-  box(-.368,.912,-.422,.406,.012,.152,0x252d36)
+  // Sightline over the original analogue dial faces. The compact
+  // has twin eyebrows, the saloon a continuous curved shroud.
+  const brow=compact?[[-.18,.87],[-.151,.906],[-.09,.92],[-.031,.906],[0,.88],[.031,.906],[.09,.92],[.151,.906],[.18,.87]]:
+    sedan?[[-.19,.875],[-.142,.915],[-.07,.933],[0,.939],[.07,.933],[.142,.915],[.19,.875]]:
+    coupe?[[-.20,.902],[-.17,.931],[.178,.931],[.225,.894]]:
+    cross?[[-.19,.863],[-.141,.921],[.141,.921],[.19,.863]]:
+    [[-.19,.886],[-.174,.925],[.174,.925],[.19,.886]]
+  box(-.368,.819,-.391,.36,.165,.046,black)
+  for(let i=1;i<brow.length;i++){
+    const point=(j,z,d)=>[brow[j][0]-.368,brow[j][1]+d,z]
+    const a=point(i-1,-.332,0),b=point(i,-.332,0)
+    quad(a,b,point(i,-.524,-.022),point(i-1,-.524,-.022),pad)
+    quad(a,point(i-1,-.332,-.009),point(i,-.332,-.009),b,trim)
+  }
   for(const side of [-1,1]){
-    box(-.368+side*.186,.826,-.419,.012,.161,.143,0x242930)
+    box(-.368+side*.186,.814,-.419,.012,.143,.143,pad)
     box(-.21873+side*.055,1.11006,-.26,.005,.055,.007,0x475563,-.22)
   }
-  // Folded dash rail with a contrasting welt.
-  box(.267,.858,-.494,.785,.006,.006,0x98432b)
-
-  for (let j = 0; j < 6; j++)
-    box(0.047, 0.803 - j * 0.015, -0.386, 0.177, 0.009, 0.038, black);
-  rod([0.29, 0.718, -0.345], [0.596, 0.718, -0.345], 0.021, alloy);
+  // Navigation screen is raked by -0.26 about X. Keep the bezel
+  // behind the glass and tie it into the dash with a short pedestal.
+  box(-.134,.991,-.366,.142,.144,.019,black,-.26)
+  box(-.134,.889,-.4,.046,.093,.056,panel)
+  if(!compact){
+    rod([.29,.664,-.362],[.596,.664,-.362],.016,alloy)
+    for(const x of [.29,.596])box(x,.664,-.413,.029,.04,.13,black)
+  }
   rod([-0.365, 0.763, -0.465], [-0.365, 0.872, -0.231], 0.045, black);
   // Rally & Chill cockpit.js: 360 mm rim, raked column and centre tape.
   const column = new T.Group();

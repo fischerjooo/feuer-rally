@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.6
+# Feuer Rally · 0.16.7
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.6) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.7) · [Validation](QUALITY.md)
+
+Driver view now uses a different dashboard and gauge hood for each car, from the exposed cross tube of Mistral to the wraparound pad of Boreal. The digital speed and gear display keeps its original mount position. Its support now clears the left edge of the navigation screen.
 
 Each car now has its own radiator opening and chin profile. Mistral and Vector use side cooling ducts, Boreal keeps its round auxiliary lamps, and Apex has lower bonnet vents. Wheel travel, camera mounts and handling are unchanged.
 
