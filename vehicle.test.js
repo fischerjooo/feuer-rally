@@ -464,7 +464,7 @@ test("rear aero has paired slim webs under the blade and clear space between the
   const {chassis}=vehicle()
   chassis.updateMatrixWorld()
   const [x,y,z,top]={
-    awd:[.514,1.47,1.56,1.502],compact:[.528,1.56,1.46,1.62],
+    awd:[.514,1.47,1.56,1.502],compact:[.528,1.503,1.446,1.555],
     coupe:[.598,1.2,1.84,1.30],sedan:[.57,1.19,1.84,1.25],
     cross:[.635,1.25,1.816,1.41]
   }[carId]
@@ -501,5 +501,20 @@ if(carId==='coupe')test('Vector cooler mouths return behind both quarter lips at
       const hit=ray.intersectObject(chassis)[0]
       assert.ok(hit.object.geometry.attributes.color.getX(hit.face.a)>.3)
     }
+  }
+})
+
+if(carId==='compact')test('Mistral twin feeds sit inboard of the clamshell and behind the leading rim',()=>{
+  const {chassis}=vehicle()
+  chassis.updateMatrixWorld()
+  for(const s of [-1,1]){
+    const x=(y,z)=>s*new T.Raycaster(new T.Vector3(2*s,y,z),new T.Vector3(-s,0,0)).intersectObject(chassis)[0].point.x
+    for(const y of [.52,.62,.72]){
+      assert.ok(x(y,.75)-x(y,.69)>.09)
+      assert.ok(x(y,.69)>.85)
+    }
+    const depth=y=>new T.Raycaster(new T.Vector3(s*.795,y,0),new T.Vector3(0,0,1)).intersectObject(chassis)[0].point.z
+    assert.ok(depth(1.29)-depth(1.37)>.04)
+    assert.ok(depth(1.29)<1)
   }
 })

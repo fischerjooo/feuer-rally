@@ -114,7 +114,7 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
   // Roof break, hatch foot, D-pillar height, base of glass, belt.
   const [roofEnd,tail,roof,glassBase,belt]={
     awd:     [1.545,1.954,1.433,.879,.901],
-    compact: [1.54,1.954,1.493,1.065,.938],
+    compact: [1.425,1.954,1.452,1.065,.938],
     coupe:   [1.045,1.645,1.398,1.098,.949],
     sedan:   [1.012,1.49,1.364,1.098,.911],
     cross:   [1.242,1.565,1.459,1.098,.977]
@@ -240,6 +240,21 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
               }else quad(a,b,c,d,tone)
               a=d;b=c
             }
+            continue
+          }
+          if(compact && index===20 && l===1){
+            // Separate lower feed below the engine cover. Keep the sill
+            // and arch endpoints of this flared panel welded to the shell.
+            const skin=[lastRow[1],points[1],points[2],lastRow[2]]
+            const surface=(u,v)=>interp(interp(skin[0],skin[1],u),interp(skin[3],skin[2],u),v)
+            const lip=[surface(.17,.28),surface(.73,.26),surface(.86,.72),surface(.18,.76)]
+            const core=lip.map(v=>[v[0]-s*.049,v[1],v[2]+.021])
+            for(let i=0;i<4;i++){
+              const j=(i+1)%4
+              quad(skin[i],skin[j],lip[j],lip[i],i===2?white:blue)
+              quad(lip[i],lip[j],core[j],core[i],i===0?0x45546a:0x161e28)
+            }
+            quad(...core,black)
             continue
           }
           if(coupe && index===20 && l===1){
@@ -422,30 +437,45 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
     }
     if(compact){
       const base=[s*.727,.879,tail]
-      quad(D,base,[0,.879,tail+.038],[0,glassBase,tail+.038],black)
-      for(let j=0;j<4;j++)box(s*.333,.906+j*.04,1.994,.64,.018,.03,0x434957,-.2)
-      rod(D,base,.018,blue)
-      // Raised clamshell with a tapering duct and a recessed throat.
+      // Return the clamshell from the rear glass to the lamp panel.
+      // A narrow recessed extractor runs under the lower seal.
       const p=(x,y,z)=>[s*x,y,z]
-      const rim=[p(.665,1.105,.984),p(.585,1.355,1.045),
-        p(.924,1.355,1.045),p(1.012,1.089,.984)]
-      const back=rim.map(q=>interp(q,p(.824,1.222,1.54),.172))
-      const aft=[p(.65,1.094,1.61),p(.61,1.268,1.546),
-        p(.824,1.238,1.546),p(.996,1.092,1.61)]
+      let last=[base,p(0,.879,tail+.038)]
+      for(const [y,z,tone] of [[.928,1.982,white],[.95,1.966,black],
+          [.969,1.987,0x383e42],[1.039,1.974,white],[glassBase,tail,black]]){
+        const next=[p(.727,y,z),p(0,y,z+.038)]
+        quad(...last,next[1],next[0],tone)
+        // Close each course against its own straight hatch rail. A fan
+        // to the upper corner overlaps where the extractor turns back.
+        const rail=q=>p(.727,q[1],tail)
+        if(last[0]!==base)tri(last[0],next[0],rail(last[0]),white)
+        if(y!==glassBase)tri(rail(last[0]),next[0],rail(next[0]),white)
+        last=next
+      }
+      // The leading edge runs beside the B pillar. A bevel and a
+      // recessed throat return to the quarter, then a folded spine
+      // joins the roof rail and the haunch at the tail.
+      const rim=[p(.663,1.078,.881),p(.553,1.402,.957),
+        p(.875,1.402,.957),p(1.025,1.077,.881)]
+      const inner=rim.map(v=>interp(v,p(.793,1.241,.937),.136))
+      const back=inner.map(v=>interp(v,p(.791,1.239,1.55),.182))
+      const mid=[p(.654,1.081,1.414),p(.555,1.442,1.355),
+        p(.776,1.416,1.348),p(1.024,1.085,1.473)]
+      const aft=[D,C,p(.664,1.396,1.496),p(.878,1.054,1.883)]
       for(let i=0;i<4;i++){
         const j=(i+1)%4
-        quad(rim[i],rim[j],back[j],back[i],0x252b32)
-        quad(rim[j],rim[i],aft[i],aft[j],i===1?white:blue)
+        quad(rim[i],rim[j],inner[j],inner[i],i===3?blue:white)
+        quad(inner[i],inner[j],back[j],back[i],i===3?0x4a5358:0x171c22)
+        quad(rim[j],rim[i],mid[i],mid[j],i===2?0x22313a:white)
+        quad(mid[j],mid[i],aft[i],aft[j],white)
       }
       quad(...back,black)
       quad(...aft,white)
-      for(const t of [.31,.64]){
+      for(const t of [.24,.49,.74]){
         const l=interp(back[0],back[1],t),r=interp(back[3],back[2],t)
-        l[2]-=.016;r[2]-=.016
-        rod(l,r,.008,alloy)
+        const edge=v=>[v[0],v[1]+.013,v[2]-.029]
+        quad(l,r,edge(r),edge(l),alloy)
       }
-      rod(rim[3],aft[3],.009,black)
-      rod(aft[3],base,.008,black)
     }
     function foot(z){
       let j=0
@@ -763,14 +793,14 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
       web(.57,.062,[[1.728,1.045],[1.821,1.218],[1.86,1.25],[1.964,1.258],[1.905,1.045]],white)
       web(.695,.022,[[1.791,1.221],[1.831,1.263],[1.983,1.293],[1.996,1.249]],white)
     }else if(compact){
-      web(.528,.047,[[1.336,1.454],[1.426,1.623],[1.55,1.627],[1.494,1.457]],blue)
-      web(.756,.024,[[1.356,1.534],[1.407,1.645],[1.681,1.706],[1.662,1.568]],blue)
+      web(.528,.042,[[1.303,1.425],[1.388,1.538],[1.568,1.565],[1.42,1.427]],black)
+      web(.796,.019,[[1.342,1.471],[1.366,1.553],[1.717,1.618],[1.685,1.533]],black)
     }else{
       web(.514,.048,[[1.478,1.425],[1.517,1.476],[1.659,1.507],[1.554,1.42]],black)
       web(.682,.017,[[1.492,1.438],[1.497,1.493],[1.746,1.563],[1.72,1.51]],red)
     }
   }
-  if(compact)foil(1.51,1.387,1.608,.269,.055,blue,gold)
+  if(compact)foil(1.59,1.344,1.529,.359,.068,black,blue)
   else if(coupe){
     foil(1.71,1.709,1.284,.231,.044,white,black)
     foil(1.71,1.912,1.368,.18,.086,white,red)
