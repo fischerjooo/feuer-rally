@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.2
+# Feuer Rally · 0.16.3
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.2) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.3) · [Validation](QUALITY.md)
+
+The five bodies now have fitted rear lamp clusters, revised front arches and distinct bonnet pressings. The two saloons and the coupé use shaped rear decks. Mistral has a recessed side intake.
 
 The four stages share atmospheric lighting across road edges, distant slopes and trees. Sunlit ridge faces and shaded gullies are baked into the existing terrain meshes. Projected canopy shade remains specific to Falkengrat at the highest detail level.
 
