@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.5
+# Feuer Rally · 0.17.6
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.5) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.6) · [Validation](QUALITY.md)
+
+Mistral 16 gains a reshaped engine cover, recessed upper and lower air feeds and a roof-edge wing. See the [mid-engine hatch study](MISTRAL-16.md).
 
 Vector GT now has a taller cabin, recessed quarter intakes, folded splitter and a reworked twin-plane wing. See the [rally coupe study](VECTOR-GT.md).
 
