@@ -340,3 +340,24 @@ test("upper grille has an open reveal and recessed backing on both sides",()=>{
    assert.ok(reveal>.019 && reveal<.05,JSON.stringify({carId,side,reveal}))
  }
 })
+
+test("Driver navigation glass clears the dash and sits against the raked backing", async()=>{
+  const {routeScreen}=await import('./navigator.js')
+  const {chassis,mounts}=vehicle()
+  const doc=globalThis.document
+  try{
+    globalThis.document={createElement:()=>({getContext:()=>({})})}
+    routeScreen(chassis)
+  }finally{globalThis.document=doc}
+  const lcd=chassis.getObjectByName('Navigator')
+  const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  chassis.userData.cutaway(1)
+  chassis.updateMatrixWorld(true)
+  for(const x of [-.061,0,.061])for(const y of [-.061,0,.061]){
+    const eye=mounts[1].position
+    const target=lcd.localToWorld(new T.Vector3(x,y,0))
+    const ray=new T.Raycaster(eye,target.clone().sub(eye).normalize())
+    const gap=ray.intersectObject(shell,false)[0]?.distance-eye.distanceTo(target)
+    assert.ok(gap>.001 && gap<.005,JSON.stringify({carId,x,y,gap}))
+  }
+})
