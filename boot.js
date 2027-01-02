@@ -13,9 +13,9 @@ async function boot(){
     const canonical=new URLSearchParams({stage:'falke',benchmark:'1',return:query.get('return')||''})
     if(location.search!=='?'+canonical)return location.replace('?'+canonical)
   }
-  const {ready}=await import('./rigid.js')
-  await ready
-  if(new URLSearchParams(location.search).has('benchmark'))await import('./benchmark.js')
+  const {initial}=await import('rally:session')
+  await initial.ready
+  if(new URLSearchParams(location.search).has('benchmark'))await initial.benchmark()
   else await import('./app.js')
 }
 boot().catch(()=>{

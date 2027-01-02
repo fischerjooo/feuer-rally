@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.0
+# Feuer Rally · 0.17.1
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.0) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.1) · [Validation](QUALITY.md)
+
+Car, stage and weather previews now switch in place. You can keep browsing while the previous scene stays visible. Press Start during preparation to launch the selected pairing when ready. Changing the selection cancels that start.
 
 Each car now has its own body sections defining the bonnet, beltline and shoulders. The wheel openings and inner liners fit below them. The suspension, tyre travel, camera mounts and handling are unchanged.
 

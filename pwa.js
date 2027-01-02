@@ -211,7 +211,7 @@ try {
   await p.locator("#stage").tap();
   await p.waitForURL(/stage=falke/);
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("FALKENGRAT"));
-  await p.locator("#stage").tap();
+  await p.getByRole("button",{name:"Kesselpass",exact:true}).tap();
   await p.waitForURL(/stage=kesselpass/);
   await p.waitForFunction(()=>document.querySelector("#info").innerText.includes("KESSELPASS"));
   assert.match(await p.locator("#info").innerText(), /KESSELPASS/);

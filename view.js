@@ -52,8 +52,8 @@ import {
   sin,
   abs,
 } from "./stage.js";
-export function scene(canvas,showroom=false) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: false });
+export function scene(canvas,showroom=false,shared={}) {
+  const renderer = shared.renderer ??= new T.WebGLRenderer({ canvas, antialias: false });
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(63, 1, 0.05, 1500);
   const growth=new URLSearchParams(location.search).has("canopy")?canopy:legacyGrowth
@@ -64,7 +64,7 @@ export function scene(canvas,showroom=false) {
     saved=JSON.parse(localStorage.getItem('feuerAutoV1'))
     if(saved?.profile===profileId&&Date.now()-saved.time<604800000)autoSeed=saved.level
   }catch{}
-  const {small:lean,observe,idle,capacity,verified}=graphics({preset:requested,seed:autoSeed,coarse:matchMedia("(pointer: coarse)").matches,
+  const {small:lean,observe,idle,capacity,verified}=shared.auto ??= graphics({preset:requested,seed:autoSeed,coarse:matchMedia("(pointer: coarse)").matches,
     cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory,dpr:devicePixelRatio})
   const mobile=requested==="mobile"
   const quality=lean?"low":requested==="detail"?"detail":"balanced"
@@ -72,8 +72,6 @@ export function scene(canvas,showroom=false) {
   // The browser retains the last presented canvas until it is redrawn or resized.
   let stationary = null;
   const invalidate = () => { stationary = null; observe(0); };
-  canvas.addEventListener("webglcontextrestored", invalidate);
-  document.addEventListener("visibilitychange", invalidate);
   function resize() {
     const key=profile()
     if(key!==profileId){autoSeed=undefined;profileId=key}
@@ -86,7 +84,7 @@ export function scene(canvas,showroom=false) {
     cam.updateProjectionMatrix();
   }
   resize();
-  addEventListener("resize", resize);
+
   const cloud=falke&&(rain||new URLSearchParams(location.search).get("sky")==="overcast")
   const saturation=falke&&rain?road.map(p=>Math.min(1,water(p,p.s,p.width+3,true).film/.92)):null
   world.fog = falke ? valley(cloud,lean) : new T.FogExp2(
@@ -179,17 +177,21 @@ export function scene(canvas,showroom=false) {
       else g.setDrawRange(b[i].start,Math.min(end,b[j].limit)-b[i].start)
     }
   }
+  // Shader closures and inactive LODs are not visible to scene traversal.
+  const resources=new Set([world.background])
   const baked=mobile&&mobile39(staticMat.map,world.fog)
   const fractured=falke && new URLSearchParams(location.search).has("fracture")
   if(falke){
     const tile=limestone(ink)
+    resources.add(tile)
     if(lean)packBeds(staticMat,baked,tile)
     else bedrock(staticMat,tile)
   }
-  const relief=lean&&!mobile&&requested!=="low"?adaptiveRelief(staticMat,falke&&rain):null
+  const relief=lean&&!mobile&&requested!=="low"?adaptiveRelief(staticMat,falke&&rain,resources):null
   const roadDetail=falke&&!lean
   if(roadDetail){
     const lanes=surfaceTile()
+    resources.add(lanes)
     pavement(staticMat,lanes)
   }
   const forest=(!pack&&!sierra&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position,falke?0:lake?3:4):null
@@ -1168,5 +1170,27 @@ export function scene(canvas,showroom=false) {
     collectFilm(car.userData.roadFilm,r.wheels,dt)
   }
   draw.backing=()=>rig.backing
+  canvas.addEventListener("webglcontextrestored", invalidate);
+  document.addEventListener("visibilitychange", invalidate);
+  addEventListener("resize", resize);
+  draw.dispose=()=>{
+    canvas.removeEventListener("webglcontextrestored", invalidate)
+    document.removeEventListener("visibilitychange", invalidate)
+    removeEventListener("resize", resize)
+    car.userData.range(0);resources.add(tyres.geometry)
+    car.userData.range(Infinity);resources.add(tyres.geometry)
+    world.traverse(node=>{
+      if(node.isInstancedMesh)resources.add(node)
+      if(node.geometry)resources.add(node.geometry)
+      for(const mat of [node.material].flat()){
+        if(!mat||resources.has(mat))continue
+        resources.add(mat)
+        for(const v of Object.values(mat))if(v?.isTexture)resources.add(v)
+        for(const u of Object.values(mat.uniforms||{}))if(u.value?.isTexture)resources.add(u.value)
+      }
+    })
+    for(const item of resources)item?.dispose?.()
+    world.clear()
+  }
   return draw
 }

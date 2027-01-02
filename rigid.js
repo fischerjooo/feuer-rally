@@ -53,8 +53,21 @@ function pos(q, d) {
     -q.y + d * sin(q.a),
   );
 }
-function build(hz, edges, aligned,finite) {
-  let events, world, body, shape, floor;
+// Yield between rows and WASM operations only in preview preparation.
+export async function prepareWorld(signal, frame) {
+  const steps=build(120,true,true,true)
+  try {
+    while(true){
+      signal.throwIfAborted()
+      const step=steps.next()
+      if(step.done)return step.value
+      await frame()
+    }
+  }finally{ steps.return() }
+}
+function* build(hz, edges, aligned,finite) {
+  let events, world, body, shape, floor,complete=false
+  try {
   events = new R.EventQueue(true);
   world = new R.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = 1 / hz;
@@ -66,6 +79,7 @@ function build(hz, edges, aligned,finite) {
     ...Array.from({ length: 25 }, (_, i) => ({ ...road[0], y: i - 25 })),
     ...road,
   ]) {
+    if(p.s>0&&p.s%512===0)yield
     const w = p.width;
     if(falke){
       if(p===road[p.s]&&p.s%2)continue
@@ -88,6 +102,7 @@ function build(hz, edges, aligned,finite) {
       if (i >= 4) faces.push(i - 4, i - 3, i, i, i - 3, i + 1);
     }
   }
+  yield
   if(finite)boundaries(pos,vs,fs,rail,faces,edges)
   function mesh(v, f) {
     return world.createCollider(
@@ -101,7 +116,9 @@ function build(hz, edges, aligned,finite) {
     );
   }
   world.createCollider(D.cuboid(10, 2, 0.5).setTranslation(0, road[0].h, 5));
+  yield
   floor = mesh(vs, fs);
+  yield
   mesh(rail, faces);
   for (const rock of rocks) {
     let x = pos(point(rock.s), rock.d);
@@ -114,6 +131,7 @@ function build(hz, edges, aligned,finite) {
   }
   // Populate the spatial index before suspension rays or the reset snapshot.
   // Only static colliders exist here, so no vehicle time elapses.
+  yield
   world.step();
   body = world.createRigidBody(
     R.RigidBodyDesc.dynamic()
@@ -128,7 +146,15 @@ function build(hz, edges, aligned,finite) {
       .setRestitution(0.08),
     body,
   );
+  complete=true
   return { events, world, body, shape, floor };
+  }finally{if(!complete){events?.free();world?.free()}}
+}
+function buildNow(...args){
+  const steps=build(...args)
+  let step
+  do step=steps.next();while(!step.done)
+  return step.value
 }
 export class Rigid {
   constructor({
@@ -143,7 +169,7 @@ export class Rigid {
     edges = false,aligned=false,finite=false,crush=false,
     floorImpacts = true,
     thermal=false,substeps = 1,
-  } = {}, previous = null) {
+  } = {}, previous = null, prepared = null) {
     this.crush=crush;this.contactPatch = contactPatch;
     this.bias = bias;
     this.relax = relax;
@@ -157,7 +183,7 @@ export class Rigid {
     this.substeps = substeps;
     this.config = Object.freeze({thermal,bodyFrame,sequential,contactPatch,bias,relax,discs,lsd,power,steering,rig,micro,soil,brushModel,freeFlight,edges,aligned,finite,crush,floorImpacts,substeps});
     if (previous && Object.keys(this.config).some(k => previous.config[k] !== this.config[k])) throw Error("Incompatible restart");
-    this.sim = previous ? previous.restoreWorld() : build(120 * substeps, edges, aligned,finite);
+    this.sim = previous ? previous.restoreWorld() : prepared ?? buildNow(120 * substeps, edges, aligned,finite);
     this.autoRecoveries = 0;
     this.time = this.impacts = this.penalty = 0;
     this.times = [];

@@ -1,33 +1,22 @@
 import {garage} from './garage.js'
-import {carId,model} from './catalogue.js'
-import {DriverLook} from "./camera.js"
+import {previews} from './preview.js'
+import {initial,open} from 'rally:session'
+let {carId,model,requestGear,falke,lake,sierra,point,finish,rearPacks,createCar,primeContacts,
+  rain,minutes,detent,wake,recover,silence,ignition,sample,flush,toggle,isMuted}=initial
+const {DriverLook}=initial
+const shared={}
+const $=s=>document.querySelector(s)
+let draw=initial.scene($("canvas"),true,shared)
 import {escapeHint} from './escape66.js'
-import {requestGear} from './sequential.js'
+import {share} from './brake.js'
 import {budget} from './clock.js'
 import {bestTime,finishTime} from './records.js'
 import { version } from "./package.json";
 import { updates } from "./update.js";
 import { poll, resetPad, forgetPad } from "./pad.js";
-import { detent, wake, recover, silence, ignition, sample, flush, toggle, isMuted } from "./engine.js";
-import {
-  falke,
-  lake,
-  sierra,
-  point,
-  finish,
-} from "./stage.js";
-import { scene } from "./view.js";
-import {rearPacks} from "./diff.js";
-import {share} from "./brake.js";
-import {createCar} from "./car.js";
-import { primeContacts } from "./rigid.js";
-const $ = (s) => document.querySelector(s),
-  draw = scene($("canvas"),true);
-import {rain,minutes} from './weather.js'
-
 let absOption=location.hash==="#return-abs", graphicsLost=false;
 if(absOption)history.replaceState(null,"",location.href.split("#")[0]);
-// Course, collider order and weather are fixed for the lifetime of this page.
+// Each committed selection owns a single immutable course and collision world.
 let menuRun, r;
 function prepareReset(run) {
   if (run.power) run.initialWorld ??= run.sim.world.takeSnapshot();
@@ -56,7 +45,7 @@ let keys = {},
   message = "",
   ttl = 0,
   best = 0;
-let updating = false;
+let updating = false, pendingStart=false, failed=false;
 const refreshUpdate = updates(() => graphicsLost, (busy) => {
   updating = busy;
   // Stop immediately without advancing a partial run over the finish line.
@@ -105,10 +94,10 @@ const stages = [
   ],
 ];
 stages.push(["falke","Falkengrat","AUSTRIA","falke14","Valley asphalt → Quarry gravel → Summit → Descent"])
-const index = falke ? 3 : sierra ? 2 : lake ? 1 : 0;
-const [, title, country, keyName, surface] = stages[index];
-const record = "fr-rigid-v1-" + (carId==="awd"?"":carId+"-") + keyName + (falke&&rain?'_wet_'+minutes:'');
-const name = title.toUpperCase();
+let index = falke ? 3 : sierra ? 2 : lake ? 1 : 0;
+let [, title, country, keyName, surface] = stages[index];
+let record = "fr-rigid-v1-" + (carId==="awd"?"":carId+"-") + keyName + (falke&&rain?'_wet_'+minutes:'');
+let name = title.toUpperCase();
 document.title = "Feuer Rally • " + title;
 $("#brand").textContent = "SS 0" + (index + 1) + " / 04 · EXPERIMENTAL · " + country + (falke&&rain?' · WET':'');
 const stage = $("#stage");
@@ -117,9 +106,11 @@ let armed, previousBest, saved;
 function showStages() {
   choices.forEach((button, i) => {
     const [route, other] = stages[(index + i + 1) % stages.length];
+    button.removeAttribute("aria-pressed")
     button.textContent = (armed === button ? "Quit → " : "→ ") + other;
     button.onclick = () => {
       if (mode === "play") return;
+      if(mode==="ready")return selectStage((index+i+1)%4)
       if (mode === "paused" && armed !== button) {
         armed = button;
         showStages();
@@ -216,7 +207,7 @@ function controller() {
     if(a>=12&&a<=15){if(!screens.arrow(a))moveMenu(a===12||a===14?-1:1)}
     else if(a===1)screens.back()
     else if(a===9)$("#start").click()
-    else if(a===3)stage.click()
+    else if(a===3)selectStage((detail.index+1)%4)
     else if(a===2&&screens.page==="setup")$("#gear").click()
     else if(a===0&&document.activeElement===padChoice)padChoice.click()
     return
@@ -303,7 +294,7 @@ function menu() {
   $("#home").hidden=mode==="ready"
   $("#benchmark").hidden=mode!=="ready"
   $("#rearDiff").hidden=$("#balance").hidden=mode==="paused"
-  if($("#weather"))$("#weather").hidden=mode==="paused"
+  $("#weather").hidden=!falke||mode==="paused"
   refreshUpdate();
   armed = false;
   showStages();
@@ -332,7 +323,14 @@ function menu() {
   }else $("#start").focus()
 }
 function start(fresh) {
-  if (graphicsLost || $("#start").disabled) return;
+  if (graphicsLost || updating || $("#start").disabled) return;
+  if(mode==="ready"&&(swaps.busy||failed)){
+    if(failed)swaps.select(desired)
+    pendingStart=true
+    detail.status='Starting…'
+    screens.refresh()
+    return
+  }
   try {
     ignition();
   } catch {}
@@ -351,6 +349,7 @@ function start(fresh) {
     count = 360;
     ttl = 0;
   }
+  endFade()
   mode = "play";
   refreshUpdate();
   last = rendered = performance.now();
@@ -423,12 +422,12 @@ for(const button of document.querySelectorAll("#paddles button")){
   button.onclick=e=>{if(e.detail===0)engage(e)}
 }
 window.onblur = pause;
-window.addEventListener('pointerdown',wake)
-window.addEventListener('keydown',wake)
+window.addEventListener('pointerdown',()=>wake())
+window.addEventListener('keydown',()=>wake())
 document.onvisibilitychange = (event) => {
   draw.idle()
-  if (document.hidden) pause(event);
-  else controller();
+  if (document.hidden){cancelStart();pause(event)}
+  else {if(mode==="ready")screens.refresh();controller()}
 };
 const mute=$("#mute")
 function audioLabel(){
@@ -465,7 +464,7 @@ window.onkeydown = (e) => {
     }
   }
   if (mode !== "play" && e.code === "KeyT" && !e.repeat)
-    choices[+e.shiftKey].click();
+    mode==="ready"?selectStage((detail.index+1+Number(e.shiftKey))%4):choices[+e.shiftKey].click();
   if(mode==="paused"&&e.code==="Escape"&&!e.repeat)return start(false)
   if (mode !== "play") return;
   if (e.code === "Tab" || e.code === "Enter") return;
@@ -624,6 +623,7 @@ function loop(timestamp){
   requestAnimationFrame(loop)
   pump()
   if(mode==="ready"&&!leaving&&!updating&&!graphicsLost&&!document.hidden){
+    if(swaps.busy){previewLast=undefined;return}
     if(idles++<32){draw.idle(timestamp);return}
     const dt=previewLast===undefined?0:(timestamp-previewLast)/1000
     previewLast=timestamp
@@ -636,12 +636,14 @@ function loop(timestamp){
   render(Math.min(.5,(now-rendered)/1000),timestamp)
   rendered=now
 }
-if(falke){
+{
  const weather=document.createElement('button')
+ weather.hidden=!falke
  weather.id="weather"
  weather.textContent=rain?"Wet ⇄":"Dry ⇄"
  $('#gear').after(weather)
  weather.onclick=()=>{
+   if(mode==='ready')return choose({...desired,wet:!desired.wet,drying:0})
    if(mode!=='play'&&mode!=='paused'){
      const url=new URL(location.href)
      url.searchParams.delete('drying')
@@ -694,6 +696,7 @@ if(r.discs){const button=document.createElement("button");button.id="abs";$("#ge
 $("canvas").addEventListener("webglcontextlost", event=>{
   event.preventDefault()
   graphicsLost=true
+  if(swaps.busy)rollback()
   pause(event)
   clear()
   pad={}
@@ -720,35 +723,171 @@ function refreshBackdrop(){
   else render(0)
 }
 addEventListener("resize",()=>{if(!graphicsLost&&mode!=="play")refreshBackdrop()});
-function selectCar(id){
- if(mode!=="ready"||id===carId)return
- const url=new URL(location.href)
- try{localStorage.feuerCar=id}catch{}
- url.searchParams.set('car',id)
- url.hash=absOption?"cars-abs":"cars"
- location.replace(url)
+let active={id:carId,index,wet:rain,drying:minutes}
+let desired=active
+function cancelStart(){
+ if(!pendingStart)return
+ pendingStart=false
+ detail.status="Start when ready…"
 }
-const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true});button.scrollIntoView({block:"nearest"})},
- {selectCar,stages,index,title:title+(rain?" · Wet":""),country,surface,best:best?"   ·   Best "+time(best):"",distance:(finish/1000).toFixed(2)+" km"})
+const detail={cancelStart,models:initial.models,carId,model,mass:initial.mass,spec:initial.spec,stages,index,
+  title:title+(rain?" · Wet":""),distance:(finish/1000).toFixed(2)+" km",
+  best:best?"   ·   Best "+time(best):"",selectCar,selectStage}
+const screens=garage($("#menu"),button=>{padChoice=button;button.focus({preventScroll:true});button.scrollIntoView({block:"nearest"})},detail)
+function selectCar(id){
+ if(mode==="ready"&&id!==desired.id)choose({...desired,id})
+}
+function selectStage(i){
+ if(mode==="ready"&&i!==desired.index)choose({...desired,index:i,wet:false,drying:0})
+}
+function selectionURL(choice){
+ const url=new URL(location.href)
+ url.searchParams.set("car",choice.id)
+ url.searchParams.set("stage",stages[choice.index][0])
+ if(choice.wet)url.searchParams.set("weather","wet")
+ else url.searchParams.delete("weather")
+ if(!choice.drying)url.searchParams.delete("drying")
+ return url
+}
+function describe(choice,status){
+ const wet=choice.index===3&&choice.wet
+ Object.assign(detail,{index:choice.index,carId:choice.id,model:detail.models[choice.id],
+  title:stages[choice.index][1]+(wet?" · Wet":""),status})
+ $("#weather").hidden=choice.index!==3
+ $("#weather").textContent=wet?"Wet ⇄":"Dry ⇄"
+ screens.refresh()
+}
+function rollback(){
+ swaps.cancel()
+ pendingStart=failed=false
+ desired=active
+ describe(active,"")
+}
+function choose(choice){
+ pendingStart=false
+ desired=choice
+ if(selectionURL(active).href===selectionURL(choice).href)return rollback()
+ swaps.select(choice)
+}
+let fade
+function endFade(){
+ fade?.remove()
+ fade=null
+}
+function capture(){
+ endFade()
+ if(reducedLook.matches)return
+ const canvas=$("canvas")
+ const still=canvas.cloneNode(false)
+ still.setAttribute("aria-hidden","true")
+ still.style.pointerEvents="none"
+ const ctx=still.getContext("2d")
+ if(!ctx)return
+ // WebGL's default drawing buffer is valid only in the drawing task.
+ refreshBackdrop()
+ ctx.drawImage(canvas,0,0)
+ canvas.after(still)
+ fade=still
+}
+function yieldTask(){
+ return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+}
+const swaps=previews({
+ async prepare(choice,signal){
+   const url=selectionURL(choice)
+   const env=open(url)
+   let run,paint
+   const dispose=()=>{paint?.dispose();run?.dispose()}
+   try{
+     await env.ready
+     signal.throwIfAborted()
+     const world=await env.prepareWorld(signal,yieldTask)
+     try{run=env.createCar(absOption,world)}
+     catch(error){world.events.free();world.world.free();throw error}
+     await yieldTask()
+     signal.throwIfAborted()
+     paint=env.scene($("canvas"),true,shared)
+     await new Promise(requestAnimationFrame)
+     signal.throwIfAborted()
+     return {env,url,run,paint,dispose}
+   }catch(error){dispose();throw error}
+ },
+ commit({env,url,run,paint},choice,adopt){
+   if(graphicsLost||updating||leaving||mode!=="ready")throw Error("Preview interrupted")
+   capture()
+   run.absEnabled=absOption
+   paint(run,0,0,false,false,undefined,look,orbit)
+   history.replaceState(null,"",url)
+   adopt()
+   const old=draw,prior=r
+   ;({carId,model,requestGear,falke,lake,sierra,point,finish,rearPacks,createCar,primeContacts,
+     rain,minutes,detent,wake,recover,silence,ignition,sample,flush,toggle,isMuted}=env)
+   draw=paint
+   r=run
+   active=choice
+   index=choice.index
+   ;[,title,country,keyName,surface]=stages[index]
+   name=title.toUpperCase()
+   record="fr-rigid-v1-"+(carId==="awd"?"":carId+"-")+keyName+(falke&&rain?"_wet_"+minutes:"")
+   best=0
+   try{
+     localStorage.feuerStage=stages[index][0]
+     localStorage.feuerCar=carId
+     best=bestTime(localStorage,record)
+   }catch{}
+   Object.assign(detail,{spec:env.spec,mass:env.mass,distance:(finish/1000).toFixed(2)+" km",best:best?"   ·   Best "+time(best):""})
+   document.title="Feuer Rally • "+title
+   $("#brand").textContent="SS 0"+(index+1)+" / 04 · EXPERIMENTAL · "+country+(falke&&rain?" · WET":"")
+   menuInfo()
+   audioLabel()
+   previewLast=undefined
+   warm(run)
+   prior.dispose()
+   old.dispose()
+   if(fade){
+     const still=fade
+     try{
+       still.animate([{opacity:1},{opacity:0}],{duration:180}).onfinish=()=>{if(fade===still)endFade()}
+     }catch{endFade()}
+   }
+ },
+ signalState(state,choice,error){
+   failed=state==="error"
+   if(failed){
+     console.warn("Preview unavailable",error)
+     endFade()
+     refreshBackdrop()
+     pendingStart=false
+   }
+   describe(choice,failed?"Preview failed · Retry":state==="loading"?"Start when ready…":"")
+   if(state==="ready"&&pendingStart){
+     pendingStart=false
+     if(!document.hidden&&!updating)start(true)
+   }
+ }
+})
 menu();
 refreshBackdrop();
-if (r.power) {
-  menuRun = r;
+function warm(run){
+  if(!run.power)return
+  menuRun = run;
   requestAnimationFrame(() => setTimeout(() => {
-    if (!menuRun) return;
+    if (menuRun!==run||swaps.busy) return;
     prepareReset(menuRun);
     if (!new URLSearchParams(location.search).has("prime")) return;
     // Yield after serialization. Starting immediately skips optional preparation.
     requestAnimationFrame(() => setTimeout(() => {
-      if (!menuRun || document.hidden) return;
+      if (menuRun!==run || document.hidden) return;
       try { primeContacts(); } catch (error) { console.warn("Contact warm-up skipped", error); }
     }, 0));
   }, 0));
 }
+warm(r)
 requestAnimationFrame(loop);
 
 $("#benchmark").onclick=()=>{
  if(updating||mode!=="ready")return
+ if(swaps.busy)rollback()
  const url=new URL(location.href)
  leaving=true
  url.search=new URLSearchParams({stage:'falke',benchmark:'1',return:location.search})

@@ -1,7 +1,7 @@
 // Exercise menu/countdown wiring in the browser with controlled callback
 // timestamps. Only the test bundle exposes the observer and frame loop.
 import {chromium} from 'playwright'
-import {build} from 'esbuild'
+import {build} from './bundle.mjs'
 import {readFileSync as read} from 'node:fs'
 import assert from 'node:assert/strict'
 const bundle=await build({entryPoints:['boot.js'],bundle:true,write:false,minify:true,

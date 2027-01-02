@@ -1,7 +1,7 @@
 // Drive real DOM controls and the production simulation with a deterministic
 // tick clock so two requests can reliably land inside the 100 ms clutch cut.
 import {chromium} from 'playwright'
-import {build} from 'esbuild'
+import {build} from './bundle.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})

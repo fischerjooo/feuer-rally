@@ -34,8 +34,9 @@ function texture(source,out){
   return tile
 }
 
-export function adaptiveRelief(material,wet){
+export function adaptiveRelief(material,wet,resources){
   const original=material.map
+  resources?.add(original)
   let raised,mid,job,half
   let target=original,remaining=0
   return level=>{
@@ -48,6 +49,7 @@ export function adaptiveRelief(material,wet){
       if(next.done){
         raised=next.value
         mid=texture(original,half)
+        resources?.add(raised);resources?.add(mid)
         job=half=null
       }
     }
