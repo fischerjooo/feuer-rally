@@ -116,3 +116,41 @@ test('Kesselpass fill stays outside wheel support and never folds at the return 
    }
  }
 })
+
+test('bank daylight agrees across diagonals and separately prepared terrain chunks',async()=>{
+ const T=await import('three')
+ const {bankLighting,bake39}=await import('./mobile39.js')
+ const {bank}=await import('./verge.js')
+ const sun=new T.DirectionalLight(0xffdda9,2.68)
+ sun.position.set(-80,70,-45)
+ const sky=new T.HemisphereLight(0xddeaff,0x987864,1.67)
+ const row=(t,side)=>bank(t,side).map(([d,h])=>{
+   const p=road[t]
+   return new T.Vector3(p.x+side*d*Math.cos(p.a),p.h+h+side*d*p.bank,-p.y+side*d*Math.sin(p.a))
+ })
+ const seen=new Map()
+ let shared=0
+ for(let t=798;t<=1040;t+=2){
+   const shade=bankLighting(sun,sky,row,road.length-1)
+   for(const side of [-1,1])for(let k=3;k<=5;k++){
+     const a=row(t,side),b=row(t+2,side)
+     const points=[a[k-1],a[k],b[k-1],b[k-1],a[k],b[k]]
+     const pos=points.flatMap(p=>p.toArray()),rgb=Array(18).fill(.12)
+     shade(pos,rgb,t,side,k)
+     const g=new T.BufferGeometry()
+     g.setAttribute('position',new T.BufferAttribute(new Float64Array(pos),3))
+     g.setAttribute('color',new T.BufferAttribute(new Float64Array(rgb),3))
+     bake39(g,sun,sky)
+     points.forEach((p,i)=>{
+       const key=p.toArray().join(','),lit=new T.Vector3().fromBufferAttribute(g.attributes.color,i)
+       assert.ok(lit.length()>0 && lit.length()<1)
+       if(seen.has(key)){
+         shared++
+         assert.ok(seen.get(key).distanceTo(lit)<1e-8)
+       }
+       seen.set(key,lit)
+     })
+   }
+ }
+ assert.equal(shared,122*2*18-123*2*4)
+})
