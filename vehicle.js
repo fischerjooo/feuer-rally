@@ -445,7 +445,11 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
           [.969,1.987,0x383e42],[1.039,1.974,white],[glassBase,tail,black]]){
         const next=[p(.727,y,z),p(0,y,z+.038)]
         quad(...last,next[1],next[0],tone)
-        if(y!==glassBase)tri(last[0],next[0],D,white)
+        // Close each course against its own straight hatch rail. A fan
+        // to the upper corner overlaps where the extractor turns back.
+        const rail=q=>p(.727,q[1],tail)
+        if(last[0]!==base)tri(last[0],next[0],rail(last[0]),white)
+        if(y!==glassBase)tri(rail(last[0]),next[0],rail(next[0]),white)
         last=next
       }
       // The leading edge runs beside the B pillar. A bevel and a
