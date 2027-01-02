@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.10
+# Feuer Rally · 0.17.11
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.10) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.11) · [Validation](QUALITY.md)
+
+Overturned or high-centred cars return to a supported road position after three seconds. Sustained drive against an obstruction also starts recovery. Release the pedal or reverse to cancel a blocked drive attempt. Recovery costs five seconds and keeps damage. The surveyed world edge still returns the car immediately. Falkengrat has shallower drainage channels to reduce chassis grounding.
 
 Touch steering now releases even when the finger lifts outside the button or the browser loses pointer capture. Run `node touch.mjs` after building to check simultaneous steering and throttle, interruptions and steering return. For the WebKit event simulation, install Playwright WebKit and run `WEBKIT=1 node touch.mjs`.
 
@@ -113,4 +115,4 @@ The physics coefficients are approximations. Graphics adjust automatically towar
 
 ### Open verges
 
-Open stretches let you drive across the shoulder and onto the surveyed banks. Guardrails protect exposed bends, drops and bridge approaches. The distant hills are scenery. Beyond 13 m from the route centre or after a fall more than 9 m below road height, the car returns to the last safe road position with a five-second penalty. The same applies if you keep accelerating while immobilised off the shoulder for four seconds. Release the accelerator or brake to cancel that timer. Pause → Recover remains available. Finish within the road or shoulder.
+Open stretches let you drive across the shoulder and onto the surveyed banks. Guardrails protect exposed bends, drops and bridge approaches. The distant hills are scenery. Beyond 13 m from the route centre or after a fall more than 9 m below road height, the car returns to the last safe road position with a five-second penalty. A settled rollover, unsupported wheels on a stranded chassis or a blocked drive attempt triggers recovery after three seconds. Release the drive input or change direction to cancel a blocked attempt. Pause → Recover remains available. Finish within the road or shoulder.

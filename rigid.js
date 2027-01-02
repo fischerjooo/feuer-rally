@@ -204,11 +204,16 @@ export class Rigid {
     this.sim.events.free();
     this.sim.world.free();
   }
-  recover() {
-    const station=abs(this.d)>point(this.s).width+2?min(this.safeStation,this.s):this.s
-    const pose=placement(this.sim,this.wheels,station)
+  recover(automatic=false) {
+    const station=automatic||abs(this.d)>point(this.s).width+2?min(this.safeStation,this.s):this.s
+    let pose=placement(this.sim,this.wheels,station)
+    if(!pose&&automatic)pose=placement(this.sim,this.wheels,max(0,station-7))
     if(!pose)return false
+    // Repositioning ends the contact episode, not the damage it caused.
+    const {damage,dent,crash}=this
     this.reset(pose.station)
+    crash?.live.clear()
+    Object.assign(this,{damage,dent,crash})
     this.penalty+=5
     const {body}=this.sim
     body.setTranslation(pose.x,true)
@@ -258,7 +263,7 @@ export class Rigid {
       gear: 1,
       brakeTime: 0,
       pedalTime: 0,
-      stuck: 0,
+      stuck: 0, trap: null, retry: 0,
       wheels: [-1, 1].flatMap((side) =>
         [1.16, -rearAxle].map((forward) => ({
           tread:this.config.thermal?(old?.find(w=>w.forward===forward&&w.side===side*.8)?.tread??tread()):null,
@@ -646,22 +651,43 @@ export class Rigid {
     const p = point(this.s);
     this.d = (this.x - p.x) * cos(p.a) - (this.y - p.y) * sin(p.a);
     this.returned=max(0,this.returned-dt)
-    if(abs(this.d)<p.width-1&&this.wheels.every(w=>w.hit))this.safeStation=this.s
-    // Keep the chassis within the surveyed floor, including a wheelbase
-    // margin. Off-course distance cannot advance the recovery station.
     const outside=abs(this.d)>p.width+2
-    // Only treat sustained failed attempts to drive out as immobilisation.
-    // A stop, held brake or rocking manoeuvre cancels the timer.
-    this.stuck=outside&&gas>.55&&!brake&&!slide&&v.x*v.x+v.y*v.y+v.z*v.z<.16
-      ? this.stuck+dt : 0
-    if (x.y < p.h - 9 || abs(this.d) > 13 || this.stuck>=4) {
-      this.autoRecoveries++;
-      this.s=min(this.s,this.safeStation)
-      if(!this.recover())this.reset()
-      this.returned=2
-      return;
+    const tipped=cos(rot.x)*cos(rot.z)<.4
+    if(!tipped&&abs(this.d)<p.width-1&&this.wheels.every(w=>w.hit))this.safeStation=this.s
+    // A grounded shell with no tyre support cannot drive away. In other
+    // upright cases require sustained drive intent and negligible progress.
+    const slow=v.x*v.x+v.y*v.y+v.z*v.z<.36
+    let stranded=false
+    if(!tipped&&slow&&this.wheels.every(w=>!w.hit)){
+      world.contactPairsWith(shape,other=>{
+        if(shape.contactCollider(other,.003))stranded=true
+      })
     }
-    if (!outside && this.s >= splits[this.times.length])
+    const demand=!slide&&slow?(reverse&&brake>.4&&!gas?-1:gas>.4&&!brake?1:0):0
+    const reason=tipped?(v.x*v.x+v.y*v.y+v.z*v.z<4?2:0):stranded?3:demand
+    if(!reason){
+      this.trap=null
+      this.stuck=0
+    }else{
+      const anchor=this.trap
+      if(!anchor||anchor.reason!==reason||(!tipped&&
+          (x.x-anchor.x)**2+(x.z-anchor.z)**2>.35**2)){
+        this.trap={reason,x:x.x,z:x.z}
+        this.stuck=0
+      }
+      this.stuck+=dt
+    }
+    // The floor boundary remains an immediate safety stop. Never spawn
+    // blind or charge a penalty if the placement query found no safe pose.
+    this.retry=max(0,this.retry-dt)
+    if (x.y < p.h - 9 || abs(this.d) > 13 || this.stuck>=3-1e-9) {
+      if(!this.retry&&this.recover(true)){
+        this.autoRecoveries++
+        this.returned=2
+      }else if(!this.retry)this.retry=.25
+      return
+    }
+    if (!tipped && !outside && this.s >= splits[this.times.length])
       this.times.push(this.time + this.penalty);
   }
 }

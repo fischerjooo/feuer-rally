@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 globalThis.location={search:'?stage=falke'}
 const {section}=await import('./geology.js'),{finish}=await import('./stage.js')
-test('every physical cross section matches the iteration 72 collision floor',()=>{
+test('physical cross sections pin the regraded drainage floor',()=>{
  const h=createHash('sha256')
  for(let i=0;i<=finish;i+=2)for(const s of [-1,1])h.update(JSON.stringify(section(i,s).slice(0,9)))
- assert.equal(h.digest('hex'),'35be86c7a49e6e01e98ee45cf0163b9506c0286cf07db1acdacf63a0797ae63e')
+ assert.equal(h.digest('hex'),'539698f844d50a665cc0027e18e881dea69a66a15688d82da33db8edc194110b')
 })
 test('streaming joins and apron profile remain continuous through backtracking',()=>{
  for(const s of [-1,1]){
