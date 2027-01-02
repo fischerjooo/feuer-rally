@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.9
+# Feuer Rally · 0.17.10
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.9) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.10) · [Validation](QUALITY.md)
+
+Touch steering now releases even when the finger lifts outside the button or the browser loses pointer capture. Run `node touch.mjs` after building to check simultaneous steering and throttle, interruptions and steering return. For the WebKit event simulation, install Playwright WebKit and run `WEBKIT=1 node touch.mjs`.
 
 Falkengrat trees now have varied branch spacing and shared vertex lighting. See the [forest replay comparison](FOREST.md).
 

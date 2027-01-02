@@ -168,12 +168,13 @@ function selectGear(delta){
   if(shift||r.motor.cut)return feedback("Shifting")
   shift=delta
 }
-const touches=new Map()
+const touches=new Map(), fingers=new Set()
 function clear() {
   look.clear()
   feedback()
   shift=0
   touches.clear()
+  fingers.clear()
   padChoice = undefined;
   resetPad();
   keys = {};
@@ -488,28 +489,69 @@ function held(code){
   for(const button of touches.values())if(button.dataset.key===code)return true
   return false
 }
+function dropPointer(id){
+  const button=touches.get(id)
+  if(!button)return
+  touches.delete(id)
+  fingers.delete(id)
+  for(const heldButton of touches.values())if(heldButton===button)return
+  button.classList.remove("down")
+}
 for(const button of document.querySelectorAll("[data-key]")){
   button.onpointerdown=e=>{
-    if(mode!=="play"||pad.connected)return
+    if(mode!=="play"||pad.connected||e.button!==0)return
     advance(e.timeStamp)
     if(mode!=="play")return
-    button.setPointerCapture(e.pointerId)
+    dropPointer(e.pointerId)
+    try{button.setPointerCapture(e.pointerId)}catch{} // Capture is optional.
     touches.set(e.pointerId,button)
+    if(e.pointerType==="touch")fingers.add(e.pointerId)
     button.classList.add("down")
   }
-  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
-    if(touches.get(e.pointerId)!==button)return
-    advance(e.timeStamp)
-    if(mode!=="play")return
-    touches.delete(e.pointerId)
-    if(![...touches.values()].includes(button))button.classList.remove("down")
+}
+// A release can be retargeted off the button when capture is unavailable.
+function endPointer(e){
+  if(!touches.has(e.pointerId))return
+  advance(e.timeStamp)
+  dropPointer(e.pointerId)
+}
+for(const type of ["pointerup","pointercancel","lostpointercapture"])
+  window.addEventListener(type,endPointer,true)
+
+// WebKit may end a touch without delivering the matching pointer release.
+// Touch identifiers and pointer IDs are unrelated. Touch targets stay fixed
+// during a drag, so release only controls with no remaining finger on them.
+function reconcileFingers(e){
+  if(!fingers.size)return
+  for(const id of fingers){
+    const button=touches.get(id)
+    let active=false
+    for(let i=0;i<e.touches.length;i++){
+      if(button.contains(e.touches[i].target)){active=true;break}
+    }
+    if(!active){
+      advance(e.timeStamp)
+      dropPointer(id)
+    }
   }
 }
+for(const type of ["touchstart","touchend","touchcancel"])
+  window.addEventListener(type,reconcileFingers,{capture:true,passive:true})
+function interruptPointers(e){
+  if(!touches.size)return
+  advance(e.timeStamp)
+  for(const id of touches.keys())dropPointer(id)
+}
+window.addEventListener("pagehide",pause)
+window.addEventListener("orientationchange",interruptPointers)
+screen.orientation?.addEventListener?.("change",interruptPointers)
+document.addEventListener("fullscreenchange",interruptPointers)
+document.addEventListener("webkitfullscreenchange",interruptPointers)
 const msg=$("#msg")
 let backing=false,blocked=false
 // Read-only race instrumentation for qualification without a second display.
 Object.defineProperty($("canvas"),"race",{get:()=>({
-  carId,mass:r.sim.body.mass(),span:r.wheels[0].forward-r.wheels[1].forward,
+  carId,steer:r.steer,mass:r.sim.body.mass(),span:r.wheels[0].forward-r.wheels[1].forward,
   elapsed:r.time+r.penalty+stalled,metres:Math.floor(r.s),
   gear:r.motor?.reverse?"R":String(r.gear),speed:Math.round(Math.abs(r.u)*3.6),inside
 })})

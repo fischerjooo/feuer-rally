@@ -199,6 +199,9 @@ try {
   await frames();
   assert.ok(await visible("#gas"));
   await p.evaluate(() => {
+    const steering=document.querySelector("[data-key=ArrowLeft]")
+    steering.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:82,pointerType:"touch",button:0}))
+    if(!steering.classList.contains("down"))throw Error("Expected held steering before takeover")
     sim.id = "Generic USB";
     sim.index = 2;
     sim.axes = [0, 0, 0, 0];
@@ -207,6 +210,7 @@ try {
   });
   await frames();
   assert.ok(!(await visible("#gas")));
+  assert.equal(await p.locator("[data-key].down").count(),0)
   await tap(3);
   assert.equal(await p.locator("#view").textContent(), "Driver");
   await tap(3);
