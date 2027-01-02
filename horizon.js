@@ -3,7 +3,7 @@ import * as T from 'three'
 // Warm high air stays above the valley. Terrain and crowns fade into the
 // shaded foothills at the streaming boundary, independently of the sky tint.
 export function valley(cloud,lean){
- const mist=new T.Color(cloud?0x788a96:0x948780)
+ const mist=new T.Color(cloud?0x687d8a:0x756f69)
  // Match optical depth at each chunk cutoff, retaining some distant contrast.
  const range=lean?200:265
  return new T.FogExp2(mist,(cloud?1.84:1.64)/range)
@@ -118,16 +118,16 @@ export function horizon(cloud){
     // Broken frost caps follow the high headwalls only.
     const frost=layer===0?unit((h-.296-.046*relief+.027*stone)*36):0
     color.lerp(snow,frost*(cloud?.62:.47+.51*face))
-    color.lerp(haze,unit(.25-.135*layer+.41*t))
+    color.lerp(haze,unit(.14-.09*layer+.55*t))
     if(layer===2){
      // A cooler forest band below exposed brows, broken by gullies
      // running obliquely across the slope. Fade into the original fog.
      const spur=sin(11*b+sin(6*b)+3*t)
      const shade=unit(.56-.22*relief+.19*cos(31*b)+.24*spur)
      const clearing=unit(.28+.5*face+.21*spur-.38*shade)
-     color.copy(forest).lerp(sun,(cloud?.045:.15)*clearing*face)
+     color.copy(forest).lerp(sun,(cloud?.08:.23)*clearing*face)
      color.lerp(dark,.48*shade)
-     color.lerp(mist,unit(.22+.57*t+.11*face+.09*spur))
+     color.lerp(mist,unit(.11+.68*t+.05*face+.08*spur))
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
@@ -149,6 +149,12 @@ export function horizon(cloud){
  return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(cloud),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
 }
 
+// Share a single scattering colour across the valley, road, tree
+// instances and the lower edge of the inner mountain belt.
+export function basinMist(lake,sierra){
+ return new T.Color(lake?0x966e77:sierra?0xc09069:0x8696a4)
+}
+
 // Two continuous belts replace the forty overlapping boulders behind
 // each short course. Bake exposure once and use the same relief mip chain.
 export function ranges(lake,sierra){
@@ -158,6 +164,8 @@ export function ranges(lake,sierra){
   sierra?[0xffddb2,0xc18473,0xbc7450,0x77606a]:
   [0xf7eddc,0x92a6c1,0x84929a,0x465568]
  const [light,air,sun,shade]=palette.map(v=>new T.Color(v))
+ const mist=basinMist(lake,sierra)
+ const understory=new T.Color(lake?0x1d393d:sierra?0x553833:0x233d3a)
  for(let layer=0;layer<2;layer++){
   const n=layer?88:112,r=layer?490:820,start=positions.length/3
   const amplitude=(lake?.09:sierra?.174:.31)*(layer?.54:1)
@@ -172,13 +180,20 @@ export function ranges(lake,sierra){
   for(let j=0;j<3;j++)for(let i=0;i<=n;i++){
    const a=(i%n)*2*PI/n,h=heights[i%n]
    const slope=(heights[(i+n-1)%n]-heights[(i+1)%n])*n/(4*PI)
-   const incidence=.5+.46*cos(a-.51)+.55*slope*sin(a-.51)
-   const t=Math.min(1,Math.max(0,incidence))
-   const color=layer?shade.clone().lerp(sun,.67*t):air.clone().lerp(light,.14+.74*t)
+   // The skyline faces inward. Resolve crest slope against the same sun
+   // azimuth as the road and let drainage twist the face below the crest.
+   const gully=sin(13*a+1.1*sin(6*a)+layer+j*.53)
+   const twist=slope*(j?.48:1)+.63*gully+.26*cos(33*a+j)
+   const exposure=(cos(a-.512)-twist*sin(a-.512)+.31)/Math.hypot(1.26,twist)
+   const t=Math.max(0,Math.min(1,1.28*exposure-.23))
+   const color=shade.clone().lerp(layer?sun:light,(layer?.72:lake?.74:.64)*t)
+   // Low sheltered spurs carry forest. High Sierra faces retain ochre.
+   if(layer)color.lerp(understory,.38+.24*gully-.11*t)
+   else color.lerp(air,.34+.09*gully)
    const angle=a+j*.037*sin(5*a+layer),radius=r*(1-.085*j)
    const y=j===0?h:j===1?.51*h-.052+.022*cos(17*a):-.85
    positions.push(radius*cos(angle),y*r,radius*sin(angle))
-   if(j)color.lerp(air,j===1?.39:.87)
+   if(j)color.lerp(layer?mist:air,j===1?.19:1)
    colors.push(color.r,color.g,color.b)
    uv.push(i/n*5, j===2?1:.48+.18*layer-y*1.35)
    if(i<n&&j){

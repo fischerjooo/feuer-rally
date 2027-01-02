@@ -75,7 +75,7 @@ export function valleyFloor(world,map){
    const stream=sin(x*.031+cos(z*.038))+.52*cos(z*.057+x*.036)
    const spur=cos(z*.021+x*.018+stream*.4)+.35*sin(x*.093-z*.053)
    const height=min(ceiling,h/(weight||1)-6+shoulder*((lake?7:23)*spur-6-10*Math.abs(stream)))
-   const color=green.clone().lerp(rock,min(1,.52-.23*spur+.16*stream))
+   const color=green.clone().lerp(rock,min(1,.49-.36*spur+.27*stream))
    return {height,color}
  }
  // Two fixed grids preserve the exact world lattice on reverse and jumps.
@@ -97,9 +97,18 @@ export function valleyFloor(world,map){
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
      const a=cx+i-half,b=cz+j-half,v=j*n+i
      const cell=next[v],{height,color}=cell
-     // Only the eastern edge lacks a neighbour. Never store its fallback
-     // as a permanent shade when a vertex comes back into the interior.
-     const light=i===n-1?.94:(cell.light??=max(.38,min(1.4,.94+.4*(next[v+1].height-height)/pitch)))
+     // Upward normal dotted with the stage sun (-80, elevation, -45).
+     // Never cache the edge fallback when a strip enters the grid.
+     let light=.86
+     if(i<n-1&&j<n-1){
+       if(cell.light===undefined){
+         const dx=(next[v+1].height-height)/pitch,dz=(next[v+n].height-height)/pitch
+         const elevation=lake?.6:sierra?.875:.675
+         const sun=(dx+.5625*dz+elevation)/Math.sqrt((1+dx*dx+dz*dz)*(1.31640625+elevation*elevation))
+         cell.light=.40+1.04*max(0,sun)
+       }
+       light=cell.light
+     }
      colors.setXYZ(v,color.r*light,color.g*light,color.b*light)
      uv.setXY(v,a*.37,b*.37)
      pos.setXYZ(v,a*pitch,height,b*pitch)
