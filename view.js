@@ -192,7 +192,7 @@ export function scene(canvas,showroom=false) {
     const lanes=surfaceTile()
     pavement(staticMat,lanes)
   }
-  const forest=(!pack&&falke&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position):null
+  const forest=(!pack&&!sierra&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position,falke?0:lake?3:4):null
   let strength=0
   const pass=!lake&&!falke&&!sierra
   const bankStone=new T.Color(0x695a41)
@@ -376,7 +376,7 @@ export function scene(canvas,showroom=false) {
         if(open && sin(i*.033+side)+.52*cos(i*.078)+.6*cos(i*.011-side)<-.42)continue;
         stands.set(i + side * 0.5, { d, h, base });
         const [x,Y,z]=at(p,d,base);
-        const field=forest&&habitat(i,side)
+        const field=forest&&falke&&habitat(i,side)
         const reach = (h * 0.76+base) / sun.position.y;
         const crown = {X:x,Y,Z:z,h,broad:field&&field.wet>.46&&field.exposure<.69,
           x: x - reach * sun.position.x,
@@ -645,6 +645,7 @@ export function scene(canvas,showroom=false) {
     const ground=forest?[[0,verts.length/3]]:null
     for (const side of [-1, 1]) {
       if(!falke){
+      const start=verts.length/3
       const apex = sierra && !p.gravel && side * p.bank < -0.029;
       if (p.gravel || q.gravel) {
         band(side * 0.42, side * 0.92, dirt, 0, 0, true);
@@ -672,6 +673,7 @@ export function scene(canvas,showroom=false) {
           [edge + 3, 0, sierra ? 0x887539 : 0x505732],
         ];
       });
+      if(ground)ground.push([start,verts.length/3])
       }
       const water = lake && i >= 764 && i < 1042;
       if (sierra) {
@@ -1099,10 +1101,10 @@ export function scene(canvas,showroom=false) {
       car.translateY(-0.64);
 
     }
-    if(falke){
-      let cover=ridge.shade([r.x,height+.72,-r.y],r.s)
+    if(falke||forest){
+      let cover=falke?ridge.shade([r.x,height+.72,-r.y],r.s):0
       if(strength){
-        const list=shade[Math.max(0,Math.min(road.length-1,Math.round(r.s/2)*2))]
+        const list=shade[Math.max(0,Math.min((road.length-1)&~1,Math.round(r.s/2)*2))]
         const ax=sin(r.a)*1.18,az=cos(r.a)*1.18
         const roof=forest(list,r.x,height+1.38,-r.y)
         const hood=forest(list,r.x+ax,height+.9,-r.y-az)
