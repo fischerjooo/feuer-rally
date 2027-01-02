@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.4
+# Feuer Rally · 0.17.5
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.4) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.5) · [Validation](QUALITY.md)
+
+Vector GT now has a taller cabin, recessed quarter intakes, folded splitter and a reworked twin-plane wing. See the [rally coupe study](VECTOR-GT.md).
 
 Rally AWD has a shorter roof, raked hatch, refitted spoiler and vented front bumper. Wheel positions, suspension, handling and records stay unchanged. See the [bodywork study](RALLY-AWD.md).
 

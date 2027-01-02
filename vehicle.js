@@ -115,7 +115,7 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
   const [roofEnd,tail,roof,glassBase,belt]={
     awd:     [1.545,1.954,1.433,.879,.901],
     compact: [1.54,1.954,1.493,1.065,.938],
-    coupe:   [1.095,1.645,1.308,1.098,.949],
+    coupe:   [1.045,1.645,1.398,1.098,.949],
     sedan:   [1.012,1.49,1.364,1.098,.911],
     cross:   [1.242,1.565,1.459,1.098,.977]
   }[carId]
@@ -242,6 +242,23 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
             }
             continue
           }
+          if(coupe && index===20 && l===1){
+            // Flared quarter feeds a tall, forward-facing cooler duct.
+            // Cut the pressing between the door and rear well, then return
+            // the four edges to an inset backing in the same body draw.
+            const skin=[lastRow[1],points[1],points[2],lastRow[2]]
+            const mouth=[[.847,.266,.645],[1.024,.266,.805],
+                         [1.046,.963,.803],[.917,.963,.638]]
+              .map(([x,y,z])=>[s*x,y,z])
+            const back=mouth.map(([x,y,z])=>[x-s*.074,y,z+.032])
+            for(let n=0;n<4;n++){
+              const j=(n+1)%4
+              quad(skin[n],skin[j],mouth[j],mouth[n],n===0?gold:white)
+              quad(mouth[n],mouth[j],back[j],back[n],n===0?alloy:0x292c31)
+            }
+            quad(...back,black)
+            continue
+          }
           if(fourDoors && l===2 && z===.62){
             const a=lastRow[2],b=points[2],c=points[3],d=lastRow[3]
             const i=interp(a,b,.751),j=interp(a,b,.763),k=interp(d,c,.751),m=interp(d,c,.763)
@@ -303,7 +320,7 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
       C = [s * (club?.625:.572), roof, roofEnd],
       D = [s * hatchWidth, glassBase, tail];
     const E = [s * 0.755, belt, fourDoors?.299:compact?.614:coupe?.823:.747],
-      F = interp(B, C, ((fourDoors?.387:coupe?.815:compact?.637:.752)-header[2])/(roofEnd-header[2]));
+      F = interp(B, C, ((fourDoors?.387:coupe?.694:compact?.637:.752)-header[2])/(roofEnd-header[2]));
     rod([s * .816, .973, -.567], [s * 1.01, 1.076, -.582], 0.019, black);
     const rim = [
       [-0.88, 0.63],
@@ -357,7 +374,7 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
     rod(F, E, 0.047, black);
     retain(upperFrame)
     // Wide swept C pillar and inset quarter light follow the arch shoulder.
-    const upper=interp(C,F,compact?.58:saloon?.13:club?.121:.27),
+    const upper=interp(C,F,compact?.58:saloon?.13:club?.121:coupe?.16:.27),
       lower=club?[s*.69,1.069,1.642]:[s*.682,1.097,compact?1.39:coupe?1.38:saloon?tail-.19:1.66];
     const sillTurn=[s*.705,1.097,1.116];
     if(fourDoors){
@@ -485,8 +502,17 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
     handle(0,1,fourDoors?.625:compact?.822:coupe?.83:.807,club?.132:.158)
     if(fourDoors)handle(1,2,.382,.126)
     if(coupe){
-      box(s*.779,.236,-1.975,.066,.131,.249,black)
-      box(s*.407,.167,-1.989,.812,.044,.194,black)
+      // Splitter rises around the outer brake ducts into the wing.
+      const rim=[[0,.152,-2.221],[.602,.152,-2.221],[.716,.214,-2.218],
+        [.757,.373,-2.195],[.765,.447,-2.121],[.811,.523,-1.955]]
+      const base=[[0,.165,-1.99],[.602,.165,-1.99],[.72,.16,-1.99],
+        [.766,.176,-2.056],[.767,.263,-1.982],[.77,.398,-1.965]]
+      const at=([x,y,z])=>[s*x,y,z]
+      const edge=([x,y,z])=>[s*x,y-.024,z+.007]
+      for(let j=1;j<rim.length;j++){
+        quad(at(rim[j-1]),at(rim[j]),at(base[j]),at(base[j-1]),j<3?gold:white)
+        quad(edge(rim[j-1]),edge(rim[j]),at(rim[j]),at(rim[j-1]),j<3?black:gold)
+      }
     }
     // Mudflaps and their alloy retainers sit behind the rear tyres.
     box(s * 0.767, 0.263, 1.827, 0.302, 0.358, 0.032, 0x29252a, -0.14);
@@ -724,10 +750,10 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
     function web(x,w,shape,color){section(side*x,w,shape,color)}
     if(coupe){
       const x=.598
-      box(side*x,1.09,1.814,.09,.045,.187,black)
-      web(x,.036,[[1.734,1.088],[1.824,1.293],[1.898,1.3],[1.878,1.088]],0x383d44)
-      box(side*x,1.279,1.852,.066,.031,.114,black)
-      web(.836,.021,[[1.736,1.245],[1.755,1.342],[2.041,1.439],[2.073,1.428],[2.063,1.284]],gold)
+      // Buttress rises from the deck seam, with a second saddle for the aft plane.
+      web(x,.042,[[1.682,1.072],[1.765,1.281],[1.94,1.307],[1.91,1.067]],white)
+      web(.861,.027,[[1.681,1.267],[1.791,1.398],[2.102,1.473],[2.087,1.316],[1.822,1.244]],white)
+      web(.86,.029,[[1.791,1.398],[1.819,1.424],[2.101,1.496],[2.102,1.473]],gold)
     }else if(cross){
       // Open pedestal: separate load paths from deck to blade.
       web(.635,.052,[[1.713,1.04],[1.843,1.418],[1.903,1.418],[1.802,1.04]],white)
@@ -746,8 +772,8 @@ export function vehicle(cloud=false,probe=null,wet=false,cutOffset=0) {
   }
   if(compact)foil(1.51,1.387,1.608,.269,.055,blue,gold)
   else if(coupe){
-    foil(1.67,1.749,1.29,.177,.028,white,black)
-    foil(1.67,1.935,1.368,.124,.037,black,red)
+    foil(1.71,1.709,1.284,.231,.044,white,black)
+    foil(1.71,1.912,1.368,.18,.086,white,red)
   }else if(cross)foil(1.57,1.794,1.407,.203,.036,black,alloy)
   else if(sedan)foil(1.39,1.802,1.242,.181,.03,white,white)
   else foil(1.364,1.495,1.473,.239,.071,white,amber)

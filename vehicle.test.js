@@ -487,3 +487,19 @@ if(carId==='awd')test('Rally hatch blade covers both supports across the leading
     assert.ok(Math.abs(down.intersectObject(chassis)[0].point.y-expected)<.001)
   }
 })
+
+if(carId==='coupe')test('Vector cooler mouths return behind both quarter lips at three heights',()=>{
+  const {chassis}=vehicle()
+  chassis.updateMatrixWorld()
+  for(const s of [-1,1])for(const y of [.4,.6,.8]){
+    const reach=z=>s*new T.Raycaster(new T.Vector3(2*s,y,z),new T.Vector3(-s,0,0)).intersectObject(chassis)[0].point.x
+    assert.ok(reach(.51)-reach(.48)>.14)
+    assert.ok(reach(.48)>.82 && reach(.51)<1.045)
+    // The dark inner wall must never reappear through the painted return.
+    for(let i=0;i<=10;i++){
+      const ray=new T.Raycaster(new T.Vector3(2*s,y+.015,.51+i*.005),new T.Vector3(-s,0,0))
+      const hit=ray.intersectObject(chassis)[0]
+      assert.ok(hit.object.geometry.attributes.color.getX(hit.face.a)>.3)
+    }
+  }
+})
