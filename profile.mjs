@@ -1,5 +1,5 @@
 // Offline developer harness. Only this esbuild invocation inserts the probes.
-import {build} from 'esbuild'
+import {build} from './bundle.mjs'
 import {chromium} from 'playwright'
 import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
