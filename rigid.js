@@ -302,20 +302,36 @@ export class Rigid {
     if (dt !== 1 / 120) throw new RangeError("120 Hz input required");
     this.floorNs = 0;
     this.peakImpulse = 0;
-    // Refresh shaft torque and contact loads at least twice per input tick
-    // while the rear disconnect opens or re-engages. Keep the tyre rate at 480 Hz.
-    const refine=this.lsd && this.motor && this.substeps===1 &&
-      (input.slide || this.motor.disconnect>0)
-    if(refine){
-      const world=this.sim.world
-      world.timestep=dt/2
-      try{
-        this.integrate(dt/2,input)
-        if(this.sim.world!==world)this.sim.world.timestep=dt/2
-        this.integrate(dt/2,input)
-      }finally{this.sim.world.timestep=dt}
-    }else for (let j = 0; j < this.substeps; j++)
-      this.integrate(dt / this.substeps, input);
+    // Resolve coupled slip and load transfer more frequently when a
+    // loaded patch slides laterally by centimetres in one input interval.
+    // Use the last completed sample, never a future steering request.
+    // Only loaded on-course tyres trigger refinement, excluding bank slip.
+    let steps=this.substeps
+    if(this.lsd&&this.motor&&steps<4){
+      const disconnect=input.slide||this.motor.disconnect>0
+      if(disconnect)steps=2
+      if(this.wheels)for(const w of this.wheels){
+        if(!w.hit||w.off||!(w.load>0))continue
+        // At 2 m/s a patch slides 16.7 mm per 120 Hz tick. Halve that
+        // interval again during the transient AWD torque redistribution.
+        if(abs(w.sideSpeed)>2){
+          steps=disconnect?4:2
+          break
+        }
+      }
+    }
+    if(steps===this.substeps){
+      for(let j=0;j<steps;j++)this.integrate(dt/steps,input)
+      return
+    }
+    const part=dt/steps
+    try{
+      for(let j=0;j<steps;j++){
+        // Recovery may replace the world within this tick.
+        this.sim.world.timestep=part
+        this.integrate(part,input)
+      }
+    }finally{this.sim.world.timestep=dt/this.substeps}
   }
   integrate(
     dt,

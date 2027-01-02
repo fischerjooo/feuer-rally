@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.11
+# Feuer Rally · 0.17.12
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.11) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.12) · [Validation](QUALITY.md)
+
+During hard slides the chassis now samples changing tyre loads twice per 120 Hz driver tick when a loaded on-course tyre slides sideways faster than 2 m/s. During handbrake disconnect or re-engagement under that load, it samples four times. This costs extra CPU during slides and keeps the same tyre coefficients, steering response curve and race clock. Run `node --test handDrive.test.js` to check the wet countersteer trace against a 480 Hz reference.
 
 Overturned or high-centred cars return to a supported road position after three seconds. Sustained drive against an obstruction also starts recovery. Release the pedal or reverse to cancel a blocked drive attempt. Recovery costs five seconds and keeps damage. The surveyed world edge still returns the car immediately. Falkengrat has shallower drainage channels to reduce chassis grounding.
 
