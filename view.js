@@ -25,7 +25,7 @@ import {graphics,ratio} from './resolution.js'
 import {CameraRig} from './camera.js'
 import {crew} from './crew.js'
 import {trails} from './particles.js'
-import {horizon,valley,ranges} from './horizon.js'
+import {horizon,valley,ranges,basinMist} from './horizon.js'
 import {rain,water,minutes} from './weather.js'
 import {aggregate} from './finishes.js'
 import {growth as canopy} from "./canopy.js"
@@ -90,7 +90,7 @@ export function scene(canvas,showroom=false) {
   const cloud=falke&&(rain||new URLSearchParams(location.search).get("sky")==="overcast")
   const saturation=falke&&rain?road.map(p=>Math.min(1,water(p,p.s,p.width+3,true).film/.92)):null
   world.fog = falke ? valley(cloud,lean) : new T.FogExp2(
-    sierra ? 0xffe7c7 : lake ? 0xffc3aa : 0xbec9d6,
+    basinMist(lake,sierra),
     lake ? 0.007 : 0.0048,
   );
   const skyLight=new T.HemisphereLight(cloud?0xdceeff:falke?0xc4ddff:0xddeaff, 0x987864, cloud?2.65:falke?1.86:1.67);world.add(skyLight);
