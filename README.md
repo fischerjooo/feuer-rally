@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.3
+# Feuer Rally · 0.17.4
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.3) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.4) · [Validation](QUALITY.md)
+
+Rally AWD has a shorter roof, raked hatch, refitted spoiler and vented front bumper. Wheel positions, suspension, handling and records stay unchanged. See the [bodywork study](RALLY-AWD.md).
 
 Lower mountain slopes now show broken forest belts and valley grassland. These are baked landscape details outside the driving surface. They introduce no new obstacles.
 
