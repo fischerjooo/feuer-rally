@@ -97,3 +97,22 @@ test('neither kind of recovery awards an off-course split or finish',async()=>{
   }
  }finally{c.dispose()}
 })
+
+test('Kesselpass fill stays outside wheel support and never folds at the return bends',async()=>{
+ const {bank}=await import('./verge.js')
+ const row=(t,side)=>{
+   const p=road[t],strip=bank(t,side)
+   assert.equal(strip[3][0],15)
+   assert.ok(strip[4][0]>15 && strip[5][0]>strip[4][0])
+   return strip.map(([d])=>[p.x+side*d*Math.cos(p.a),p.y-side*d*Math.sin(p.a)])
+ }
+ for(let i=0;i<road.length-2;i+=2)for(const side of [-1,1]){
+   const a=row(i,side),b=row(i+2,side)
+   for(let j=3;j<5;j++){
+     for(const [p,q,r] of [[a[j],a[j+1],b[j]],[b[j+1],b[j],a[j+1]]]){
+       const det=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+       assert.ok(side*det>0,`inverted fill at ${i}, side ${side}`)
+     }
+   }
+ }
+})
