@@ -222,7 +222,7 @@ test("front clip holds its width and maintains a continuous low bonnet",()=>{
     width=Math.max(width,Math.abs(p.getX(i)))
     peak=Math.max(peak,p.getY(i))
   }
-  assert.ok(width>.85 && width<.91 && peak>.82 && peak<.94,JSON.stringify({carId,width,peak}))
+  assert.ok(width>.94 && width<1.035 && peak>.82 && peak<.94,JSON.stringify({carId,width,peak}))
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
   for(const sign of [-1,1])for(let j=0;j<26;j++){
     ray.ray.origin.set(sign*.55,1.5,-2+j*.025)
@@ -294,4 +294,30 @@ test("one bounded mipmapped horizon probe, wet clear coat and dirt roughness",()
    assert.match(shader.fragmentShader,/material.clearcoatRoughness = mix\(.19,.10,rainFilm\)\+mud/)
    assert.doesNotMatch(shader.fragmentShader,/material.clearcoatRoughness = clearcoatRoughness;/)
  }
+})
+
+if(['sedan','cross','coupe'].includes(carId))test("boot extends behind the backlight with a continuous shallow crown",()=>{
+  const {chassis}=vehicle()
+  const body=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  const base=chassis.getObjectByName('Hatch').geometry.attributes.position.getZ(60)
+  assert.ok(1.889+stretch-base>=(carId==='coupe'?.19:.27))
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(const x of [-.31,0,.31]){
+    for(let step=1;step<=10;step++){
+      ray.ray.origin.set(x,1.16,base+(1.865+stretch-base)*step/10)
+      const h=ray.intersectObject(body,false)[0]
+      assert.ok(h&&h.point.y>1.06&&h.point.y<1.12,JSON.stringify([carId,x,step,h?.point.y]))
+    }
+  }
+})
+
+if(carId==='compact')test("the duct inner returns penetrate the quarter skin on both sides",()=>{
+  const {chassis}=vehicle()
+  const body=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  body.material.side=T.DoubleSide
+  for(const side of [-1,1])for(const [y,z] of [[1.35,.945],[1.21,.915],[1.115,.895]]){
+    const ray=new T.Raycaster(new T.Vector3(side*1.3,y,z),new T.Vector3(-side,0,0))
+    const xs=ray.intersectObject(body,false).map(h=>side*h.point.x)
+    assert.ok(xs[0]>.82 && xs[1]-xs[2]>.015 && xs[2]>.55,JSON.stringify({side,y,z,xs}))
+  }
 })
