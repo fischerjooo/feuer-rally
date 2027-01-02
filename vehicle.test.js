@@ -361,3 +361,43 @@ test("Driver navigation glass clears the dash and sits against the raked backing
     assert.ok(gap>.001 && gap<.005,JSON.stringify({carId,x,y,gap}))
   }
 })
+
+test("Driver cutaway retains continuous floor-to-roof side hoops and both inner doors",()=>{
+  const {chassis}=vehicle()
+  chassis.userData.cutaway(1)
+  chassis.updateMatrixWorld(true)
+  const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+  const {position:p,finish}=shell.geometry.attributes
+  // Weld position duplicates from the flat-shaded nonindexed body batch.
+  // Look for contiguous metal triangles from front foot through crown
+  // to rear foot. Independent rods ending in the air cannot pass.
+  const links=new Map(),vertices=new Map()
+  for(let i=0;i<shell.geometry.drawRange.count;i+=3){
+    if(finish.getZ(i)<.7)continue
+    const keys=[i,i+1,i+2].map(j=>{
+      const v=new T.Vector3().fromBufferAttribute(p,j)
+      const key=v.toArray().map(n=>n.toFixed(5)).join()
+      vertices.set(key,v)
+      if(!links.has(key))links.set(key,new Set())
+      return key
+    })
+    for(const a of keys)for(const b of keys)links.get(a).add(b)
+  }
+  for(const side of [-1,1]){
+    const feet=[...vertices].filter(([,v])=>v.x*side>.60&&v.y<.25&&Math.abs(v.z+.507)<.035)
+    const connected=feet.some(([key])=>{
+      const seen=new Set([key])
+      for(const k of seen)for(const n of links.get(k))seen.add(n)
+      const points=[...seen].map(k=>vertices.get(k))
+      return points.some(v=>v.y>1.28&&side*v.x>.47)&&
+        points.some(v=>v.y<.25&&side*v.x>.60&&Math.abs(v.z-.84-stretch)<.04)
+    })
+    assert.ok(connected,carId+" side "+side)
+    // Probe outward beyond the seat, which can obscure the door in the short coupe.
+    for(const z of [-.14,.12,.41]) {
+      const ray=new T.Raycaster(new T.Vector3(.64*side,.704,z),new T.Vector3(side,0,0))
+      const hit=ray.intersectObject(shell,false)[0]
+      assert.ok(hit&&hit.point.x*side>.60&&hit.point.x*side<.73,JSON.stringify([carId,z,hit?.point]))
+    }
+  }
+})
