@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.7
+# Feuer Rally · 0.17.8
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.7) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.8) · [Validation](QUALITY.md)
+
+Apex XR gains new four-door glazing, shoulder panels, cooling ducts and a swept, two-stage rear wing. See the [Apex body study](APEX-XR.md).
 
 Boreal RS gains a reprofiled two-door cabin, a wider rear quarter window and a swept deck wing. See the [saloon study](BOREAL-RS.md).
 

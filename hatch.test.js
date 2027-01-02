@@ -12,7 +12,7 @@ test('formed rear glass seats on both pillars and responds to weather',()=>{
     compact:[[.572,1.452,1.425],[.727,1.065,1.892666667]],
     coupe:[[.572,1.398,1.045],[.684,1.098,1.645]],
     sedan:[[.56,1.406,1.053],[.684,1.092,1.57]],
-    cross:[[.572,1.459,1.242],[.684,1.098,1.565]]
+    cross:[[.581,1.397,1.076],[.684,1.103,1.571]]
   }[carId]
   for(const [i,x,y,z] of [[0,...header],[55,...sill]]){
     assert.ok(Math.abs(p.getX(i)+x)<1e-6 && Math.abs(p.getX(i+10)-x)<1e-6)

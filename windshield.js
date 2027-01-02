@@ -10,7 +10,7 @@ export const [sill,header]={
  compact:[[.72,.9,-.816],[.595,1.432,-.144]],
  coupe:[[.72,.917,-.652],[.568,1.391,-.105]],
  sedan:[[.72,.88,-.792],[.584,1.411,.043]],
- cross:[[.72,.918,-.717],[.594,1.414,-.035]]
+ cross:[[.72,.918,-.717],[.607,1.431,-.079]]
 }[carId]
 const dy=header[1]-sill[1],dz=header[2]-sill[2]
 export const height=Math.hypot(dy,dz)
