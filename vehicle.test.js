@@ -401,3 +401,61 @@ test("Driver cutaway retains continuous floor-to-roof side hoops and both inner 
     }
   }
 })
+
+test('cutting deeper openings cannot move the deck, belt, roof or camera mounts',()=>{
+ const original=vehicle(),cut=vehicle(false,null,false,.024)
+ const shell=v=>v.chassis.children.find(o=>o.geometry?.attributes.position.count>5000).geometry.attributes.position
+ const a=shell(original),b=shell(cut)
+ assert.equal(a.count,b.count)
+ const affected=new Set()
+ for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
+   assert.equal(b.getX(i),x)
+   assert.equal(b.getZ(i),z)
+   if(b.getY(i)===y)continue
+   const centre=z<0?-1.16:rearAxle
+   assert.ok(Math.abs(z-centre)<.46 && Math.abs(x)>1 && y<.86 && b.getY(i)<.89)
+   if(b.getY(i)-y>.023)affected.add(Math.sign(x)*(z<0?1:2))
+ }
+ assert.equal(affected.size,4)
+ for(const i of [1,2]){
+   assert.deepEqual(cut.mounts[i].position.toArray(),original.mounts[i].position.toArray())
+   assert.deepEqual(cut.mounts[i].quaternion.toArray(),original.mounts[i].quaternion.toArray())
+ }
+})
+
+test('continuous upper pressing has no eyebrow above the bonnet',()=>{
+ const {chassis}=vehicle()
+ const body=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+ const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+ const sample=(x,z)=>{
+   ray.ray.origin.set(x,1.18,z)
+   const p=ray.intersectObject(body)[0]?.point
+   assert.ok(p)
+   return p.y
+ }
+ for(const sign of [-1,1]){
+   const h=sample(.695*sign,-1.16)
+   const centre=sample(.12*sign,-1.16)
+   assert.ok(h-centre<.085,JSON.stringify({carId,h,centre}))
+   for(let j=0;j<26;j++){
+     const z=-1.51+j*.025
+     const delta=sample(sign*.695,z+.025)-sample(sign*.695,z)
+     assert.ok(delta>-.005 && delta<.009,JSON.stringify({carId,z,delta}))
+   }
+ }
+})
+
+test('lower liner closes the view into the nose and sill at both axles',()=>{
+ const {chassis}=vehicle()
+ const shell=chassis.children.find(o=>o.geometry?.attributes.position.count>5000)
+ shell.material.side=T.DoubleSide
+ const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1))
+ for(const axle of [-1.16,1.39+stretch])for(const side of [-1,1]){
+   for(const y of [.27,.32,.37])for(const x of [.84,.865,.88]){
+     ray.ray.origin.set(side*x,y,axle)
+     const d=ray.intersectObject(shell)[0]?.distance
+     assert.ok(d>.4&&d<.50,JSON.stringify({carId,x,y,side,axle,d}))
+   }
+ }
+})

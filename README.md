@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.9
+# Feuer Rally · 0.17.0
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.9) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.0) · [Validation](QUALITY.md)
+
+Each car now has its own body sections defining the bonnet, beltline and shoulders. The wheel openings and inner liners fit below them. The suspension, tyre travel, camera mounts and handling are unchanged.
 
 At the highest Auto tier, Saarijärvi and Kesselpass use the stage sun direction and conifer crown heights to shade road, verges and vehicle paint together. The soft shadows use existing terrain vertices and three samples along the car. Fine branches and individual reflections are outside this approximation.
 
