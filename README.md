@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.8
+# Feuer Rally · 0.17.9
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.8) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.9) · [Validation](QUALITY.md)
+
+Falkengrat trees now have varied branch spacing and shared vertex lighting. See the [forest replay comparison](FOREST.md).
 
 Apex XR gains new four-door glazing, shoulder panels, cooling ducts and a swept, two-stage rear wing. See the [Apex body study](APEX-XR.md).
 
