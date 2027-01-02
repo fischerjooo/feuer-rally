@@ -1,6 +1,8 @@
-# Feuer Rally · 0.16.8
+# Feuer Rally · 0.16.9
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.8) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.16.9) · [Validation](QUALITY.md)
+
+At the highest Auto tier, Saarijärvi and Kesselpass use the stage sun direction and conifer crown heights to shade road, verges and vehicle paint together. The soft shadows use existing terrain vertices and three samples along the car. Fine branches and individual reflections are outside this approximation.
 
 In Driver view, the roll cage follows each windscreen pillar and continues to the floor. The inner doors now have fitted panels, latches and pull straps or armrests. Looking sideways keeps the roof and rear of the cabin visible.
 
