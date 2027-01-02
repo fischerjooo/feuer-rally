@@ -114,3 +114,24 @@ test('short courses have two closed descending ridges with no extra draws or sky
   mesh.material.map.dispose();mesh.material.dispose();g.dispose()
  }
 })
+
+test('sheltered forest varies by habitat below the bare headwalls in the same texture budget',()=>{
+ const forest=ranges(false,false),steppe=ranges(false,true)
+ const pixels=m=>m.material.map.image.data
+ const f=pixels(forest),s=pixels(steppe)
+ assert.equal(f.byteLength,256*128*4)
+ assert.equal(s.byteLength,f.byteLength)
+ assert.deepEqual(f.slice(0,54*256*4),s.slice(0,54*256*4))
+ const stands=data=>{
+   let cells=0,open=0
+   for(let i=72*256*4;i<95*256*4;i+=4){
+     if(data[i+1]-data[i]>9)cells++
+     if(data[i]>150)open++
+     assert.equal(data[i+3],255)
+   }
+   assert.ok(open>500)
+   return cells
+ }
+ assert.ok(stands(f)>stands(s)*1.5)
+ assert.deepEqual(pixels(ranges(false,false)),f)
+})

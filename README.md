@@ -1,6 +1,8 @@
-# Feuer Rally · 0.17.2
+# Feuer Rally · 0.17.3
 
-[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.2) · [Validation](QUALITY.md)
+[Drive now](https://fischerjooo.github.io/feuer-rally/) · [Download the standalone build](https://github.com/fischerjooo/feuer-rally/releases/tag/v0.17.3) · [Validation](QUALITY.md)
+
+Lower mountain slopes now show broken forest belts and valley grassland. These are baked landscape details outside the driving surface. They introduce no new obstacles.
 
 The five cars now have individually shaped rear wings and mounting hardware. Vector GT uses a twin-plane assembly with dark deck feet, and Apex XR uses open bracing. Vehicle dynamics and stage records are unchanged.
 

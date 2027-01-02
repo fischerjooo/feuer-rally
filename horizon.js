@@ -11,7 +11,7 @@ export function valley(cloud,lean){
 
 // Bake fluted rock faces and drifted snow channels into a repeating strip.
 // Derive lighting from adjacent heights so both sides of a spur agree.
-function reliefMap(cloud){
+function reliefMap(cloud,arid=false){
  const w=256,h=128,rgba=new Uint8Array(w*h*4)
  const {sin,cos,PI}=Math
  const row=new Float32Array(w)
@@ -51,6 +51,35 @@ function reliefMap(cloud){
    rgba[k+2]=v+sky
    rgba[k+3]=255
   }
+ }
+ // Lower slopes: bake stands along the same branching drainage as
+ // the exposed rock. Each small crown shades its downslope neighbour.
+ // Periodic horizontal addressing keeps both edges of the atlas joined.
+ let seed=473
+ function sample(){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   return seed/4294967296
+ }
+ for(let j=55;j<104;j++)for(let i=0;i<w;i++){
+   const a=2*PI*i/w,t=j/(h-1)
+   const gully=sin(7*a+5*t+.74*sin(4*a+9*t)+.45*sin(15*a))
+   const patch=cos(15*a+sin(27*t+4*a))+sin(31*a-26*t)
+   const shelter=.32+.17*gully+.23*patch+.11*cos(49*t+9*a)
+   if(sample()>shelter*(arid?.26:.95))continue
+   const height=2+Math.floor(sample()*(arid?2:5))
+   const light=sample()*48+(arid?116:83)
+   for(let y=0;y<height;y++){
+     const width=y*3<height?0:1
+     const row=j+y-height+1
+     const alpha=Math.min(1,Math.max(0,(row-54)/18),(104-row)/22)
+     for(let x=-width;x<=width;x++){
+       const k=4*(row*w+(i+x+w)%w)
+       const c=light+33*(1-y/height)-24*x
+       rgba[k]+=alpha*(c*(arid?.96:.83)-rgba[k])
+       rgba[k+1]+=alpha*(c-rgba[k+1])
+       rgba[k+2]+=alpha*(c*.92-rgba[k+2])
+     }
+   }
  }
  const map=new T.DataTexture(rgba,w,h)
  map.wrapS=T.RepeatWrapping
@@ -125,13 +154,13 @@ export function horizon(cloud){
      const spur=sin(11*b+sin(6*b)+3*t)
      const shade=unit(.56-.22*relief+.19*cos(31*b)+.24*spur)
      const clearing=unit(.28+.5*face+.21*spur-.38*shade)
-     color.copy(forest).lerp(sun,(cloud?.08:.23)*clearing*face)
+     color.copy(forest).lerp(sun,(cloud?.13:.32)*clearing*face)
      color.lerp(dark,.48*shade)
      color.lerp(mist,unit(.11+.68*t+.05*face+.08*spur))
     }
     // Fold the wrap at two spurs without splitting the ring or its indices.
     // The lower skirt samples neutral haze at the base of the relief.
-    uv.push(Math.abs(i*2/n-1)*(2.5-.25*layer)+.09*layer,layer===2?Math.min(1,.29+.87*t+.048*relief):unit(.79-1.54*h-.16*layer))
+    uv.push(Math.abs(i*2/n-1)*(layer===2?4.1:2.5-.25*layer)+.09*layer,layer===2?Math.min(1,.452+.83*t+.024*relief):unit(.79-1.54*h-.16*layer))
     positions.push(radius*cos(angle),r*h,radius*sin(angle))
     colors.push(color.r,color.g,color.b)
     if(j){
@@ -195,7 +224,7 @@ export function ranges(lake,sierra){
    positions.push(radius*cos(angle),y*r,radius*sin(angle))
    if(j)color.lerp(layer?mist:air,j===1?.19:1)
    colors.push(color.r,color.g,color.b)
-   uv.push(i/n*5, j===2?1:.48+.18*layer-y*1.35)
+   uv.push(i/n*5, j===2?1:layer?(j===1?.96:.65-y*1.35):.48-y*1.35)
    if(i<n&&j){
     const k=start+(j-1)*(n+1)+i
     indices.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)
@@ -207,5 +236,5 @@ export function ranges(lake,sierra){
  g.setAttribute('color',new T.Uint8BufferAttribute(colors.map(c=>Math.round(c*255)),3,true))
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setIndex(indices)
- return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(lake),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
+ return new T.Mesh(g,new T.MeshBasicMaterial({map:reliefMap(lake,sierra),color:new T.Color(255/177,255/177,255/177),vertexColors:true,fog:false,side:T.DoubleSide}))
 }
