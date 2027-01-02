@@ -464,7 +464,7 @@ test("rear aero has paired slim webs under the blade and clear space between the
   const {chassis}=vehicle()
   chassis.updateMatrixWorld()
   const [x,y,z,top]={
-    awd:[.514,1.50,1.82,1.53],compact:[.528,1.56,1.46,1.62],
+    awd:[.514,1.47,1.56,1.502],compact:[.528,1.56,1.46,1.62],
     coupe:[.598,1.2,1.84,1.30],sedan:[.57,1.19,1.84,1.25],
     cross:[.635,1.25,1.816,1.41]
   }[carId]
@@ -476,4 +476,14 @@ test("rear aero has paired slim webs under the blade and clear space between the
     assert.ok(Math.abs(down.intersectObject(chassis)[0].point.y-top)<.035)
   }
   assert.ok(hits.every(value=>Math.abs(value)>x-.034))
+})
+
+if(carId==='awd')test('Rally hatch blade covers both supports across the leading and trailing slopes',()=>{
+  const {chassis}=vehicle()
+  chassis.updateMatrixWorld()
+  for(const side of [-1,1])for(const z of [1.517,1.53802,1.56,1.61,1.659]){
+    const expected=z<=1.53802?1.473+.019*(z-1.495)/.04302:1.492+.052*(z-1.53802)/.19598
+    const down=new T.Raycaster(new T.Vector3(side*.514,2,z),new T.Vector3(0,-1,0))
+    assert.ok(Math.abs(down.intersectObject(chassis)[0].point.y-expected)<.001)
+  }
 })
