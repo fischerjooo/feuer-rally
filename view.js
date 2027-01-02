@@ -194,6 +194,7 @@ export function scene(canvas,showroom=false) {
   }
   const forest=(!pack&&falke&&((!requested&&devicePixelRatio>=1.3)||requested==='detail'))?sunlightField(sun.position):null
   let strength=0
+  const pass=!lake&&!falke&&!sierra
   function flush(atS) {
     let fine=0
     if(batch.detail){
@@ -529,8 +530,8 @@ export function scene(canvas,showroom=false) {
           else uv.push((v[0] + h * 0.61) / 5, (v[2] - h * 0.72) / 5);
           const rgb = new T.Color(color).multiplyScalar(
             (0.92 +
-              0.14 * sin((i + j * 2) * 1.31 + k) +
-              0.13 * cos(v[0] * 0.27 + v[2] * 0.38)) *
+              (pass&&d>15?.11*sin(v[0]*.14+v[2]*.19):0.14 * sin((i + j * 2) * 1.31 + k)) +
+              (pass&&d>15?.045:.13) * cos(v[0] * 0.27 + v[2] * 0.38)) *
               (falke?1:light(v[0], v[2], i + j * 2)),
           );
           if(lanes && lean && !mobile)rgb.multiplyScalar(wear(i+2*j,k))
@@ -888,6 +889,7 @@ export function scene(canvas,showroom=false) {
 
     geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     batch.push(geo);
+    if(pass)signs(i,i+2)
     if (!falke && i % 80 === 78) flush(i - 39);
   }
   if(!partial&&batch.length)flush(falke?begin+39:road.length-20);
@@ -921,6 +923,15 @@ export function scene(canvas,showroom=false) {
         d = side * (p.width + 3);
       if(!guarded(j,side))solid(box(.09,1,.09),0x574335,...at(p,d,.45),-p.a);
       solid(box(0.09, 0.92, 1.6), 0x161e28, ...at(p, d, 1.33), -p.a);
+      if(pass){
+        // One folded chevron, with the same centre and tips as the five
+        // overlapping bars. Batch beside its road so both cull together.
+        const arrow=new T.BoxGeometry(.13,.8,.48,1,2,1)
+        const v=arrow.attributes.position
+        for(let i=0;i<v.count;i++)v.setZ(i,v.getZ(i)+.75*Math.abs(v.getY(i))-.2)
+        solid(arrow,0xffb314,...at(p,d,1.33),-p.a)
+        continue
+      }
       for (let i = -2; i <= 2; i++)
         solid(
           box(0.13, 0.16, 0.48),
@@ -950,7 +961,7 @@ export function scene(canvas,showroom=false) {
         );
   }
   }
-  if(!falke){signs(0,Infinity);flush()}
+  if(!falke&&!pass){signs(0,Infinity);flush()}
   const { needles, chassis: car, tyres, wheel, mounts } = vehicle(cloud,
     stageProbe(peaks,c.getImageData(0,0,1,512).data,sierra?0xad6d3c:lake?0x67564f:0x655b4c,cloud),falke&&rain);
   const patches=Array.from({length:4},()=>({local:new T.Vector3()}))
@@ -1006,6 +1017,12 @@ export function scene(canvas,showroom=false) {
       if(fine)mesh.geometry.setDrawRange(0,(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)-(abs(atS-r.s)>budget.detail?fine:0))
       mesh.renderOrder = abs(atS - r.s);
       mesh.visible = mesh.renderOrder < (lean&&falke?200:265);
+      // Route distance hides the opposite leg of a switchback. Include
+      // nearby return legs too, then trim only fully off-camera blocks.
+      if(pass&&!mesh.visible){
+        const a=road[Math.floor(r.s)],b=road[atS]
+        if(a&&b)mesh.visible=(a.x-b.x)**2+(a.y-b.y)**2<265**2
+      }
     }
     // Park on the same terrain and static strut equilibrium as recovery.
     // Leave the timed rigid body and its contact history untouched.
@@ -1122,7 +1139,7 @@ export function scene(canvas,showroom=false) {
     basin.position.x = r.x;
     basin.position.z = -r.y;
     car.userData.range(cam.position.distanceTo(car.position),lean);
-    if(falke)trimTerrain(cam)
+    if(falke||pass)trimTerrain(cam)
     renderer.render(world, cam);
     stationary=countdown ? {turned:!!(look?.yaw||look?.pitch),run:r,view:inside,brake:!!braking,manual:r.manual} : null;
     if(r.audit14)r.audit14(renderer,world,budget)

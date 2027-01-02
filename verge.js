@@ -25,6 +25,27 @@ export function cutting(t,side){const cut = Math.max(0, side * sin(t / 122 + 0.4
             [25, -32, 0x956540],
           ];
         }
+// Outside wheel support only. Blend the fill into the valley grid.
+// Keep the inside toe short of the local radius on tight return bends.
+function toeLimits(side){
+ const limit=road.map((p,t)=>{
+   const k=Math.max(0,side*(p.a-(road[t-2]??p).a),side*((road[t+2]??p).a-p.a))
+   return k>0?Math.min(48,1.88/k):48
+ })
+ for(let i=1;i<limit.length;i++)limit[i]=Math.min(limit[i],limit[i-1]+.72)
+ for(let i=limit.length-2;i>=0;i--)limit[i]=Math.min(limit[i],limit[i+1]+.72)
+ return limit
+}
+const toes=!lake&&!falke&&!sierra?[toeLimits(-1),toeLimits(1)]:null
+function fill(t,side,rise,swell){
+ const reach=toes[(side+1)/2][t]
+ const channel=sin(.061*t+side)+.45*cos(.17*t)
+ return [
+   [Math.min(23+1.7*channel,15+.52*(reach-15)),rise-2.3+1.3*swell+.72*channel,
+    channel<-.65?0x696449:swell>.1?0x6d794b:0x5c693d],
+   [reach,-19-3*swell,0x454737]
+ ]
+}
 export function bank(t,side){const start = road[t].width + 3,
             rise = side === 1 ? 3 : -1;
           const swell = sin(t * 0.044 + side) + 0.45 * cos(t * 0.13);
@@ -33,8 +54,8 @@ export function bank(t,side){const start = road[t].width + 3,
             [start + 0.64, -0.39, 0x483e36],
             [start + 1.42, 0.2 * swell, lake ? 0x827343 : 0x838355],
             [15, rise + 0.45 * swell, lake ? 0x696639 : 0x62743e],
-            [21, -8 + 1.4 * swell, 0x544a36],
-            [32, -30, 0x413831],
+            ...(toes?fill(t,side,rise,swell):[[21, -8 + 1.4 * swell, 0x544a36],
+            [32, -30, 0x413831]]),
           ];
         }
 // Drop each terminal into the bank over the last four metres.
